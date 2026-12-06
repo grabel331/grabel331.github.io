@@ -358,6 +358,13 @@
       gap: 8px;
     }
 
+    .track-count {
+      color: var(--muted);
+      font-size: 0.78rem;
+      white-space: nowrap;
+      margin-left: auto;
+    }
+
     .view-tabs {
       display: flex;
       flex-wrap: wrap;
@@ -678,6 +685,10 @@
       .mini-btn {
         padding: 5px 8px;
         font-size: 0.76rem;
+      }
+
+      .track-count {
+        font-size: 0.72rem;
       }
 
       .playlist {
@@ -1229,6 +1240,8 @@
             <button class="tab-btn" type="button" data-view="favorites">Favoritos</button>
           </div>
 
+          <span id="track-count" class="track-count" aria-live="polite">0 músicas</span>
+
           <select id="sort-select" class="sort-select" aria-label="Ordenar lista de faixas" title="Ordenar lista">
             <option value="default">Ordem: Padrão</option>
             <option value="alpha">Ordem: A–Z</option>
@@ -1355,6 +1368,7 @@
     const seekEl = document.getElementById("seek");
     const volumeEl = document.getElementById("volume");
     const playlistEl = document.getElementById("playlist");
+    const trackCountEl = document.getElementById("track-count");
     const statusEl = document.getElementById("status");
 
     const searchInput = document.getElementById("search-input");
@@ -1620,6 +1634,15 @@
       statusEl.textContent = msg || "";
     }
 
+    function updateTrackCount() {
+      if (!trackCountEl) return;
+      const visibleCount = visibleTracks.length;
+      const totalCount = allTracks.length;
+      trackCountEl.textContent = visibleCount === totalCount
+        ? `${totalCount} ${totalCount === 1 ? "música" : "músicas"}`
+        : `${visibleCount} de ${totalCount} músicas`;
+    }
+
     function formatTitleFromFilename(filename) {
       return filename
         .replace(/\.(mp3|ogg|wav|m4a|flac)$/i, "")
@@ -1832,6 +1855,7 @@
     function renderPlaylist() {
       const activeFile = activePlayingFile || currentTrack()?.file || null;
       playlistEl.innerHTML = "";
+      updateTrackCount();
 
       if (!visibleTracks.length) {
         const empty = document.createElement("li");
