@@ -1,0 +1,848 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ferramentas e Links — Start.me</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --surface: #1e293b;
+      --surface-hover: #273549;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --border: #334155;
+      --tag-bg: #0f172a;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      line-height: 1.55;
+      padding: 2rem 1rem 4rem;
+    }
+
+    .container {
+      max-width: 1120px;
+      margin: 0 auto;
+    }
+
+    header {
+      margin-bottom: 2rem;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 1.25rem;
+    }
+
+    h1 {
+      font-size: 1.75rem;
+      margin-bottom: 0.4rem;
+    }
+
+    .subtitle {
+      color: var(--muted);
+      font-size: 0.95rem;
+      margin-bottom: 1rem;
+    }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+      align-items: center;
+    }
+
+    input[type="search"] {
+      flex: 1 1 280px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 0.65rem 0.9rem;
+      border-radius: 8px;
+      font-size: 0.95rem;
+      outline: none;
+    }
+
+    input[type="search"]:focus {
+      border-color: var(--accent);
+    }
+
+    .stats {
+      color: var(--muted);
+      font-size: 0.875rem;
+    }
+
+    section {
+      margin-top: 2.25rem;
+    }
+
+    section.hidden,
+    li.hidden {
+      display: none;
+    }
+
+    h2 {
+      font-size: 1.25rem;
+      color: var(--accent);
+      margin-bottom: 1rem;
+      padding-bottom: 0.35rem;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+    }
+
+    .count-badge {
+      font-size: 0.8rem;
+      color: var(--muted);
+      background: var(--surface);
+      padding: 0.15rem 0.55rem;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+    }
+
+    ul.tool-list {
+      list-style: none;
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+      gap: 0.85rem;
+    }
+
+    li.tool-item {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 0.9rem 1rem;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+
+    li.tool-item:hover {
+      background: var(--surface-hover);
+      border-color: var(--accent);
+    }
+
+    .tool-title {
+      font-weight: 600;
+      font-size: 1rem;
+      margin-bottom: 0.3rem;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.4rem;
+      align-items: center;
+    }
+
+    .tool-title a {
+      color: var(--accent);
+      text-decoration: none;
+    }
+
+    .tool-title a:hover {
+      text-decoration: underline;
+    }
+
+    .tool-desc {
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+
+    .note-box {
+      background: var(--surface);
+      border-left: 4px solid var(--accent);
+      padding: 0.9rem 1rem;
+      border-radius: 0 8px 8px 0;
+      color: var(--muted);
+      font-size: 0.9rem;
+      margin-bottom: 1rem;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>Ferramentas e Links — Start.me</h1>
+      <p class="subtitle">Catálogo completo organizado por seção com links e descrições.</p>
+      <div class="controls">
+        <input
+          type="search"
+          id="searchInput"
+          placeholder="Filtrar por nome, descrição ou categoria..."
+          aria-label="Filtrar ferramentas"
+        />
+        <span class="stats" id="statsText">Carregando itens...</span>
+      </div>
+    </header>
+
+    <main id="catalog"></main>
+  </div>
+
+  <script>
+    const catalogData = [
+      {
+        category: "Atualizações",
+        items: [
+          { name: "Tecnoblog", url: "https://youtube.com/@tecnoblog?si=1gsdX2-sEUwB29Qp", desc: "Portal brasileiro de notícias sobre tecnologia, ciência e cultura digital." },
+          { name: "Kodachi OS 10", url: "https://kodachi.cloud/", desc: "Distribuição Linux focada em privacidade e anonimato, com roteamento nativo via VPN e rede Tor." },
+          { name: "Agente de IA Hermes (Nous Research)", url: "https://hermes-agent.nousresearch.com/", desc: "Framework e modelo de agente de inteligência artificial desenvolvido pela Nous Research." },
+          { name: "Metasploit", url: "https://www.metasploit.com/", desc: "Framework de código aberto para testes de penetração (pentest) e exploração de vulnerabilidades." },
+          { name: "YouTube", url: "https://www.youtube.com/watch?v=ZV7oBSDt0YM", desc: "Plataforma global de compartilhamento e streaming de vídeos." },
+          { name: "ARTEX", url: "https://github.com/BaaRai/ARTEX", desc: "Ferramenta ou framework voltado para segurança ofensiva/pentest automatizado." },
+          { name: "300+ Graphic Design Resources", url: "https://ignacio-velasquez.notion.site/300-Graphic-Design-Resources-550d336ccbeb45e898cf582c5c25b4d9", desc: "Repositório ou lista curada com recursos gratuitos para design gráfico." }
+        ]
+      },
+      {
+        category: "I.A - Ferramentas",
+        items: [
+          { name: "Invideo AI", url: "https://invideo.io/", desc: "Gerador de vídeos completos a partir de comandos de texto (prompts)." },
+          { name: "D-ID Creative Reality™️", url: "https://www.d-id.com/", desc: "Plataforma para criação de avatares falantes realistas animados por IA." },
+          { name: "Higgsfield", url: "https://higgsfield.ai/", desc: "Ferramenta de geração e edição de vídeos com controle de movimento via IA." },
+          { name: "Imagen", url: "https://deepmind.google/models/imagen", desc: "Modelo de geração de imagens a partir de texto desenvolvido pelo Google." },
+          { name: "Midjourney", url: "https://www.midjourney.com/", desc: "Gerador de imagens artísticas de alta qualidade via comandos de texto." },
+          { name: "MiniMax Audio", url: "https://www.minimax.io/audio", desc: "Plataforma de síntese de voz e geração de áudio realista com IA." },
+          { name: "Microsoft Designer", url: "https://designer.microsoft.com/", desc: "Ferramenta de design gráfico e edição de imagens assistida por inteligência artificial." },
+          { name: "Microsoft Copilot", url: "https://copilot.microsoft.com/chats/WgeURvSccHc89bHRzPDFK", desc: "Assistente conversacional e de produtividade integrado ao ecossistema Microsoft." },
+          { name: "Manus", url: "https://manus.im/", desc: "Agente de IA autônomo capaz de executar tarefas complexas na web e no computador." },
+          { name: "Kling AI", url: "https://klingai.com/global", desc: "Estúdio criativo de IA para geração de vídeos realistas a partir de texto ou imagens." },
+          { name: "Clipwise", url: "https://clipwise.ai/", desc: "Ferramenta para criação automatizada de vídeos curtos para redes sociais." },
+          { name: "Leonardo AI", url: "https://leonardo.ai/", desc: "Plataforma de geração de imagens, texturas e ativos visuais com modelos ajustáveis." },
+          { name: "Meta AI", url: "https://www.meta.ai/prompt/6ba0b820-5e8e-442d-8475-8fece03c8945", desc: "Assistente de IA e gerador de imagens/vídeos da Meta." },
+          { name: "Copilot", url: "https://copilot.microsoft.com/", desc: "Assistente de IA da Microsoft para apoio a pesquisas, redação e tarefas." },
+          { name: "Magiclight AI", url: "https://magiclight.ai/", desc: "Gerador de vídeos narrativos e histórias animadas a partir de roteiros." },
+          { name: "Composer - Artbreeder", url: "https://www.artbreeder.com/create/composer", desc: "Ferramenta colaborativa para misturar e criar imagens usando modelos generativos." },
+          { name: "AI Agents Directory", url: "https://aiagentslist.com/", desc: "Diretório para comparar e descobrir agentes de inteligência artificial." },
+          { name: "Runway", url: "https://runwayml.com/", desc: "Suíte criativa de edição e geração de vídeo impulsionada por IA." },
+          { name: "DreamStudio", url: "https://beta.dreamstudio.ai/generate", desc: "Interface web oficial para geração de imagens com os modelos Stable Diffusion." },
+          { name: "Pollo AI", url: "https://pollo.ai/", desc: "Plataforma multifuncional que reúne diversos modelos de geração de vídeo por IA." },
+          { name: "Asana", url: "https://asana.com/pt", desc: "Plataforma de gestão de projetos e fluxos de trabalho com recursos de IA." },
+          { name: "OpenAI.fm", url: "https://www.openai.fm/", desc: "Demonstração interativa de síntese de voz (Text-to-Speech) da OpenAI." },
+          { name: "NovelAI", url: "https://novelai.net/", desc: "Assistente de escrita criativa e gerador de imagens em estilo anime." },
+          { name: "Parafrasear texto grátis", url: "https://smodin.io/pt/automaticamente-reescreva-texto-em-portugues-gratuitamente", desc: "Ferramenta online para reescrever e reformular textos automaticamente." },
+          { name: "Reve AI Image Generator", url: "https://app.reve.com/", desc: "Gerador de imagens a partir de descrições textuais." },
+          { name: "ResponsiveVoice", url: "https://responsivevoice.org/", desc: "Biblioteca e ferramenta para conversão de texto em fala (TTS) em navegadores." },
+          { name: "Search prompts for Stable Diffusion, ChatGPT & Midjourney", url: "https://prompthero.com/", desc: "Buscador de prompts prontos para modelos de geração de texto e imagem." },
+          { name: "UGI Leaderboard (Hugging Face)", url: "https://huggingface.co/spaces/DontPlanToEnd/UGI-Leaderboard", desc: "Ranking que avalia modelos de linguagem quanto a respostas sem censura e conhecimento geral." },
+          { name: "Vidwud", url: "https://pt.vidwud.com/imagem-para-video.html", desc: "Conversor de imagens estáticas em vídeos animados por IA." },
+          { name: "You.com", url: "https://you.com/signin", desc: "Motor de busca conversacional que combina resultados da web com modelos de IA." },
+          { name: "Mubert", url: "https://mubert.com/", desc: "Gerador de trilhas sonoras e músicas livres de royalties por IA." },
+          { name: "Google Gemini", url: "https://gemini.google.com/app", desc: "Assistente multimodal de inteligência artificial do Google." },
+          { name: "VEO 2", url: "https://aistudio.google.com/", desc: "Modelo avançado de geração de vídeos em alta definição do Google DeepMind." },
+          { name: "Veo", url: "https://deepmind.google/models/veo/", desc: "Modelo de geração de vídeo por inteligência artificial do Google." },
+          { name: "The OS for Human-AI Interaction", url: "https://www.tavus.io/", desc: "Plataforma focada em interfaces e fluxos de interação entre humanos e agentes de IA." },
+          { name: "Synthesia", url: "https://app.synthesia.io/#/welcome?videosType=MyRecentVideos", desc: "Criador de vídeos corporativos e apresentações com avatares humanos virtuais." },
+          { name: "Stable Diffusion Online", url: "https://stablediffusionweb.com/pt", desc: "Acesso web simplificado para gerar imagens usando Stable Diffusion." },
+          { name: "Gamma", url: "https://gamma.app/pt-br/pricing", desc: "Ferramenta para criar apresentações, documentos e sites rapidamente com IA." },
+          { name: "Scira AI", url: "https://scira.ai/", desc: "Mecanismo de busca e pesquisa acadêmica/web potencializado por IA." },
+          { name: "Raio de Luma 2 (Luma Ray 2)", url: "https://lumalabs.ai/ray", desc: "Modelo de geração de vídeo de última geração da Luma AI." },
+          { name: "Poe", url: "https://poe.com/login", desc: "Plataforma agregadora que dá acesso a múltiplos chatbots em um só lugar." },
+          { name: "Pika", url: "https://pika.art/login", desc: "Plataforma de criação e edição de vídeos animados e cinematográficos via IA." },
+          { name: "Perplexity", url: "https://www.perplexity.ai/", desc: "Motor de respostas baseado em IA com citações de fontes em tempo real." },
+          { name: "PixVerse", url: "https://app.pixverse.ai/onboard", desc: "Gerador de vídeos criativos a partir de fotos e prompts de texto." },
+          { name: "Pictory.AI", url: "https://app.pictory.ai/login", desc: "Editor que transforma artigos e roteiros longos em vídeos curtos automaticamente." },
+          { name: "Free AI Art Generator", url: "https://creator.nightcafe.studio/", desc: "Agregador online gratuito de diversos modelos de geração de arte por IA." },
+          { name: "Mureka", url: "https://www.mureka.ai/", desc: "Plataforma de composição e geração musical assistida por inteligência artificial." },
+          { name: "Nyx.gallery", url: "https://nyx.gallery/", desc: "Galeria e comunidade dedicada à fotografia gerada por IA." },
+          { name: "Boomy", url: "https://boomy.com/", desc: "Ferramenta para compor e publicar músicas originais criadas por IA em segundos." },
+          { name: "HeyGen", url: "https://www.heygen.com/", desc: "Plataforma de geração de vídeos com avatares realistas e tradução labial (lip-sync)." },
+          { name: "MUBERT", url: "https://mubert.com/pt", desc: "Gerador de música ambiente e trilhas sonoras via IA." },
+          { name: "FLUX1.1 [pro] (fal.ai)", url: "https://fal.ai/models/fal-ai/flux-pro/v1.1", desc: "Modelo de geração de imagens de alta fidelidade hospedado na plataforma fal.ai." },
+          { name: "Flux.1 dev (ComfyUI Workflow)", url: "https://tensor.art/template/757785273852659804", desc: "Fluxo de trabalho pré-configurado para rodar o modelo Flux.1 no ComfyUI." },
+          { name: "FLORA", url: "https://www.florafauna.ai/", desc: "Tela infinita (canvas) colaborativa para fluxos criativos com múltiplos modelos de IA." },
+          { name: "Hume AI", url: "https://www.hume.ai/", desc: "IA especializada em inteligência emocional, análise de tom de voz e expressão." },
+          { name: "AI Image Generator", url: "https://www.magnific.com/", desc: "Ferramenta web para geração rápida de imagens por inteligência artificial." },
+          { name: "Animaze by Facerig", url: "https://www.animaze.us/", desc: "Software para animar avatares 2D e 3D em tempo real usando a webcam." },
+          { name: "InVideo", url: "https://invideo.io/dashboard", desc: "Editor de vídeos online com modelos prontos e recursos de automação por IA." },
+          { name: "Udio", url: "https://www.udio.com/", desc: "Gerador de músicas completas com vocais e instrumentais a partir de prompts." },
+          { name: "AI Image Generator (2)", url: "https://www.freepik.com/ai/image-generator", desc: "Utilitário web para criação de imagens via inteligência artificial." },
+          { name: "Future Tools", url: "https://www.futuretools.io/", desc: "Diretório atualizado diariamente com novas ferramentas de inteligência artificial." },
+          { name: "VEED", url: "https://www.veed.io/", desc: "Editor de vídeo online com legendagem automática, dublagem e avatares de IA." },
+          { name: "Dreamina", url: "https://dreamina.capcut.com/ai-tool/home", desc: "Plataforma criativa da CapCut para geração de imagens e avatares falantes." },
+          { name: "Canva", url: "https://www.canva.com/", desc: "Plataforma de design gráfico online com suíte integrada de ferramentas de IA." },
+          { name: "ElevenLabs", url: "https://elevenlabs.io/", desc: "Plataforma líder em clonagem de voz e síntese de fala realista em vários idiomas." },
+          { name: "Le Chat - Mistral AI", url: "https://chat.mistral.ai/chat", desc: "Assistente conversacional desenvolvido pela empresa francesa Mistral AI." },
+          { name: "Lumen5", url: "https://lumen5.com/auth/signup", desc: "Criador de vídeos de marketing que converte textos de blogs em apresentações visuais." },
+          { name: "Videocriador", url: "https://www.videoscribe.co/new-free-trial", desc: "Ferramenta online para criação e edição rápida de vídeos." },
+          { name: "Ideogram", url: "https://ideogram.ai/login", desc: "Gerador de imagens conhecido pela alta precisão na renderização de textos e tipografia." },
+          { name: "Lexica", url: "https://lexica.art/", desc: "Motor de busca de imagens geradas por Stable Diffusion e plataforma de criação." },
+          { name: "Piclumen", url: "http://piclumen.com/", desc: "Gerador gratuito de imagens e ilustrações por inteligência artificial." },
+          { name: "Image to Video (Kling AI)", url: "https://app.klingai.com/global/image-to-video/frame-mode/new?ra=4", desc: "Ferramenta de animação de quadros e geração de vídeo a partir de imagens com IA." },
+          { name: "hailuoai", url: "https://hailuoai.video/", desc: "Plataforma de geração de vídeos de alta fluidez desenvolvida pela MiniMax." },
+          { name: "CapCut", url: "https://www.capcut.com/", desc: "Editor de vídeo completo com recursos avançados de IA para desktop, web e mobile." },
+          { name: "Grok", url: "https://grok.com/", desc: "Assistente de inteligência artificial desenvolvido pela xAI." },
+          { name: "GPT (ChatGPT)", url: "https://www.chatgpt.com/", desc: "Modelo de linguagem conversacional da OpenAI." },
+          { name: "DeepSeek", url: "https://chat.deepseek.com/", desc: "Modelo de linguagem e raciocínio de código aberto de alto desempenho." },
+          { name: "Goblin Tools", url: "https://goblin.tools/", desc: "Conjunto de pequenas ferramentas de IA projetadas para ajudar na organização de tarefas." },
+          { name: "bronser com ia", url: "https://anchorbrowser.io/", desc: "Navegador web com recursos nativos de inteligência artificial integrados." },
+          { name: "Bing", url: "https://www.bing.com/images/create", desc: "Motor de busca da Microsoft com integração de respostas generativas." },
+          { name: "SOUNDRAW", url: "https://soundraw.io/", desc: "Gerador de música por IA que permite personalizar o ritmo, instrumentos e duração." },
+          { name: "Looka", url: "https://looka.com/brandkit/203731324/social-stories", desc: "Criador de logotipos e identidade visual automatizado por IA." },
+          { name: "Opus Clip", url: "https://clip.opus.pro/dashboard", desc: "Ferramenta que corta vídeos longos em clipes curtos automaticamente." },
+          { name: "BLACKBOX.AI", url: "https://www.blackbox.ai/", desc: "Assistente de IA focado em programação, geração e autocompletar de código." },
+          { name: "Autodesk Flow Studio", url: "https://www.autodesk.com/br/products/flow-studio/overview", desc: "Plataforma de captura de movimento e efeitos visuais (VFX) em nuvem com IA." },
+          { name: "StudioCraft", url: "https://dreamstudio.com/desktop/", desc: "Ferramenta criativa para design e geração de ativos digitais." },
+          { name: "Suno", url: "https://suno.com/home", desc: "Plataforma de criação musical que gera canções completas com letra e melodia." },
+          { name: "Stability AI", url: "https://stability.ai/", desc: "Empresa desenvolvedora dos modelos abertos Stable Diffusion, Stable Audio e Stable Video." },
+          { name: "Picsart", url: "https://picsart.com/pt/", desc: "Editor de fotos e vídeos com ferramentas de remoção de fundo e geração por IA." },
+          { name: "Gerador de sites por IA gratuito", url: "https://www.figma.com/pt-br/solucoes/gerador-de-sites-ia/", desc: "Construtor que cria layouts e códigos de páginas web a partir de descrições." },
+          { name: "Hugging Face", url: "https://huggingface.co/models", desc: "Principal repositório e comunidade open-source para modelos, datasets e aplicações de IA." }
+        ]
+      },
+      {
+        category: "Variado",
+        items: [
+          { name: "Start.me", url: "https://start.me/", desc: "Plataforma para criar páginas iniciais personalizadas e organizar favoritos." },
+          { name: "Palo Alto Networks", url: "https://www.paloaltonetworks.com.br/", desc: "Empresa global de cibersegurança corporativa, firewalls e inteligência de ameaças." },
+          { name: "Cloudflare Platform", url: "https://www.cloudflare.com/", desc: "Rede de entrega de conteúdo (CDN), proteção contra DDoS, DNS e computação serverless." },
+          { name: "Bitwarden Web Vault", url: "https://vault.bitwarden.com/#/login", desc: "Gerenciador de senhas de código aberto acessível via navegador." },
+          { name: "Wolfram|Alpha", url: "https://www.wolframalpha.com/", desc: "Motor de conhecimento computacional para cálculos matemáticos, ciência e dados factuais." },
+          { name: "Miro", url: "https://miro.com/", desc: "Quadro branco digital colaborativo para diagramas, mapas mentais e planejamento ágil." },
+          { name: "KeePass", url: "http://www.keepass.info/", desc: "Gerenciador de senhas local, gratuito e de código aberto." },
+          { name: "RainDrop", url: "https://app.raindrop.io/", desc: "Gerenciador visual de favoritos, artigos e coleções na nuvem." },
+          { name: "Notion", url: "https://www.notion.so/", desc: "Espaço de trabalho multifuncional para notas, wikis, bancos de dados e gestão de tarefas." },
+          { name: "NextDNS", url: "https://nextdns.io/", desc: "Serviço de DNS em nuvem com bloqueio de anúncios, rastreadores e malware." },
+          { name: "1Password", url: "https://www.1password.com/", desc: "Gerenciador de senhas e cofre digital para indivíduos e equipes." },
+          { name: "Médio (Medium)", url: "https://medium.com/", desc: "Plataforma de publicação de artigos, ensaios e textos técnicos." },
+          { name: "Google Trends", url: "https://trends.google.com.br/trending?geo=BR&hl=pt-BR&category=14", desc: "Ferramenta que mostra a evolução e popularidade dos termos pesquisados no Google." },
+          { name: "VirusTotal", url: "https://www.virustotal.com/gui/home/upload", desc: "Serviço online que analisa arquivos e URLs suspeitos usando dezenas de motores antivírus." },
+          { name: "Fortinet", url: "https://www.fortinet.com/", desc: "Fornecedora de soluções de segurança de rede, firewalls e proteção cibernética." },
+          { name: "Google Password Manager", url: "https://passwords.google.com/", desc: "Gerenciador de senhas integrado à Conta Google e ao navegador Chrome." },
+          { name: "AllTrails", url: "https://www.alltrails.com/?referrer=gpsies.com", desc: "Guias, avaliações e mapas GPS para trilhas, caminhadas e acampamentos." },
+          { name: "Reddit", url: "https://reddit.com/", desc: "Rede de comunidades e fóruns temáticos divididos em subreddits." },
+          { name: "Viber / Chamadas gratuitas", url: "https://www.viber.com/", desc: "Aplicativo de mensagens instantâneas e chamadas de voz/vídeo." },
+          { name: "LINE", url: "https://www.line.me/", desc: "Aplicativo de mensagens com chamadas gratuitas e recursos sociais." },
+          { name: "Bluesky Social", url: "https://bsky.app/", desc: "Rede social descentralizada baseada no protocolo AT." },
+          { name: "Mastodon", url: "https://joinmastodon.org/pt-BR", desc: "Rede social de microblogging federada e de código aberto (Fediverso)." },
+          { name: "Nostr", url: "https://nostr.com/", desc: "Protocolo simples e descentralizado para redes sociais resistentes à censura." },
+          { name: "Pexels / Banco de imagens gratuitas", url: "https://www.pexels.com/pt-br", desc: "Acervo de fotos e vídeos profissionais livres de direitos autorais." },
+          { name: "Element", url: "https://element.io/", desc: "Cliente de mensagens seguro e descentralizado construído sobre o protocolo Matrix." },
+          { name: "LastPass", url: "https://www.lastpass.com/", desc: "Serviço de gerenciamento de senhas e preenchimento automático." },
+          { name: "Vimeo", url: "https://vimeo.com/pt-br", desc: "Plataforma de hospedagem e streaming de vídeos de alta qualidade." },
+          { name: "Session", url: "https://getsession.org/", desc: "Mensageiro privado criptografado de ponta a ponta sem exigir telefone ou e-mail." },
+          { name: "Briar", url: "https://briarproject.org/", desc: "Aplicativo de mensagens peer-to-peer via Tor, Wi-Fi ou Bluetooth." },
+          { name: "XMPP", url: "https://xmpp.org/pt-br/", desc: "Protocolo aberto e descentralizado para troca de mensagens instantâneas." },
+          { name: "GitHub", url: "https://github.com/", desc: "Plataforma de hospedagem de código-fonte, controle de versão Git e colaboração." },
+          { name: "KiwiIRC", url: "https://kiwiirc.com/", desc: "Cliente web moderno para conectar-se a redes de chat IRC." },
+          { name: "Orbot (Tor Android)", url: "https://play.google.com/store/apps/details?id=org.torproject.android&hl=pt_BR", desc: "Aplicativo proxy gratuito que roteia o tráfego de apps Android pela rede Tor." },
+          { name: "Bilibili", url: "https://www.bilibili.com/pt", desc: "Plataforma de compartilhamento de vídeos, animações e transmissões ao vivo." },
+          { name: "Internet Archive", url: "https://archive.org/", desc: "Biblioteca digital sem fins lucrativos que arquiva páginas web, livros, áudios e softwares." },
+          { name: "DeepL Translator", url: "https://www.deepl.com/en/translator", desc: "Tradutor online baseado em redes neurais conhecido pela alta naturalidade linguística." },
+          { name: "123apps", url: "https://123apps.com/", desc: "Suíte de ferramentas web gratuitas para editar áudio, vídeo e arquivos PDF." },
+          { name: "iStock", url: "https://www.istockphoto.com/br", desc: "Banco comercial de fotografias, ilustrações, vetores e vídeos." },
+          { name: "DeviantArt", url: "https://www.deviantart.com/", desc: "Comunidade online para artistas digitais, ilustradores e fotógrafos." },
+          { name: "SoundCloud", url: "https://soundcloud.com/", desc: "Plataforma de streaming e distribuição de áudio para músicos independentes e podcasts." },
+          { name: "DI.FM", url: "https://www.di.fm/", desc: "Rádio online especializada em canais de música eletrônica." },
+          { name: "BlueStacks", url: "https://www.bluestacks.com/", desc: "Emulador de Android para rodar aplicativos e jogos móveis no desktop." },
+          { name: "Last.fm", url: "https://www.last.fm/", desc: "Serviço de recomendação musical e registro de histórico de reprodução." },
+          { name: "GitLab", url: "https://about.gitlab.com/pt-br/", desc: "Plataforma DevSecOps completa para repositórios Git, CI/CD e gestão de código." },
+          { name: "MuMuPlayer", url: "https://www.mumuplayer.com/pt/", desc: "Emulador de Android otimizado para jogos e aplicativos no computador." },
+          { name: "Site Confiável", url: "https://www.siteconfiavel.com.br/", desc: "Ferramenta brasileira para verificar a reputação e segurança de lojas virtuais." },
+          { name: "QEMU", url: "https://www.qemu.org/", desc: "Emulador e virtualizador de código aberto para diversas arquiteturas de hardware." },
+          { name: "Oracle VM VirtualBox", url: "https://www.virtualbox.org/", desc: "Software gratuito de virtualização para rodar múltiplos sistemas operacionais." },
+          { name: "GNOME Boxes", url: "https://apps.gnome.org/pt-BR/Boxes/", desc: "Aplicativo simplificado do ambiente GNOME para gerenciar máquinas virtuais." },
+          { name: "Signal", url: "https://signal.org/", desc: "Aplicativo de mensagens de código aberto focado em privacidade e criptografia." },
+          { name: "Docker", url: "https://www.docker.com/", desc: "Plataforma para desenvolver, empacotar e executar aplicações em contêineres isolados." },
+          { name: "Ecosia", url: "https://www.ecosia.org/", desc: "Motor de busca que utiliza seus lucros para financiar o plantio de árvores." },
+          { name: "DuckDuckGo", url: "https://duckduckgo.com/", desc: "Buscador web que não rastreia o histórico nem cria perfis dos usuários." },
+          { name: "Wiby", url: "https://wiby.me/", desc: "Motor de busca minimalista focado em páginas web clássicas, leves e pessoais." },
+          { name: "Brave Search", url: "https://search.brave.com/", desc: "Mecanismo de busca independente com foco em privacidade e índice próprio." },
+          { name: "OneTab", url: "https://chromewebstore.google.com/detail/onetab/chphlpgkkbolifaimnlloiipkdnihall?hl=pt-BR", desc: "Extensão de navegador que converte abas abertas em uma lista para economizar memória." },
+          { name: "Coda", url: "https://coda.io/", desc: "Documento colaborativo que combina texto, planilhas e aplicativos em uma interface." },
+          { name: "Logseq / Local-first knowledge base", url: "https://logseq.com/", desc: "Base de conhecimento de código aberto focada em privacidade e anotações locais." },
+          { name: "Obsidian", url: "https://obsidian.md/", desc: "Editor de notas em Markdown que cria uma rede de conhecimento interligada localmente." },
+          { name: "Joplin", url: "https://joplinapp.org/", desc: "Aplicativo open-source de anotações e listas de tarefas com criptografia e sincronização." },
+          { name: "LM Studio", url: "https://lmstudio.ai/", desc: "Software desktop para baixar e executar modelos de linguagem (LLMs) localmente." },
+          { name: "VMware", url: "https://www.vmware.com/", desc: "Plataforma corporativa e desktop de virtualização de sistemas e nuvem." },
+          { name: "Amazon Web Services (AWS)", url: "https://aws.amazon.com/pt/", desc: "Plataforma de computação em nuvem da Amazon com servidores, bancos e IA." },
+          { name: "Oracle Cloud Infrastructure (OCI)", url: "https://www.oracle.com/br/cloud/", desc: "Serviços de computação em nuvem da Oracle, incluindo camada gratuita de VMs." },
+          { name: "Google Cloud", url: "https://cloud.google.com/?hl=pt-BR", desc: "Conjunto de serviços de infraestrutura em nuvem, dados e aprendizado de máquina do Google." },
+          { name: "Akamai / Linode", url: "https://www.linode.com/pt/", desc: "Rede distribuída de entrega de conteúdo, computação em nuvem e segurança web." },
+          { name: "Keybase", url: "https://keybase.io/", desc: "Diretório público de chaves criptográficas vinculado a identidades e chat seguro." },
+          { name: "Download", url: "https://www.ccleaner.com/pt-br/ccleaner/download", desc: "Link direto para página de download de utilitário ou software." },
+          { name: "Bloco de Notas++ (Notepad++)", url: "https://notepad-plus-plus.org/", desc: "Editor de texto e código-fonte leve e gratuito para Windows." },
+          { name: "TreeSize", url: "https://www.jam-software.com/treesize", desc: "Utilitário para Windows que analisa e mostra quais pastas ocupam mais espaço em disco." },
+          { name: "Ventoy (Variado)", url: "https://www.ventoy.net/en/index.html", desc: "Ferramenta de código aberto para criar pendrives bootáveis copiando arquivos ISO." },
+          { name: "Mullvad VPN", url: "https://mullvad.net/pt", desc: "Serviço de VPN focado em anonimato que não exige e-mail para criar conta." },
+          { name: "OBS Studio", url: "https://obsproject.com/pt-br", desc: "Software gratuito e open-source para gravação de tela e transmissão ao vivo." },
+          { name: "VLC Media Player", url: "https://www.videolan.org/", desc: "Reprodutor multimídia multiplataforma capaz de rodar quase qualquer formato de mídia." },
+          { name: "7-Zip", url: "https://www.7-zip.org/", desc: "Compactador e descompactador de arquivos gratuito com alta taxa de compressão." },
+          { name: "ADB AppControl", url: "https://adbappcontrol.com/en", desc: "Gerenciador gráfico para PC que permite gerenciar e remover apps Android via ADB." },
+          { name: "Audacity", url: "https://www.audacityteam.org/", desc: "Editor e gravador de áudio multipista gratuito e de código aberto." },
+          { name: "FFmpeg", url: "https://www.ffmpeg.org/", desc: "Framework de linha de comando para converter, gravar e transmitir áudio e vídeo." },
+          { name: "ExifTool", url: "https://exiftool.org/", desc: "Utilitário para ler, escrever e editar metadados em arquivos de mídia." },
+          { name: "LM Studio Bionic", url: "https://lmstudio.ai/docs/bionic", desc: "Versão/referência do LM Studio para execução local de modelos de linguagem." },
+          { name: "JDownloader", url: "https://jdownloader.org/", desc: "Gerenciador de downloads de código aberto que automatiza a captura de links." },
+          { name: "SaveMp3", url: "https://pt.savemp3.net/", desc: "Ferramenta web para extrair e baixar faixas de áudio em formato MP3." },
+          { name: "VirtualDJ", url: "https://virtualdj.com/", desc: "Software de mixagem de áudio e vídeo para DJs." },
+          { name: "Zen Browser", url: "https://zen-browser.app/", desc: "Navegador baseado no Firefox focado em privacidade, design limpo e abas verticais." },
+          { name: "MindMeister", url: "https://www.mindmeister.com/pt", desc: "Ferramenta online colaborativa para criação de mapas mentais." },
+          { name: "Coggle", url: "https://coggle.it/?lang=pt-BR#pricing", desc: "Aplicativo web simples e visual para criar fluxogramas e mapas mentais." },
+          { name: "LibreOffice", url: "https://pt-br.libreoffice.org/", desc: "Suíte de escritório gratuita e de código aberto." },
+          { name: "Kasm Workspaces", url: "https://kasm.com/", desc: "Plataforma que transmite navegadores e desktops Linux isolados em contêineres." },
+          { name: "Supabase", url: "https://supabase.com/", desc: "Plataforma de backend open-source baseada em PostgreSQL." },
+          { name: "Visual Studio Code for the Web", url: "https://vscode.dev/", desc: "Versão leve do editor de código VS Code que roda diretamente no navegador." },
+          { name: "W3Schools Tryit Editor", url: "https://www.w3schools.com/html/tryit.asp?filename=tryhtml_default", desc: "Editor online interativo para testar códigos HTML, CSS e JavaScript em tempo real." },
+          { name: "WordPress.org", url: "https://wordpress.org/", desc: "Sistema de gerenciamento de conteúdo (CMS) de código aberto para sites e blogs." },
+          { name: "WinRAR", url: "https://www.win-rar.com/start.html?&L=9", desc: "Utilitário clássico de compactação e extração de arquivos RAR e ZIP para Windows." },
+          { name: "AIMP", url: "https://aimp.ru/", desc: "Reprodutor de áudio leve para Windows com suporte a múltiplos formatos." },
+          { name: "Kaspersky Lab", url: "https://www.kaspersky.com.br/", desc: "Empresa de cibersegurança desenvolvedora de soluções antivírus e proteção." },
+          { name: "CrowdStrike", url: "https://www.crowdstrike.com/pt-br/", desc: "Plataforma corporativa de proteção de endpoints e inteligência contra ameaças." },
+          { name: "Trellix", url: "https://www.bitdefender.com/pt-br/", desc: "Empresa de cibersegurança focada em detecção e resposta estendida (XDR)." },
+          { name: "Tradutor de Código Binário", url: "https://www.invertexto.com/codigo-binario", desc: "Ferramenta online para converter texto comum em código binário e vice-versa." },
+          { name: "Search Photos", url: "https://eol.jsc.nasa.gov/SearchPhotos/", desc: "Buscador de fotografias e imagens na web." },
+          { name: "Infraestrutura de IA e redes seguras", url: "https://www.cisco.com/site/br/pt/index.html", desc: "Portal de soluções corporativas de rede segura e infraestrutura." },
+          { name: "Cuckoo Sandbox", url: "https://sandbox.pikker.ee/", desc: "Sistema automatizado de código aberto para análise dinâmica de malware." },
+          { name: "Shodan", url: "https://www.shodan.io/", desc: "Motor de busca especializado em encontrar dispositivos e servidores conectados à internet." },
+          { name: "WebBrowserTools", url: "https://webbrowsertools.com/", desc: "Coleção de ferramentas de diagnóstico para testar impressões digitais e recursos do navegador." },
+          { name: "iMasters", url: "https://imasters.com.br/", desc: "Portal brasileiro de conteúdo técnico, artigos e eventos para desenvolvedores." }
+        ]
+      },
+      {
+        category: "Ferramentas Diversas",
+        items: [
+          { name: "Epieos", url: "https://epieos.com/", desc: "Ferramenta OSINT para investigar endereços de e-mail e números de telefone." },
+          { name: "Social Searcher", url: "https://www.social-searcher.com/", desc: "Motor de busca gratuito para monitorar menções públicas em redes sociais." },
+          { name: "Cyberduck", url: "https://cyberduck.io/", desc: "Cliente gráfico livre para transferências FTP, SFTP, WebDAV e nuvem." },
+          { name: "Flvto", url: "https://flvto.world/", desc: "Conversor online de vídeos do YouTube para arquivos de áudio MP3." },
+          { name: "YouTube Data Tools", url: "https://ytdt.digitalmethods.net/", desc: "Conjunto de scripts para extrair dados públicos de canais, vídeos e comentários." },
+          { name: "SITE123", url: "https://pt.site123.com/", desc: "Construtor guiado para criar sites responsivos rapidamente." },
+          { name: "Weebly", url: "https://weebly.com/", desc: "Plataforma de criação de sites e lojas virtuais com editor visual." },
+          { name: "IP Logger", url: "https://iplogger.org/", desc: "Serviço para gerar links que registram o endereço IP e metadados de acesso." },
+          { name: "ViewDNS.info", url: "https://viewdns.info/", desc: "Conjunto de ferramentas de diagnóstico para consultar DNS, IP reverso e domínios." },
+          { name: "Porkbun", url: "https://porkbun.com/", desc: "Registrador de domínios conhecido por preços competitivos e painel moderno." },
+          { name: "BIND 9 (ISC)", url: "https://www.isc.org/bind", desc: "Software de código aberto amplamente utilizado para servidores DNS." },
+          { name: "Mailbox.org", url: "https://mailbox.org/de/", desc: "Provedor alemão de e-mail seguro, privado e livre de anúncios." },
+          { name: "Webflow", url: "https://webflow.com/", desc: "Plataforma visual de design e desenvolvimento web profissional." },
+          { name: "Squarespace", url: "https://squarespace.com/", desc: "Plataforma de criação de sites e portfólios." },
+          { name: "Robtex", url: "https://www.robtex.com/", desc: "Ferramenta de pesquisa técnica sobre endereços IP, rotas BGP, DNS e redes." },
+          { name: "CodeSnack IDE", url: "https://www.codesnack-ide.com/", desc: "Ambiente de desenvolvimento integrado (IDE) para programar no navegador ou celular." },
+          { name: "Mailcow", url: "https://mailcow.email/", desc: "Suíte completa e auto-hospedada de servidor de e-mail baseada em Docker." },
+          { name: "SPYTOX", url: "https://www.spytox.com/", desc: "Buscador de registros públicos para localizar pessoas, telefones e e-mails." },
+          { name: "Censys", url: "https://search.censys.io/", desc: "Plataforma de inteligência de superfície de ataque que mapeia hosts e certificados." },
+          { name: "Extensões do Chrome (Suporte OSINT)", url: "https://osint.support/chrome-extensions", desc: "Lista curada de extensões de navegador úteis para investigações OSINT." },
+          { name: "IP Address and Domain Information", url: "https://chromewebstore.google.com/detail/ip-address-and-domain-inf/lhgkegeccnckoiliokondpaaalbhafoa?hl=nl", desc: "Extensão do Chrome que exibe geolocalização, ASN e WHOIS do site visitado." },
+          { name: "Drupal", url: "https://drupal.org/", desc: "Sistema de gerenciamento de conteúdo (CMS) robusto e de código aberto." },
+          { name: "Intelligence X", url: "https://intelx.io/tools?tab=telephone", desc: "Arquivo e motor de busca para dados vazados, registros históricos de DNS e WHOIS." },
+          { name: "Mail-in-a-Box", url: "https://mailinabox.email/", desc: "Projeto que facilita a implantação de um servidor de e-mail próprio em Ubuntu." },
+          { name: "iRedMail", url: "https://www.iredmail.org/", desc: "Solução open-source para implantar servidores de e-mail completos em Linux e BSD." },
+          { name: "Tuta (Email seguro e privado)", url: "https://mailfence.com/pt/", desc: "Serviço de e-mail criptografado de ponta a ponta com foco em privacidade." },
+          { name: "Poste.io", url: "https://poste.io/", desc: "Servidor de e-mail completo empacotado em contêiner Docker." },
+          { name: "GMX / Free email accounts", url: "https://www.mail.com/", desc: "Provedor gratuito de contas de e-mail." },
+          { name: "OSINT Brazuca (MrCl0wn)", url: "https://blog.mrcl0wn.com/eventos/talk-osint-brazuca-osintvillage-2022-edicao-h2hc.html", desc: "Material e técnicas de inteligência de fontes abertas voltadas ao cenário brasileiro." },
+          { name: "UserSearch", url: "https://usersearch.org/#find-phone", desc: "Ferramenta para verificar a existência de um nome de usuário ou e-mail em vários sites." },
+          { name: "The Tor Project", url: "https://www.torproject.org/", desc: "Organização responsável pelo navegador Tor e pela rede de roteamento anônimo." },
+          { name: "Posteo", url: "https://posteo.de/en", desc: "Provedor alemão de e-mail sustentável, anônimo e criptografado." },
+          { name: "Spokeo", url: "https://www.spokeo.com/", desc: "Agregador de busca de pessoas e diretórios telefônicos." },
+          { name: "Bybio", url: "https://bybio.co/", desc: "Ferramenta para criar páginas de link na bio para redes sociais." },
+          { name: "Hurricane Electric BGP Toolkit", url: "https://networktools.he.net/", desc: "Ferramenta para consultar sistemas autônomos (ASN), prefixos IP e rotas BGP." },
+          { name: "FotoForensics", url: "https://fotoforensics.com/", desc: "Plataforma web para análise forense de imagens digitais (ELA e metadados)." },
+          { name: "Mapbox Pricing", url: "https://www.mapbox.com/pricing?utm_term=mapbox&utm_campaign=Evergreen+signup+campaign&utm_source=adwords&utm_medium=ppc&utm_id=24223553442&hsa_acc=8167342021&hsa_cam=24223553442&hsa_grp=203609104201&hsa_ad=823895133582&hsa_src=g&hsa_tgt=kwd-365283775658&hsa_kw=mapbox&hsa_mt=b&hsa_net=adwords&hsa_ver=3&gad_source=1&gad_campaignid=24223553442&gbraid=0AAAAA96Ahb_dbAKrDBv_ATgGR10fPFDvW&gclid=Cj0KCQiA_bnYBhDcARIsANd3ZIoDKfQFSVvypXKQgxVIwjl1ljrAmNVDy6kxT-z8hXWF2dtpk5Os6TwaAvVpEALw_wcB", desc: "Tabela de planos da plataforma de mapas customizáveis e geolocalização Mapbox." },
+          { name: "urlscan.io", url: "https://urlscan.io/", desc: "Sandbox gratuito que acessa uma URL e analisa comportamento, requisições e DOM." },
+          { name: "Squarespace Domains", url: "https://domains.squarespace.com/pt", desc: "Serviço de busca e registro de nomes de domínio." },
+          { name: "Namecheap", url: "https://www.namecheap.com/", desc: "Registrador popular de domínios, certificados SSL e hospedagem web." },
+          { name: "DailyChanges (DomainTools)", url: "https://dailychanges.domaintools.com/changed", desc: "Estatísticas diárias sobre transferências e alterações de servidores DNS globais." },
+          { name: "FREE-HOSTING filemanager.net.eu.org", url: "https://www.filemanager.net.eu.org/freehosting.php?free=20", desc: "Serviço gratuito de hospedagem e gerenciador de arquivos web." },
+          { name: "NoByte", url: "https://nobyte.in/", desc: "Coleção de utilitários gratuitos que rodam localmente no navegador." },
+          { name: "Lufi", url: "https://lufi.ethibox.fr/", desc: "Software livre para compartilhamento temporário e criptografado de arquivos." },
+          { name: "NIC.eu.org", url: "https://nic.eu.org/arf/en/login/", desc: "Registro gratuito de subdomínios sob a zona .eu.org." },
+          { name: "Registro.br", url: "https://registro.br/", desc: "Órgão oficial responsável pelo registro de domínios .br no Brasil." },
+          { name: "easyWhois (easyDNS)", url: "https://app.domainhelp.com/my-ip", desc: "Ferramenta web para consultar dados cadastrais e técnicos de domínios." },
+          { name: "Ladybird", url: "https://ladybird.org/", desc: "Navegador web independente e de código aberto desenvolvido do zero." },
+          { name: "WHOIS API", url: "https://www.whoxy.com/", desc: "Serviço de API para automação de consultas de registro de domínios." },
+          { name: "F4map", url: "https://www.f4map.com/", desc: "Mapa mundial interativo em 3D baseado nos dados do OpenStreetMap." },
+          { name: "Whois Lookup", url: "https://www.whois.com/whois", desc: "Serviço para verificar disponibilidade e dados de registro de domínios." },
+          { name: "Keylogger de hardware", url: "https://www.keelog.com/pt/keygrabber-forensic/", desc: "Referência ou página informativa sobre dispositivos físicos de captura de teclas." },
+          { name: "JS.ORG", url: "https://js.org/", desc: "Serviço que oferece subdomínios gratuitos .js.org para projetos JavaScript." },
+          { name: "4shared", url: "http://www.4shared.com/", desc: "Serviço online de armazenamento e compartilhamento de arquivos." },
+          { name: "Exif Viewer (Firefox)", url: "https://addons.mozilla.org/en-US/firefox/addon/exif-viewer", desc: "Extensão para visualizar metadados EXIF de fotos diretamente no navegador." },
+          { name: "Joomla", url: "https://joomla.org/", desc: "Sistema de gerenciamento de conteúdo (CMS) gratuito e de código aberto." },
+          { name: "Rclone", url: "https://rclone.org/", desc: "Programa de linha de comando para gerenciar e sincronizar arquivos na nuvem." },
+          { name: "Security Headers", url: "https://securityheaders.com/", desc: "Ferramenta para auditar os cabeçalhos de segurança HTTP de um site." },
+          { name: "PWABuilder", url: "https://www.pwabuilder.com/", desc: "Ferramenta da Microsoft para transformar aplicações web em PWAs." },
+          { name: "FlowCV", url: "https://flowcv.com/", desc: "Criador online gratuito de currículos com modelos estruturados." },
+          { name: "Dota 2 on Steam", url: "https://store.steampowered.com/app/570/Dota_2/", desc: "Página oficial do jogo MOBA Dota 2 na plataforma Steam." },
+          { name: "e-Aulas da USP", url: "http://eaulas.usp.br/portal/register-user.action", desc: "Portal da Universidade de São Paulo com videoaulas e materiais educacionais." },
+          { name: "Descript", url: "https://www.descript.com/", desc: "Editor de áudio e vídeo onde a mídia é editada a partir da transcrição de texto." },
+          { name: "VSDC Free Video Editor", url: "https://www.videosoftdev.com/pt/free-video-editor/download", desc: "Editor de vídeo não linear gratuito para Windows." },
+          { name: "Editor de fotos online (Recorte)", url: "https://rounder.pics/pt/", desc: "Ferramenta web para recortar imagens em círculos e outras formas." },
+          { name: "Editor de Vídeos", url: "https://www.renderforest.com/pt/project/91473022", desc: "Aplicação online para cortes e edições básicas de vídeo." },
+          { name: "Clipchamp", url: "https://app.clipchamp.com/", desc: "Editor de vídeo online e desktop integrado ao ecossistema Microsoft." },
+          { name: "downl. video insta", url: "https://snapinsta.com.br/", desc: "Ferramenta web para baixar vídeos e mídias do Instagram." },
+          { name: "Metricool", url: "https://app.metricool.com/", desc: "Plataforma para análise de métricas, planejamento e agendamento social." },
+          { name: "ImgOps", url: "https://imgops.com/", desc: "Meta-ferramenta que envia uma imagem para serviços de análise, edição e busca reversa." },
+          { name: "Construtor Namecheap", url: "https://www.namecheap.com/apps", desc: "Construtor de sites, aplicativos de produtividade e marketing da Namecheap." },
+          { name: "Anonymous Ad Preview Tool", url: "https://ads.google.com/anon/AdPreview", desc: "Simulador para visualizar anúncios do Google por localidade sem afetar métricas." },
+          { name: "Keeper Security", url: "https://www.keepersecurity.com/", desc: "Gerenciador de senhas e plataforma de cibersegurança." },
+          { name: "One Page", url: "https://onee.page/", desc: "Criador minimalista de páginas de links para perfis sociais." },
+          { name: "Substack", url: "https://substack.com/", desc: "Plataforma para publicação de newsletters e textos por assinatura." },
+          { name: "SocialBlade", url: "https://socialblade.com/", desc: "Site de estatísticas e estimativas para canais do YouTube, Twitch e Instagram." },
+          { name: "Mohmal", url: "https://www.mohmal.com/pt/inbox", desc: "Gerador de endereços de e-mail temporários e descartáveis." },
+          { name: "Creately", url: "https://creately.com/", desc: "Ferramenta visual para criar fluxogramas, organogramas e diagramas técnicos." },
+          { name: "Wikimedia Commons", url: "https://commons.wikimedia.org/wiki/Main_Page", desc: "Repositório global de imagens, sons e vídeos livres." },
+          { name: "WinterSchool2027 (Foswiki)", url: "https://digitalmethods.net/", desc: "Página wiki acadêmica/institucional hospedada em Foswiki." },
+          { name: "Wix", url: "https://wix.com/", desc: "Construtor visual de sites e lojas online." },
+          { name: "Mail.tm", url: "https://mail.tm/en", desc: "Serviço rápido e gratuito de e-mail temporário com suporte a API." },
+          { name: "Rive Editor", url: "https://rive.app/editor", desc: "Ferramenta para criar gráficos vetoriais interativos e animações em tempo real." },
+          { name: "osintradar.com", url: "https://osintradar.com/", desc: "Diretório e agregador de ferramentas de inteligência de fontes abertas." },
+          { name: "remove.bg", url: "https://www.remove.bg/pt-br", desc: "Ferramenta online que remove o fundo de imagens automaticamente." },
+          { name: "Texto share", url: "https://rentry.org/fur95v2i", desc: "Utilitário simples para compartilhar trechos de texto online via link." },
+          { name: "Temp Mail", url: "https://temp-mail.org/pt/", desc: "Serviço de endereço de e-mail descartável para testes e cadastros temporários." },
+          { name: "IBM Watson Text to Speech", url: "https://www.ibm.com/products/text-to-speech", desc: "Serviço em nuvem da IBM que converte texto escrito em áudio falado." },
+          { name: "Sync.ME", url: "https://sync.me/pt/", desc: "Identificador de chamadas e buscador reverso de números telefônicos." },
+          { name: "De-google-ify Internet", url: "https://degooglisons-internet.org/", desc: "Projeto que lista alternativas livres aos serviços de grandes plataformas." },
+          { name: "Sendspace", url: "http://www.sendspace.com/", desc: "Serviço de transferência e hospedagem temporária de arquivos grandes." },
+          { name: "Buffer", url: "https://buffer.com/", desc: "Plataforma de agendamento e gerenciamento de publicações em redes sociais." },
+          { name: "Qubes OS Forum", url: "https://forum.qubes-os.org/", desc: "Fórum oficial da comunidade do sistema operacional Qubes OS." },
+          { name: "ClearURLs (Firefox)", url: "https://addons.mozilla.org/pt-BR/firefox/addon/clearurls/", desc: "Extensão que remove automaticamente parâmetros de rastreamento de links." },
+          { name: "SnapInsta", url: "https://snapinsta.to/en", desc: "Downloader online para salvar fotos, vídeos e Reels do Instagram." },
+          { name: "Traduzir texto (ImTranslator)", url: "https://smodin.io/pt/traduzir-1-texto-para-dentro-multiplo-linguas", desc: "Ferramenta para traduzir textos para vários idiomas." },
+          { name: "Decentraleyes (Firefox)", url: "https://addons.mozilla.org/pt-BR/firefox/addon/decentraleyes/", desc: "Extensão que emula recursos de CDNs localmente para reduzir rastreamento." },
+          { name: "Location Guard (Firefox)", url: "https://addons.mozilla.org/en-GB/firefox/addon/change-geolocation-locguard", desc: "Extensão que protege a privacidade de geolocalização no navegador." },
+          { name: "Luma Dream Machine", url: "https://lumalabs.ai/dream-machine", desc: "Modelo de geração de vídeos a partir de texto e imagens da Luma AI." },
+          { name: "VERT.sh", url: "https://vert.framatoolbox.org/convert", desc: "Conversor de arquivos com processamento local no navegador." },
+          { name: "WeTransfer", url: "http://www.wetransfer.com/", desc: "Serviço popular para enviar arquivos grandes por e-mail ou link direto." },
+          { name: "Riffusion AI", url: "https://www.riffusionai.com/", desc: "Gerador gratuito de música e áudio em tempo real a partir de texto." },
+          { name: "BrowserLeaks", url: "https://browserleaks.com/", desc: "Conjunto de testes para verificar vazamentos e impressões digitais do navegador." },
+          { name: "leadlovers", url: "https://app.leadlovers.com/", desc: "Plataforma brasileira de automação de marketing digital e funis de vendas." },
+          { name: "DNSlytics / Reverse Analytics", url: "https://analyzeid.com/", desc: "Ferramenta para correlacionar sites por IDs de rastreamento e infraestrutura." },
+          { name: "Music AI Sandbox (Google)", url: "https://deepmind.google/discover/blog/music-ai-sandbox-now-with-new-features-and-broader-access/", desc: "Ambiente experimental do Google para criação e manipulação musical com IA." },
+          { name: "Moodle", url: "https://moodle.org/", desc: "Plataforma de aprendizado e ambiente virtual de ensino (AVA) de código aberto." },
+          { name: "OpenShot", url: "https://www.openshot.org/pt/", desc: "Editor de vídeo gratuito, multiplataforma e de código aberto." },
+          { name: "Genymotion", url: "https://www.genymotion.com/", desc: "Emulador Android voltado para desenvolvedores e testes de aplicativos." },
+          { name: "TunesToTube", url: "https://www.tunestotube.com/", desc: "Serviço que combina arquivo MP3 e imagem para publicar como vídeo no YouTube." },
+          { name: "Y2DOWN", url: "https://y2down.cc/pt/youtube-mp4.html", desc: "Conversor web para baixar vídeos do YouTube em formato MP4." },
+          { name: "Looperman", url: "https://www.looperman.com/", desc: "Comunidade gratuita de samples, loops de áudio e acapellas." },
+          { name: "YouTube to MP4", url: "https://vidfly.ai/pt/youtube-to-mp4", desc: "Conversor online para download de vídeos em MP4." },
+          { name: "TTSMaker", url: "https://ttsmaker.com/br", desc: "Ferramenta online gratuita de conversão de texto em fala com múltiplas vozes." },
+          { name: "MEGA", url: "https://mega.io/pt-br/", desc: "Serviço de armazenamento em nuvem com criptografia." },
+          { name: "Gandi.net Whois", url: "https://whois.gandi.net/", desc: "Consulta WHOIS de domínios no registrador Gandi." },
+          { name: "XAudioPro", url: "https://www.xaudiopro.com/easyedit/", desc: "Ferramenta web para processamento e manipulação de áudio." },
+          { name: "Whoisology", url: "https://whoisology.com/", desc: "Banco de dados histórico com registros WHOIS de nomes de domínio." },
+          { name: "YouTube para MP3", url: "https://www.clipto.com/pt/media-downloader/free-youtube-to-mp3-converter-0416", desc: "Conversor online de vídeos do YouTube para áudio MP3." },
+          { name: "Whois - Registro.br", url: "https://registro.br/tecnologia/ferramentas/whois", desc: "Consulta oficial WHOIS para domínios sob .br." },
+          { name: "xeno-canto", url: "https://xeno-canto.org/explore/taxonomy?hide=y&grp=land+mammals", desc: "Banco de dados colaborativo global de gravações de cantos e sons de aves." },
+          { name: "Whois Lookup, Domain Availability & IP Search", url: "https://whois.domaintools.com/", desc: "Consulta de disponibilidade de domínios, WHOIS e endereços IP." },
+          { name: "Free IPv4 Lookup", url: "https://worldip.io/", desc: "Consulta de proprietário, ASN, geolocalização e PTR de endereços IPv4." },
+          { name: "RIPE Database / Webupdates", url: "https://apps.db.ripe.net/db-web-ui/query", desc: "Base de dados do RIPE NCC para registros de IPs, ASNs e atualizações." },
+          { name: "BGP.Tools", url: "https://bgp.tools/login?must-login&rdt=%2F&a=6532a6", desc: "Ferramenta para inspeção de rotas BGP, prefixos IP e redes na internet." },
+          { name: "Riseup Pad", url: "https://pad.riseup.net/", desc: "Editor de texto colaborativo em tempo real hospedado pelo coletivo Riseup." },
+          { name: "Systemli / Dienste", url: "https://www.systemli.org/service/", desc: "Serviços digitais mantidos pelo coletivo técnico Systemli." },
+          { name: "Autistici/Inventati", url: "https://intervozes.org.br/nota-de-solidariedade-ao-coletivo-autistici-inventati/", desc: "Referência e informações ligadas ao coletivo independente Autistici/Inventati." },
+          { name: "Disroot", url: "https://disroot.org/#services", desc: "Plataforma voluntária com e-mail, nuvem e pads baseados em software livre." },
+          { name: "LEAP Encryption Access Project", url: "https://leap.se/", desc: "Projeto voltado a ferramentas acessíveis de comunicação criptografada." },
+          { name: "VeraCrypt", url: "https://veracrypt.jp/en/Home.html", desc: "Software livre de criptografia de discos, partições e volumes virtuais." },
+          { name: "Lorem Ipsum", url: "https://hy.lipsum.com/", desc: "Gerador de texto de preenchimento para layouts e protótipos." },
+          { name: "Island (Android)", url: "https://play.google.com/store/search?q=island&c=apps&hl=pt_BR", desc: "Aplicativo Android para clonar e isolar aplicativos em ambiente separado." },
+          { name: "immerda.ch", url: "https://docs.immerda.ch/de/index.html", desc: "Documentação e serviços do coletivo suíço immerda." },
+          { name: "KingHost", url: "https://king.host/", desc: "Empresa brasileira de hospedagem de sites, domínios e servidores." },
+          { name: "Hospedagem Grátis", url: "https://www.locaweb.com.br/", desc: "Serviço de hospedagem gratuita de sites com subdomínio." },
+          { name: "HostGator Brasil", url: "https://www.hostgator.com.br/", desc: "Provedor de hospedagem web, VPS e registro de domínios." },
+          { name: "Open-Mesh", url: "https://www.open-mesh.org/projects/open-mesh/wiki", desc: "Documentação sobre redes sem fio em malha (mesh networking)." },
+          { name: "ZoomEye", url: "https://www.zoomeye.ai/", desc: "Motor de busca para mapear dispositivos, serviços e componentes expostos." },
+          { name: "Autopsy", url: "https://www.autopsy.com/", desc: "Plataforma gráfica de código aberto para perícia forense digital." },
+          { name: "Toolforge (Wikitech)", url: "https://wikitech.wikimedia.org/wiki/Portal:Toolforge", desc: "Ambiente de hospedagem em nuvem da Wikimedia para ferramentas da comunidade." },
+          { name: "Jumpshare", url: "http://www.jumpshare.com/", desc: "Plataforma para compartilhamento rápido de arquivos, capturas e vídeos." },
+          { name: "quackr", url: "https://quackr.io/", desc: "Serviço para receber códigos SMS temporários online." },
+          { name: "Firebase Studio (Project IDX)", url: "https://firebase.google.com/docs/studio/idx-is-firebase-studio?hl=pt-br", desc: "Ambiente de desenvolvimento na nuvem com assistência de IA do Google." },
+          { name: "Startpage", url: "https://www.startpage.com/", desc: "Motor de busca focado em privacidade sem registro de IP ou rastreamento." },
+          { name: "Linktree", url: "https://linktr.ee/", desc: "Serviço para centralizar múltiplos links em uma única página." },
+          { name: "Parallel Space", url: "https://play.google.com/store/apps/details?id=com.lbe.parallel.intl&hl=pt_BR", desc: "Aplicativo Android para gerenciar múltiplas contas no mesmo aparelho." },
+          { name: "29a.ch (Forensically)", url: "https://29a.ch/", desc: "Conjunto gratuito de ferramentas web para análise forense de imagens." },
+          { name: "OSINT-Brazuca (GitHub)", url: "https://github.com/osintbrazuca/osint-brazuca", desc: "Repositório no GitHub com fontes e técnicas OSINT no contexto brasileiro." },
+          { name: "Mattw.io", url: "https://mattw.io/", desc: "Ferramentas técnicas voltadas à investigação de dados no YouTube e Reddit." },
+          { name: "Recuva", url: "https://www.ccleaner.com/pt-br/recuva", desc: "Utilitário para Windows focado na recuperação de arquivos apagados." },
+          { name: "R-Studio", url: "https://www.r-studio.com/pt/data-recovery-software/", desc: "Software avançado para recuperação de dados em discos e partições." },
+          { name: "x64dbg", url: "https://x64dbg.com/", desc: "Depurador de código aberto para análise de binários x64 e x32 no Windows." },
+          { name: "Lemuriant", url: "https://lemuriant.com/?utm_source=chatgpt.com", desc: "Mapa mundial interativo para visualização de eventos e inteligência OSINT." },
+          { name: "USB Rubber Ducky", url: "https://pt.wikipedia.org/wiki/Rubber_Ducky", desc: "Referência sobre dispositivo de hardware que simula teclado via USB para automação/pentest." },
+          { name: "izoomyou.com", url: "https://izoomyou.com/nl/", desc: "Ferramenta web relacionada à visualização de fotos de perfil públicas do Instagram." },
+          { name: "Clideo", url: "https://clideo.com/", desc: "Conjunto de ferramentas online para cortar, comprimir e converter vídeos." },
+          { name: "CVE Website", url: "https://www.cve.org/", desc: "Catálogo oficial de vulnerabilidades de segurança conhecidas publicamente." },
+          { name: "The Exploit Database", url: "https://www.exploit-db.com/", desc: "Arquivo público com exploits e provas de conceito mantido pela OffSec." }
+        ]
+      },
+      {
+        category: "Extensões (Chrome Web Store)",
+        items: [
+          { name: "User-Agent Switcher for Chrome", url: "https://chromewebstore.google.com/detail/user-agent-switcher-for-c/djflhoibgkdhkhhcedjiklpkjnoahfmg", desc: "Permite alterar o User-Agent do navegador para simular outros ambientes." },
+          { name: "uBlock Origin", url: "https://chromewebstore.google.com/detail/ublock-origin/cjpalhdlnbpafiamejdnhcphjbkeiagm", desc: "Bloqueador de anúncios e rastreadores leve, eficiente e de código aberto." },
+          { name: "Microsoft Defender Browser Protection", url: "https://chromewebstore.google.com/detail/microsoft-defender-browse/bkbeeeffjjeopflfhgeknacdieedcoml", desc: "Extensão de proteção contra sites maliciosos e tentativas de phishing." },
+          { name: "WOT (Web of Trust)", url: "https://chromewebstore.google.com/detail/wot-seguran%C3%A7a-de-sites-e/bhmmomiinigofkjcapegjjndpbikblnp", desc: "Exibe indicadores de reputação e segurança de sites." },
+          { name: "Malwarebytes Browser Guard", url: "https://chromewebstore.google.com/detail/malwarebytes-browser-guar/ihcjicgdanjaechkgeegckofjjedodee", desc: "Bloqueia golpes, rastreadores, malwares e sites comprometidos." },
+          { name: "Click&Clean", url: "https://chromewebstore.google.com/detail/clickclean/ghgabhipcejejjmhhchfonmamedcbeod?hl=en", desc: "Ferramenta para limpar histórico, cache, cookies e rastros de navegação." },
+          { name: "Disconnect", url: "https://chromewebstore.google.com/detail/disconnect/jeoacafpbcihiomhlakheieifhpjdfeo", desc: "Visualiza e bloqueia solicitações de rastreamento de terceiros." },
+          { name: "Privacy Badger", url: "https://chromewebstore.google.com/detail/privacy-badger/pkehgijcmpdhfbdbbnkijodmdjhbjlgp", desc: "Extensão da EFF que aprende a bloquear rastreadores invisíveis." },
+          { name: "Ghostery Tracker & Ad Blocker", url: "https://chromewebstore.google.com/detail/ghostery-tracker-ad-block/mlomiejdfkolichcflejclcbmpeaniij?utm_source=ghostery.com&utm_campaign=direct", desc: "Bloqueador de anúncios e rastreadores com inspeção de scripts." },
+          { name: "PixelBlock", url: "https://chromewebstore.google.com/detail/pixelblock/jmpmfcjnflbcoidlgapblgpgbilinlem", desc: "Bloqueia pixels de rastreamento ocultos em mensagens de e-mail." },
+          { name: "Adblock Plus", url: "https://chromewebstore.google.com/detail/adblock-plus-free-ad-bloc/cfhdojbkjhnklbpkdaibdccddilifddb", desc: "Extensão popular para bloqueio de anúncios na web." }
+        ]
+      },
+      {
+        category: "Sistemas Operacionais e Gravação de Mídia",
+        items: [
+          { name: "Rufus", url: "https://rufus.ie/pt_BR", desc: "Utilitário leve para Windows que cria pendrives USB inicializáveis." },
+          { name: "Ventoy", url: "https://ventoy.net/", desc: "Criador de USB multiboot onde basta copiar arquivos ISO para o pendrive." },
+          { name: "DistroSea", url: "https://distrosea.com/pt/", desc: "Plataforma para testar distribuições Linux diretamente no navegador." },
+          { name: "DistroWatch.com", url: "https://distrowatch.com/?language=PT", desc: "Portal de notícias, análises e rankings de distribuições Linux e BSD." },
+          { name: "Debian", url: "https://www.debian.org/", desc: "Distribuição Linux estável e influente, base para diversos outros sistemas." },
+          { name: "BigLinux", url: "https://www.biglinux.com.br/", desc: "Distribuição Linux brasileira voltada à facilidade de uso e recursos prontos." },
+          { name: "SerenityOS", url: "https://serenityos.org/", desc: "Sistema operacional tipo Unix desenvolvido do zero com interface clássica." },
+          { name: "Kali Linux", url: "https://www.kali.org/", desc: "Distribuição baseada em Debian equipada com ferramentas de auditoria e pentest." },
+          { name: "Qubes OS", url: "https://www.qubes-os.org/", desc: "Sistema operacional focado em segurança por isolamento em máquinas virtuais." },
+          { name: "Whonix", url: "https://www.whonix.org/", desc: "Sistema operacional voltado ao anonimato roteando o tráfego pela rede Tor." },
+          { name: "Parrot Security OS", url: "https://parrotsec.org/", desc: "Distribuição Linux focada em cibersegurança, pentest, forense e privacidade." },
+          { name: "Ubuntu", url: "https://ubuntu.com/", desc: "Distribuição Linux popular para desktops, servidores e ambientes em nuvem." },
+          { name: "antiX Linux", url: "https://antixlinux.com/", desc: "Distribuição Linux ultraleve sem systemd para hardware modesto ou antigo." },
+          { name: "Bodhi Linux", url: "https://www.bodhilinux.com/", desc: "Distribuição minimalista baseada no Ubuntu com ambiente gráfico leve." },
+          { name: "Tails", url: "https://tails.net/", desc: "Sistema operacional live focado em privacidade e uso da rede Tor." },
+          { name: "Peppermint OS", url: "https://peppermintos.com/", desc: "Sistema operacional leve focado na integração entre apps locais e web." },
+          { name: "Soplos Linux", url: "https://soploslinux.com/", desc: "Distribuição Linux voltada para simplicidade e desempenho." },
+          { name: "Linux Mint", url: "https://linuxmint.com/", desc: "Distribuição baseada no Ubuntu reconhecida pela estabilidade e usabilidade." },
+          { name: "Pop!_OS (System76)", url: "https://pop.system76.com/", desc: "Distribuição baseada no Ubuntu voltada para desenvolvedores e criadores." },
+          { name: "Fedora", url: "https://fedoraproject.org/", desc: "Distribuição Linux patrocinada pela Red Hat com foco em tecnologias recentes." },
+          { name: "Zorin OS", url: "https://zorin.com/os/", desc: "Distribuição Linux projetada para facilitar a transição de outros sistemas." },
+          { name: "Xubuntu", url: "https://xubuntu.org/", desc: "Variante oficial do Ubuntu com o ambiente de trabalho leve XFCE." },
+          { name: "Manjaro", url: "https://manjaro.org/", desc: "Distribuição baseada no Arch Linux com foco em acessibilidade." },
+          { name: "elementary OS", url: "https://elementary.io/", desc: "Distribuição baseada no Ubuntu com foco em design minimalista." },
+          { name: "Deepin", url: "https://www.deepin.org/", desc: "Distribuição Linux conhecida por seu ambiente gráfico próprio (DDE)." },
+          { name: "TUXEDO OS", url: "https://www.tuxedocomputers.com/en/TUXEDO-OS_1.tuxedo", desc: "Distribuição baseada no Ubuntu mantida pela TUXEDO Computers." },
+          { name: "Garuda Linux", url: "https://garudalinux.org/", desc: "Distribuição baseada no Arch Linux otimizada para desempenho e jogos." },
+          { name: "EndeavourOS", url: "https://endeavouros.com/", desc: "Distribuição leve próxima à experiência do Arch Linux com instalação facilitada." },
+          { name: "ChromeOS / ChromeOS Flex", url: "https://chromeos.google/", desc: "Sistema operacional leve centrado na web e em aplicativos cloud." },
+          { name: "Android", url: "https://www.android.com/", desc: "Sistema operacional móvel de código aberto liderado pelo Google." },
+          { name: "FreeBSD", url: "https://www.freebsd.org/", desc: "Sistema operacional tipo Unix conhecido por desempenho de rede e estabilidade." },
+          { name: "Endless OS", url: "https://www.endlessos.org/os", desc: "Sistema Linux voltado a educação e uso offline com conteúdo embarcado." },
+          { name: "Edubuntu", url: "https://www.edubuntu.org/", desc: "Edição educacional oficial do Ubuntu para escolas e estudantes." },
+          { name: "OpenBSD", url: "https://www.openbsd.org/", desc: "Sistema operacional tipo Unix focado em segurança proativa e auditoria de código." },
+          { name: "balenaEtcher", url: "https://etcher.balena.io/", desc: "Ferramenta multiplataforma para gravar imagens em cartões SD e pendrives." }
+        ]
+      },
+      {
+        category: "Outras Páginas (Coleções Externas no Start.me)",
+        items: [
+          { name: "DevSandBox", url: "https://start.me/p/xjvddP/devsandbox", desc: "Página externa curada no Start.me com recursos e ferramentas para desenvolvimento." },
+          { name: "Verification Toolset", url: "https://start.me/p/ZGAzN7/verification-toolset", desc: "Coleção de ferramentas para verificação de fatos, mídias e informações." },
+          { name: "TRIAGE / INVESTIGATIONS / IR", url: "https://start.me/p/m6bBNv/triage-investigations-ir", desc: "Página voltada a triagem, investigações e resposta a incidentes (IR)." },
+          { name: "The Ultimate OSINT Collection", url: "https://start.me/p/DPYPMz/the-ultimate-osint-collection", desc: "Ampla coletânea de recursos e ferramentas de inteligência de fontes abertas (OSINT)." },
+          { name: "Terrorism Financing", url: "https://start.me/p/1kwrGp/terrorism-financing", desc: "Página temática com fontes e referências de investigação financeira." },
+          { name: "STALKYOURSELF", url: "https://start.me/p/y9xez2/stalkyourself", desc: "Coleção de ferramentas para auditar a própria exposição digital e rastros públicos." },
+          { name: "Page Gallery", url: "https://start.me/pages", desc: "Galeria de páginas e coleções no Start.me." },
+          { name: "SEARCH PARTY", url: "https://start.me/p/DPAL4o/search-party", desc: "Conjunto de buscadores e recursos de pesquisa avançada." },
+          { name: "Search engines - Technisette", url: "https://start.me/p/b56G5Q/search-engines", desc: "Lista curada de mecanismos de busca e ferramentas de investigação." },
+          { name: "SEARCH ENGINES & SEARCHERS", url: "https://start.me/p/1kl8j9/search-engines-searchers", desc: "Diretório de motores de busca especializados e técnicas de pesquisa." },
+          { name: "Personal Link Collections", url: "https://start.me/pages/personal", desc: "Coleção de páginas pessoais de links e bookmarks." },
+          { name: "Sara.OSINT", url: "https://start.me/p/BP0G2v/sara-osint", desc: "Página curada dedicada a recursos e técnicas de OSINT." },
+          { name: "PHOTO OSINT", url: "https://start.me/p/0PgzqO/photo-osint", desc: "Recursos focados em investigação de imagens, geolocalização e verificação visual." },
+          { name: "PEOPLE INVESTIGATION & PERSONELL INTELLIGENCE", url: "https://start.me/p/QLDmA2/people-investigation-personell-intelligence", desc: "Coleção de ferramentas para pesquisa de pessoas e inteligência aberta." },
+          { name: "Paliscope", url: "https://start.me/p/p65MPG/paliscope", desc: "Plataforma e coleção voltada a investigação digital e análise de fontes." },
+          { name: "OSINT_POLAND", url: "https://start.me/p/9E5vQm/osint_poland", desc: "Coleção OSINT com foco e fontes ligadas à Polônia." },
+          { name: "OSINT4ALL", url: "https://start.me/p/L1rEYQ/osint4all", desc: "Compilação de ferramentas OSINT acessíveis para investigação aberta." },
+          { name: "OSINT-Extensions", url: "https://start.me/p/p1qj2E/osint-extensions", desc: "Lista de extensões de navegador úteis para atividades OSINT." },
+          { name: "OSINT Tools (curated by Lorand Bodo)", url: "https://start.me/p/aLD0kE/osint-tools-curated-by-lorand-bodo", desc: "Seleção de ferramentas OSINT curada por Lorand Bodo." },
+          { name: "OSINT Resources", url: "https://start.me/p/ek2owj/osint-resources", desc: "Diretório de guias, bases e utilitários para inteligência de fontes abertas." },
+          { name: "OSINT INCEPTION 🔍", url: "https://start.me/p/Pwy0X4/osint-inception", desc: "Página que reúne múltiplas bases e diretórios OSINT em camadas." },
+          { name: "OSINT", url: "https://start.me/p/ZME8nR/osint", desc: "Coleção geral de recursos para investigação em fontes abertas." },
+          { name: "OSINT +500 Tools", url: "https://start.me/p/0Pqbdg/osint-500-tools", desc: "Grande compilado com centenas de ferramentas voltadas a OSINT." },
+          { name: "Nixintel's OSINT Resource List", url: "https://start.me/p/rx6Qj8/nixintel-s-osint-resource-list", desc: "Lista de referência de ferramentas e guias OSINT mantida por Nixintel." },
+          { name: "Internetrecherche 2.0", url: "https://start.me/p/ek2p4x/internetrecherche-20", desc: "Coleção de técnicas e fontes para pesquisa avançada na internet." },
+          { name: "Hun-OSINT", url: "https://start.me/p/kxGLzd/hun-osint", desc: "Coletânea OSINT com foco regional na Hungria." },
+          { name: "GEOINT | Transportation and Travel", url: "https://start.me/p/mwwgPk/geoint-transportation-and-travel", desc: "Recursos de inteligência geoespacial, mapas, transporte e deslocamentos." },
+          { name: "Enter password to access this page", url: "https://start.me/p/RM8Lyv/human-trafficking-open-source-startpage", desc: "Página protegida por senha no Start.me." },
+          { name: "Deep web e ferramentas", url: "https://start.me/p/ydJLqE/deepweb-en-tools", desc: "Coleção de links e utilitários relacionados à deep web e anonimato." },
+          { name: "CTI 😎", url: "https://start.me/p/rxRbpo/cti?locale=en", desc: "Página dedicada a Cyber Threat Intelligence (inteligência de ameaças cibernéticas)." },
+          { name: "CSE Utopia - Dean Da Costa", url: "https://start.me/p/EL84Km/cse-utopia", desc: "Coleção de motores de busca personalizados (CSE) e estratégias de sourcing." },
+          { name: "Australian OSINT", url: "https://start.me/p/L10kJ6/australian-osint", desc: "Recursos e fontes OSINT voltados à Austrália." },
+          { name: "AsINT_Collection", url: "https://start.me/p/b5Aow7/asint_collection", desc: "Coleção curada de ferramentas de investigação e inteligência." },
+          { name: "#OSINT Research", url: "https://start.me/p/rxekAP/osint-research", desc: "Página reunindo links e referências de pesquisa em OSINT." },
+          { name: "TXST Artificial Intelligence (AI) Resources", url: "https://start.me/p/Daow42/txst-artificial-intelligence-ai-resources", desc: "Coleção acadêmica de recursos e ferramentas de inteligência artificial." },
+          { name: "Deep Fake Tools & Detection", url: "https://start.me/p/zpkMMO/deep-fake-tools-detection", desc: "Recursos para geração, análise e detecção de deepfakes e mídias sintéticas." },
+          { name: "AI4PA", url: "https://start.me/p/GLRXYa/ai4pa", desc: "Página de recursos e aplicações de inteligência artificial." },
+          { name: "AI Tools and Resources", url: "https://start.me/p/GEgppm/ai-tools-and-resources", desc: "Diretório de ferramentas e materiais de referência sobre IA." },
+          { name: "AI Tools & Resource Hub", url: "https://start.me/p/JD0mPr/ai-tools-resource-hub", desc: "Central de links e utilitários de inteligência artificial." },
+          { name: "AI and Science", url: "https://start.me/p/lLgowD/ai-and-science", desc: "Coleção voltada ao uso de IA em pesquisa científica e dados." },
+          { name: "AI - The Ultimate Page", url: "https://start.me/p/gG0PjJ/ai-the-ultimate-page", desc: "Ampla página reunindo ferramentas, modelos e guias de IA." },
+          { name: "AI", url: "https://start.me/p/xb4Npa/ai", desc: "Coleção de links sobre inteligência artificial no Start.me." },
+          { name: "link de mais links para ver. noticias inidiana", url: "https://start.me/p/xjRnd8/start-page", desc: "Página externa listada com links de notícias e fontes." },
+          { name: "link hack", url: "https://start.me/p/9onddm/vulnerability-management", desc: "Coleção de links voltados a segurança, hacking e utilitários." },
+          { name: "link hack, mais visual mesmo autor", url: "https://start.me/p/m6Edbv/infosec", desc: "Versão visual da coleção de links do mesmo autor." },
+          { name: "404Gang", url: "https://start.me/p/w9wY8P/404gang", desc: "Página externa referenciada na seção de outras páginas." },
+          { name: "TRAVEL", url: "https://start.me/p/19o9LL/travel", desc: "Coleção de links voltados a viagens e deslocamentos." },
+          { name: "SECURITY NEWS", url: "https://start.me/p/6rqQbo/security-news", desc: "Página de acompanhamento de notícias sobre segurança da informação." },
+          { name: "Creativity & Art", url: "https://start.me/p/Mb447o/creativity-art", desc: "Coleção de recursos criativos, design e artes visuais." },
+          { name: "Gaming", url: "https://start.me/p/MEmdAa/gaming", desc: "Página de links voltados a jogos e comunidades gamer." },
+          { name: "Startpage (Coleção 1)", url: "https://start.me/p/kvNEDX/startpage", desc: "Página inicial/coleção externa referenciada no Start.me." },
+          { name: "Startpage (Coleção 2)", url: "https://start.me/p/YQ8vky/startpage", desc: "Página inicial/coleção externa referenciada no Start.me." },
+          { name: "Real Estate in The Hague", url: "https://start.me/p/gGqRKp/real-estate-in-the-hague", desc: "Página temática sobre imóveis em Haia." },
+          { name: "Startpage (Coleção 3)", url: "https://start.me/p/mwPj8P/startpage", desc: "Página inicial/coleção externa referenciada no Start.me." },
+          { name: "Página de inicio", url: "https://start.me/p/gGmOnQ/pagina-de-inicio", desc: "Página inicial personalizada no Start.me." },
+          { name: "石門教師專用", url: "https://start.me/p/y94EQG", desc: "Página temática voltada a recursos docentes." },
+          { name: "焦点商学院大牙分享", url: "https://start.me/p/MEen5M", desc: "Página externa de compartilhamento de links." },
+          { name: "Personal", url: "https://start.me/p/zpKNnk/personal", desc: "Página pessoal de links e favoritos." },
+          { name: "Blogs", url: "https://start.me/p/w9aym9/blogs", desc: "Diretório ou coleção de blogs." },
+          { name: "Threat Actor Profiles", url: "https://start.me/p/4E1E1X/threat-actor-profiles", desc: "Referências e perfis de grupos e atores de ameaça cibernética." },
+          { name: "각종 링크모음 | 2026 최신 주소모음 - 여기여", url: "https://start.me/p/5kE9Er/2026", desc: "Página externa de compilação de links." },
+          { name: "22", url: "https://start.me/p/VBj0Xe/22", desc: "Página externa referenciada na lista." },
+          { name: "Tools", url: "https://start.me/p/wMdQMQ/tools", desc: "Coleção de ferramentas variadas no Start.me." },
+          { name: "Wrestling", url: "https://start.me/p/kvv0dE/wrestling", desc: "Página temática sobre wrestling." },
+          { name: "Yingshang", url: "https://start.me/p/XyK4yl/yingshang", desc: "Página externa listada na seção." },
+          { name: "주소가자 - 2026년 최신 주소모음, 링크모음, 사이트모음", url: "https://start.me/p/og17BD/2026", desc: "Página externa de compilação de endereços e links." },
+          { name: "Leerjaar 5-8", url: "https://start.me/p/WoJaqk/leerjaar-5-8", desc: "Página voltada a conteúdos escolares/educacionais." },
+          { name: "My startpage (1)", url: "https://start.me/p/19nkJL/my-startpage", desc: "Página inicial personalizada no Start.me." },
+          { name: "AUTOESTIMA RELAX", url: "https://start.me/p/nR1KLD/autoestima-relax", desc: "Página temática voltada a bem-estar e relaxamento." },
+          { name: "Xen Ecosystem", url: "https://start.me/p/gGqP5M/xen-ecosystem", desc: "Recursos ligados ao ecossistema de virtualização Xen." },
+          { name: "GRCC InternHub", url: "https://start.me/p/J7EQma/grcc-internhub", desc: "Portal/página voltada a estágios e oportunidades." },
+          { name: "0. HOME", url: "https://start.me/p/xbNDyP/0-home", desc: "Página inicial organizada no Start.me." },
+          { name: "Social Media", url: "https://start.me/p/y9drEX/social-media", desc: "Coleção de links sobre redes sociais." },
+          { name: "My startpage (2)", url: "https://start.me/p/gGreLJ/my-startpage", desc: "Página inicial personalizada no Start.me." },
+          { name: "Public page", url: "https://start.me/p/0N29xy/public-page", desc: "Página pública compartilhada no Start.me." },
+          { name: "Social Media Intelligence Dashboard", url: "https://start.me/p/m6MbeM/social-media-intelligence-dashboard", desc: "Painel com ferramentas de inteligência em redes sociais (SOCMINT)." },
+          { name: "07.World", url: "https://start.me/p/lLaoXv/07-world", desc: "Página externa referenciada no Start.me." },
+          { name: "AWESOME_START.ME_PAGE", url: "https://start.me/p/wMzlMP/awesome_start-me_page", desc: "Coleção curada de páginas e recursos no Start.me." },
+          { name: "Tools (Start.me)", url: "https://start.me/p/3LYOdQ/tools?locale=de", desc: "Página de ferramentas variadas no Start.me." },
+          { name: "SOCMINT", url: "https://start.me/p/y9drEX/socmint", desc: "Recursos e ferramentas de inteligência em redes sociais." },
+          { name: "BROWSER", url: "https://start.me/p/Om5qpX/browser", desc: "Página de links relacionados a navegadores e extensões." },
+          { name: "Hacking/CTF", url: "https://start.me/p/jjBklr/hacking-ctf", desc: "Coleção voltada a desafios Capture The Flag (CTF) e segurança ofensiva." },
+          { name: "Digital Forensics", url: "https://start.me/p/ekq7Al/digital-forensics", desc: "Recursos e utilitários para perícia forense digital." },
+          { name: "01 NCSO", url: "https://start.me/p/BnrMKd/01-ncso", desc: "Página externa referenciada na seção de segurança/operações." },
+          { name: "Social Media (2)", url: "https://start.me/p/aLgBN0/social-media", desc: "Coleção de links de redes sociais e monitoramento." },
+          { name: "Bipolar Research", url: "https://start.me/p/nR6oqL/bipolar-research", desc: "Página temática de pesquisa listada no Start.me." },
+          { name: "CISO Bookmarks", url: "https://start.me/p/DPvev0/ciso-bookmarks", desc: "Favoritos e referências de gestão e estratégia em cibersegurança." },
+          { name: "Cyber", url: "https://start.me/p/nR1dLL/cyber", desc: "Coleção de links sobre cibersegurança." },
+          { name: "Cybersécurité", url: "https://start.me/p/L1dwrA/cybersecurite", desc: "Página temática sobre cibersegurança em francês." },
+          { name: "DFIR Jedi", url: "https://start.me/p/AD57Rr/dfir-jedi", desc: "Recursos de Digital Forensics and Incident Response (DFIR)." },
+          { name: "OSINT-SPY (GitHub)", url: "https://github.com/SharadKumar97/OSINT-SPY", desc: "Ferramenta/repositório no GitHub para varredura OSINT de e-mail, domínio, IP e organização." },
+          { name: "PERSONA", url: "https://start.me/p/ZkMLp5/persona", desc: "Página voltada a gestão de personas e investigação." },
+          { name: "Threat-Informed Defense Ecosystem", url: "https://start.me/p/X25q7l/threat-informed-defense-ecosystem", desc: "Recursos baseados em defesa informada por ameaças." },
+          { name: "TOOLKIT", url: "https://start.me/p/W1AXYo/toolkit", desc: "Caixa de ferramentas e utilitários reunidos no Start.me." },
+          { name: "Forensics", url: "https://start.me/p/q6mw4Q/forensics", desc: "Página de ferramentas e referências forenses." },
+          { name: "TopOSINT.com", url: "https://start.me/p/vjqXe1/toposint-com", desc: "Diretório de ferramentas de inteligência de fontes abertas." },
+          { name: "commandergirl's suggestions", url: "https://start.me/p/1kJKR9/commandergirl-s-suggestions", desc: "Seleção de links e sugestões curadas." },
+          { name: "OER Bookmarks", url: "https://start.me/p/6rj7EL/oer-bookmarks", desc: "Favoritos de Recursos Educacionais Abertos (OER)." },
+          { name: "Ultimate Edtech Tools for Teachers and Students", url: "https://start.me/p/YaN7kx/edtech4teachers", desc: "Ferramentas educacionais para professores e alunos." },
+          { name: "GENIUS", url: "https://start.me/p/6r1DgL/genius", desc: "Página externa referenciada no Start.me." },
+          { name: "English Integration Language Learning and Migratio", url: "https://start.me/p/PLMmRz/english-integration-language-learning-and-migratio", desc: "Recursos para aprendizado de inglês e integração." },
+          { name: "💢BellexFire💢", url: "https://start.me/p/YQbYoa/bellexfire", desc: "Página personalizada no Start.me." },
+          { name: "Open Educational Resources", url: "https://start.me/p/MEjDnE/open-educational-resources", desc: "Coleção de materiais e plataformas educacionais abertas." },
+          { name: "Steckel Web Resources - Charlie's Desk", url: "https://start.me/p/b5ANq6/steckel-web-resources", desc: "Coleção curada de recursos web e ferramentas." },
+          { name: "SRCN", url: "https://start.me/p/Bn4evw/srcn", desc: "Página externa listada na seção." },
+          { name: "FREELANCER THINGY", url: "https://start.me/p/b5NvQR/freelancer-thingy", desc: "Links úteis para trabalho freelancer e produtividade." },
+          { name: "3rd Sector", url: "https://start.me/p/1kxxRL/3rd-sector", desc: "Recursos voltados ao terceiro setor e organizações." },
+          { name: "Business Apps", url: "https://start.me/p/KMaagB/business-apps", desc: "Aplicativos e ferramentas voltados a negócios." },
+          { name: "Lead Generation Collection", url: "https://start.me/p/PweyB2/lead-generation-collection", desc: "Coleção de ferramentas para captação de leads e prospecção." },
+          { name: "Blogging Platforms & Tools", url: "https://start.me/p/wM20nX/blogging-platforms-tools", desc: "Plataformas e ferramentas para blogs e publicação." },
+          { name: "📌 GEOLOCATION", url: "https://start.me/p/z4E6Nn/geolocation", desc: "Ferramentas e fontes voltadas a geolocalização e mapas." }
+        ]
+      },
+      {
+        category: "Notas e Links de Referência (Leia-me)",
+        note: "Suítes mencionadas na seção Leia-me: Google, Microsoft, LibreOffice, Nextcloud, Proton, Zoho, Tuta (Tutanota) e ONLYOFFICE.",
+        items: [
+          { name: "gabrielpereira.net.eu.org", url: "http://gabrielpereira.net.eu.org/", desc: "Portal pessoal citado na nota de aviso da página." },
+          { name: "mail.tm", url: "http://mail.tm/", desc: "Serviço de e-mail temporário indicado na nota para testes sem expor e-mail pessoal." },
+          { name: "temp-mail.org", url: "http://temp-mail.org/", desc: "Serviço de e-mail descartável indicado na nota para testar aplicações." }
+        ]
+      }
+    ];
+
+    const catalogEl = document.getElementById("catalog");
+    const searchInput = document.getElementById("searchInput");
+    const statsText = document.getElementById("statsText");
+
+    function renderCatalog() {
+      catalogEl.innerHTML = "";
+      let totalItems = 0;
+
+      catalogData.forEach((sec) => {
+        totalItems += sec.items.length;
+
+        const sectionEl = document.createElement("section");
+        sectionEl.dataset.category = sec.category.toLowerCase();
+
+        const h2 = document.createElement("h2");
+        const titleSpan = document.createElement("span");
+        titleSpan.textContent = sec.category;
+
+        const badge = document.createElement("span");
+        badge.className = "count-badge";
+        badge.textContent = `${sec.items.length}`;
+
+        h2.appendChild(titleSpan);
+        h2.appendChild(badge);
+        sectionEl.appendChild(h2);
+
+        if (sec.note) {
+          const noteDiv = document.createElement("div");
+          noteDiv.className = "note-box";
+          noteDiv.textContent = sec.note;
+          sectionEl.appendChild(noteDiv);
+        }
+
+        const ul = document.createElement("ul");
+        ul.className = "tool-list";
+
+        sec.items.forEach((item) => {
+          const li = document.createElement("li");
+          li.className = "tool-item";
+          li.dataset.search = `${sec.category} ${item.name} ${item.desc}`.toLowerCase();
+
+          const titleDiv = document.createElement("div");
+          titleDiv.className = "tool-title";
+
+          const a = document.createElement("a");
+          a.href = item.url;
+          a.textContent = item.name;
+          a.target = "_blank";
+          a.rel = "noopener noreferrer";
+
+          titleDiv.appendChild(a);
+
+          const descP = document.createElement("p");
+          descP.className = "tool-desc";
+          descP.textContent = item.desc;
+
+          li.appendChild(titleDiv);
+          li.appendChild(descP);
+          ul.appendChild(li);
+        });
+
+        sectionEl.appendChild(ul);
+        catalogEl.appendChild(sectionEl);
+      });
+
+      statsText.textContent = `${totalItems} itens em ${catalogData.length} seções`;
+    }
+
+    function filterCatalog() {
+      const q = searchInput.value.trim().toLowerCase();
+      let visibleItems = 0;
+      let visibleSections = 0;
+
+      document.querySelectorAll("#catalog > section").forEach((sec) => {
+        let secVisible = 0;
+        sec.querySelectorAll("li.tool-item").forEach((li) => {
+          const match = !q || li.dataset.search.includes(q);
+          li.classList.toggle("hidden", !match);
+          if (match) secVisible++;
+        });
+
+        sec.classList.toggle("hidden", secVisible === 0);
+        if (secVisible > 0) {
+          visibleSections++;
+          visibleItems += secVisible;
+        }
+      });
+
+      statsText.textContent = q
+        ? `${visibleItems} resultado(s) em ${visibleSections} seção(ões)`
+        : `${visibleItems} itens em ${visibleSections} seções`;
+    }
+
+    renderCatalog();
+    searchInput.addEventListener("input", filterCatalog);
+  </script>
+</body>
+</html>
