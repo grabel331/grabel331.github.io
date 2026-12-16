@@ -120,6 +120,12 @@
     <span class="topbar-brand">🍔 Gab Burguer</span>
   </header>
 
+  <div class="below">
+    <button id="playBtn" class="primary">▶ Jogar</button>
+    <button id="pauseBtn">⏸ Pausar</button>
+    <button id="restartBtn">↻ Reiniciar</button>
+  </div>
+
   <main class="game">
     <div class="stage">
       <div id="game"></div>
@@ -143,7 +149,7 @@
       <div class="overlay" id="bathOv" hidden>
         <div class="big">🚻💩</div>
         <h2>Alívio!</h2>
-        <p>Parada no banheiro do checkpoint. Gordura zerada, bora correr de novo!</p>
+        <p id="bathText">Parada no banheiro do checkpoint. Voltando em 5...</p>
       </div>
 
       <div class="overlay" id="overOv" hidden>
@@ -153,12 +159,6 @@
         <button class="btn" id="againBtn">↻ Jogar de novo</button>
         <button class="btn ghost" id="menuBtn">Menu</button>
       </div>
-    </div>
-
-    <div class="below">
-      <button id="playBtn" class="primary">▶ Jogar</button>
-      <button id="pauseBtn">⏸ Pausar</button>
-      <button id="restartBtn">↻ Reiniciar</button>
     </div>
 
     <div class="touchpad">
@@ -942,13 +942,13 @@ function spawnRow() {
     else type = 'tent';
     addObject(type, li, SPAWN_Z, 0);
   }
-  // Hambúrgueres na pista livre: linha de 3, às vezes arco alto.
+  // Hambúrgueres na pista livre: linha de 3, às vezes arco alto (y=2.3: só pega pulando).
   const free = [0, 1, 2].filter(l => blocked.indexOf(l) === -1);
   const li = free[Math.floor(Math.random() * free.length)];
   const high = Math.random() < 0.3;
   const n = 3 + Math.floor(Math.random() * 2);
   for (let i = 0; i < n; i++) {
-    const y = high ? (i === 1 || i === 2 ? 1.5 : 0.6) : 0.6;
+    const y = high ? (i === 1 || i === 2 ? 2.3 : 0.6) : 0.6;
     addObject('burger', li, SPAWN_Z - i * 2.2, y);
   }
 }
@@ -1012,11 +1012,12 @@ function gameOver() {
 }
 function enterBathroom() {
   state.mode = 'bathroom';
-  state.bathTimer = 1.3;
+  state.bathTimer = 5; // pausa de 5 segundos no banheiro
   state.fat = 20;
   state.burgersSinceBath = 0;
   state.bathPending = false;
   state.score += 300;
+  document.getElementById('bathText').textContent = 'Parada no banheiro do checkpoint. Voltando em 5...';
   document.getElementById('bathOv').hidden = false;
   beep(520, 0.15, 'sine'); setTimeout(() => beep(760, 0.2, 'sine'), 150);
 }
@@ -1025,6 +1026,8 @@ function enterBathroom() {
 function update(dt) {
   if (state.mode === 'bathroom') {
     state.bathTimer -= dt;
+    document.getElementById('bathText').textContent =
+      'Parada no banheiro do checkpoint. Voltando em ' + Math.max(1, Math.ceil(state.bathTimer)) + '...';
     if (state.bathTimer <= 0) {
       document.getElementById('bathOv').hidden = true;
       state.mode = 'playing';
@@ -1128,10 +1131,13 @@ function update(dt) {
         addFloat('+25 quase!');
       }
     }
-    if (Math.abs(o.z) > halfLen || o.lane !== state.lane) continue;
+    if (Math.abs(o.z) > (o.type === 'burger' ? 1.2 : halfLen) || o.lane !== state.lane) continue;
     if (o.type === 'burger') {
-      const reach = state.jumpY + 0.9;
-      if (Math.abs(reach - o.y) < 0.5) {
+      // Coleta se o hambúrguer está na altura do corpo do jogador
+      // (dos pés até a cabeça): pulando ele não atravessa o hambúrguer,
+      // e em alta velocidade a janela maior não deixa ele passar direto.
+      const feet = state.jumpY - 0.4, head = state.jumpY + 1.9;
+      if (o.y >= feet && o.y <= head) {
         scene.remove(o.mesh);
         state.objects.splice(i, 1);
         if (state.fat < FAT_MAX) {
@@ -1184,8 +1190,8 @@ function updatePlayerVisual(dt) {
   player.rotation.x = sliding ? 0.35 : (state.jumping ? 0.12 : -0.08); // inclina para -z (para frente)
   // Piscar durante invulnerabilidade.
   player.visible = !(state.invulnT > 0 && Math.floor(performance.now() / 120) % 2 === 0);
-  // Barriga cresce com a gordura.
-  const bs = 1 + (state.fat / FAT_MAX) * 0.9;
+  // Barriga cresce com a gordura (bem visível).
+  const bs = 1 + (state.fat / FAT_MAX) * 1.2;
   playerParts.belly.scale.set(bs, 0.9 * bs, 0.7 * bs);
   // Animação de corrida.
   const swing = Math.sin(state.runPhase) * (state.jumping ? 0.25 : 0.9);
