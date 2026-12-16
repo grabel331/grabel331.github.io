@@ -16,15 +16,19 @@
       overflow-x: hidden;
     }
     .topbar {
-      display: flex; align-items: center; justify-content: center; flex-wrap: wrap;
-      gap: 4px 16px; padding: 8px 12px; background: #0b2545;
+      display: flex; align-items: center; justify-content: flex-start;
+      justify-content: safe center; flex-wrap: nowrap;
+      gap: 4px 16px; padding: 8px 12px; background: #fff;
+      border-bottom: 2px solid #0b2545;
       position: sticky; top: 0; z-index: 100;
+      overflow-x: auto; white-space: nowrap;
     }
     .topbar a {
-      color: #fff; text-decoration: none; font-weight: 600; font-size: 0.9rem;
-      white-space: nowrap;
+      color: #0b2545; text-decoration: none; font-weight: 700; font-size: 0.9rem;
+      white-space: nowrap; flex-shrink: 0;
+      padding: 4px 6px; border-radius: 3px;
     }
-    .topbar a:hover { text-decoration: underline; }
+    .topbar a:hover { background-color: #e8eef5; }
     .home-btn {
       display: inline-flex; align-items: center; gap: 6px;
       padding: 6px 12px; border-radius: 8px;
@@ -33,7 +37,7 @@
       white-space: nowrap;
     }
     .home-btn:hover { background: #1a4a86; }
-    .topbar-brand { color: #fff; font-weight: 700; font-size: 1rem; }
+    .topbar-brand { color: #0b2545; font-weight: 700; font-size: 1rem; }
     .game { max-width: 960px; margin: 0 auto; padding: 0.8rem; }
     .stage {
       position: relative; width: 100%; max-width: 880px; margin: 0 auto;
