@@ -21,10 +21,10 @@ html, body {
 
 iframe {
   position: fixed;
-  top: 48px;
+  top: 50px;
   left: 0;
   width: 100%;
-  height: calc(100% - 48px);
+  height: calc(100% - 50px);
   border: none;
 }
 
@@ -71,6 +71,7 @@ button {
   font-family: 'Segoe UI', Arial, sans-serif;
   font-size: 16px;
   font-weight: 600;
+  line-height: 24px;
   white-space: nowrap;
   flex-shrink: 0;
   margin: 0 10px;
@@ -85,7 +86,9 @@ button {
 .continent-selector::-webkit-scrollbar { display: none; }
 /* revisao6 (celular): fonte menor na barrinha, uma linha so, sem enrolar */
 @media (max-width: 640px) {
-  .continent-btn { font-size: 13px; padding: 3px 5px; margin: 0 6px; }
+  .continent-btn { font-size: 13px; padding: 3px 5px; margin: 0 6px;
+  iframe { top: 48px; height: calc(100% - 48px); }
+}
 }
 </style>
 </head>
