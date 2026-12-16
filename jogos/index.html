@@ -58,12 +58,30 @@
     p {
       margin: 0.5rem 0;
     }
-    main a {
-      color: #0b2545;
-      font-weight: 600;
-      text-decoration: none;
+    main h1 { color: #111; font-size: 1.3rem; margin: 0.6rem 0 1rem; }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 0.8rem;
+    }
+    .card {
       display: block;
-      margin: 0.7rem 0;
+      background: #fff;
+      border: 2px solid #dfe4ea;
+      border-radius: 12px;
+      padding: 1rem 1.1rem;
+      text-decoration: none;
+      color: #111;
+    }
+    .card:hover { border-color: #0b2545; }
+    .card h3 { margin: 0 0 0.2rem; font-size: 1.05rem; color: #111; }
+    .card h3 .icon { font-size: 150%; }
+    .card p { margin: 0; font-size: 0.9rem; color: #111; line-height: 1.45; }
+    @media (max-width: 700px) {
+      .grid { grid-template-columns: 1fr; }
+    }
+    @media (min-width: 701px) and (max-width: 900px) {
+      .grid { grid-template-columns: repeat(2, 1fr); }
     }
   
     /* revisao6: esconder a barra de rolagem visivel da barrinha (a rolagem lateral continua funcionando) */
@@ -106,16 +124,19 @@
   <!-- Conteúdo Principal -->
   
 
-  <h1> </h1><br>  <br><br>
-
-  
-
-<br>
-
 <main>
-    <a href="https://gabrielpereira.net.eu.org/xadrez">Xadrez</a>
-    <a href="https://gabrielpereira.net.eu.org/gab-burguer">Gaburguer</a>
-</main>
+    <h1>Jogos</h1>
+    <div class="grid">
+      <a class="card" href="https://gabrielpereira.net.eu.org/xadrez">
+        <h3><span class="icon">♟️</span> Xadrez</h3>
+        <p>Jogue xadrez contra a máquina.</p>
+      </a>
+      <a class="card" href="https://gabrielpereira.net.eu.org/gab-burguer">
+        <h3><span class="icon">🍔</span> Gaburguer</h3>
+        <p>Corra, pegue hambúrgueres e desvie.</p>
+      </a>
+    </div>
+  </main>
 
 
 
