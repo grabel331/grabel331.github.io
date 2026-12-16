@@ -58,12 +58,29 @@
     p {
       margin: 0.5rem 0;
     }
-    main a {
-      color: #0b2545;
-      font-weight: 600;
-      text-decoration: none;
+    main h1 { color: #111; font-size: 1.3rem; margin: 0.6rem 0 1rem; }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 0.8rem;
+    }
+    .card {
       display: block;
-      margin: 0.7rem 0;
+      background: #fff;
+      border: 2px solid #dfe4ea;
+      border-radius: 12px;
+      padding: 1rem 1.1rem;
+      text-decoration: none;
+      color: #111;
+    }
+    .card:hover { border-color: #0b2545; }
+    .card h3 { margin: 0 0 0.2rem; font-size: 1.05rem; color: #111; }
+    .card p { margin: 0; font-size: 0.9rem; color: #111; line-height: 1.45; }
+    @media (max-width: 700px) {
+      .grid { grid-template-columns: 1fr; }
+    }
+    @media (min-width: 701px) and (max-width: 900px) {
+      .grid { grid-template-columns: repeat(2, 1fr); }
     }
   
     /* revisao6: esconder a barra de rolagem visivel da barrinha (a rolagem lateral continua funcionando) */
@@ -106,23 +123,47 @@
   <!-- Conteúdo Principal -->
   
 
-  <h1> </h1><br>  <br><br>
-
-  
-
-<br>
-
 <main>
-    <a href="https://gabrielpereira.net.eu.org/ferramentas/wikimapa">Wiki Maps</a>
-    <a href="https://gabrielpereira.net.eu.org/ferramentas/mapanoite">Mapa noturno</a>
-    <a href="https://gabrielpereira.net.eu.org/ferramentas/mapabing">Mapa Bing</a>
-    <a href="https://gabrielpereira.net.eu.org/terra">Planeta Terra</a>
-    <a href="https://gabrielpereira.net.eu.org/sistemasolar">Sistema Solar 3D</a>
-    <a href="https://gabrielpereira.net.eu.org/ferramentas/cep">Pesquisa em mapa</a>
-    <a href="https://gabrielpereira.net.eu.org/ferramentas/ataques">Ciberataque</a>
-    <a href="https://gabrielpereira.net.eu.org/radio/radio">Rádio (APP)</a>
-    <a href="https://gabrielpereira.net.eu.org/ferramentas/ip">findmy</a>
-</main>
+    <h1>Ferramentas</h1>
+    <div class="grid">
+      <a class="card" href="https://gabrielpereira.net.eu.org/ferramentas/wikimapa">
+        <h3>Wiki Maps</h3>
+        <p>Mapa com informações da Wikipédia.</p>
+      </a>
+      <a class="card" href="https://gabrielpereira.net.eu.org/ferramentas/mapanoite">
+        <h3>Mapa noturno</h3>
+        <p>Mapa da Terra à noite.</p>
+      </a>
+      <a class="card" href="https://gabrielpereira.net.eu.org/ferramentas/mapabing">
+        <h3>Mapa Bing</h3>
+        <p>Mapa do Bing.</p>
+      </a>
+      <a class="card" href="https://gabrielpereira.net.eu.org/terra">
+        <h3>Planeta Terra</h3>
+        <p>Imagens de satélite da Terra (NOAA).</p>
+      </a>
+      <a class="card" href="https://gabrielpereira.net.eu.org/sistemasolar">
+        <h3>Sistema Solar 3D</h3>
+        <p>Explora o sistema solar em 3D.</p>
+      </a>
+      <a class="card" href="https://gabrielpereira.net.eu.org/ferramentas/cep">
+        <h3>Pesquisa em mapa</h3>
+        <p>Pesquisa de endereços no mapa do Brasil.</p>
+      </a>
+      <a class="card" href="https://gabrielpereira.net.eu.org/ferramentas/ataques">
+        <h3>Ciberataque</h3>
+        <p>Mapa de ciberataques acontecendo agora.</p>
+      </a>
+      <a class="card" href="https://gabrielpereira.net.eu.org/radio/radio">
+        <h3>Rádio (APP)</h3>
+        <p>Abre o rádio em modo aplicativo.</p>
+      </a>
+      <a class="card" href="https://gabrielpereira.net.eu.org/ferramentas/ip">
+        <h3>findmy</h3>
+        <p>Localização por IP.</p>
+      </a>
+    </div>
+  </main>
 
 
 
