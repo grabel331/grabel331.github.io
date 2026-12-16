@@ -13,17 +13,6 @@
         
         #map { width: 100vw; height: 100vh; }
 
-        /* Contêiner Superior Esquerdo (Abaixo do Zoom do Leaflet) */
-        .top-left-controls {
-            position: fixed;
-            top: 90px;
-            left: 10px;
-            display: flex;
-            flex-direction: column;
-            gap: 8px;
-            z-index: 1000;
-        }
-
         .ui-btn {
             background: rgba(15, 23, 42, 0.9);
             color: #f1f5f9;
@@ -47,10 +36,29 @@
             border-color: #10b981;
         }
 
+        /* Barrinha de Ferramentas fixa no topo */
+        .tools-bar {
+            position: fixed;
+            top: 0; left: 0; right: 0;
+            z-index: 1100;
+            display: flex;
+            gap: 6px;
+            align-items: center;
+            padding: 5px 8px;
+            background: rgba(15, 23, 42, 0.95);
+            border-bottom: 1px solid rgba(255,255,255,0.15);
+            overflow-x: auto;
+            white-space: nowrap;
+        }
+        .tools-bar .ui-btn { flex-shrink: 0; }
+
+        /* Desce o zoom do Leaflet para baixo da barrinha */
+        #map .leaflet-top { top: 52px; }
+
         /* Caixa de Pesquisa Fixa no Topo */
         #search-bar {
             position: fixed; 
-            top: 20px; 
+            top: 52px; 
             left: 50%; 
             transform: translateX(-50%);
             background: rgba(15, 23, 42, 0.95); 
@@ -157,22 +165,17 @@
 
         /* Responsividade Celular */
         @media (max-width: 600px) {
-            .top-left-controls {
-                top: 80px;
-                left: 10px;
-            }
             #search-bar {
                 width: 94vw;
-                top: 10px;
+                top: 52px;
                 padding: 10px;
             }
         }
 
-        /* Em telas estreitas (até ~760px) a caixa de pesquisa cobre quase toda
-           a largura e o botão "Página Inicial" ficava escondido atrás dela.
-           No celular ele desce para o canto inferior esquerdo, que está livre. */
+        /* No celular a caixa de pesquisa cobre o zoom do mapa no topo;
+           o zoom desce para o canto inferior esquerdo, que está livre. */
         @media (max-width: 760px) {
-            .top-left-controls {
+            #map .leaflet-top.leaflet-left {
                 top: auto;
                 bottom: 16px;
             }
@@ -181,12 +184,21 @@
 </head>
 <body>
 
-    <div id="map"></div>
+    <!-- Barrinha de Ferramentas (fixa no topo) -->
+    <nav class="tools-bar">
+      <a href="https://gabrielpereira.net.eu.org/" class="ui-btn">Home</a>
+      <a href="https://gabrielpereira.net.eu.org/ferramentas/wikimapa" class="ui-btn">Wiki Maps</a>
+      <a href="https://gabrielpereira.net.eu.org/ferramentas/mapanoite" class="ui-btn">Mapa noturno</a>
+      <a href="https://gabrielpereira.net.eu.org/ferramentas/mapabing" class="ui-btn">Mapa Bing</a>
+      <a href="https://gabrielpereira.net.eu.org/terra" class="ui-btn">Planeta Terra</a>
+      <a href="https://gabrielpereira.net.eu.org/sistemasolar" class="ui-btn">Sistema Solar 3D</a>
+      <a href="https://gabrielpereira.net.eu.org/ferramentas/cep" class="ui-btn">Pesquisa em mapa</a>
+      <a href="https://gabrielpereira.net.eu.org/ferramentas/ataques" class="ui-btn">Ciberataque</a>
+      <a href="https://gabrielpereira.net.eu.org/radio/radio" class="ui-btn">Rádio (APP)</a>
+      <a href="https://gabrielpereira.net.eu.org/ferramentas/ip" class="ui-btn">findmy</a>
+    </nav>
 
-    <!-- Controles Superiores Esquerdos (Página Inicial) -->
-    <div class="top-left-controls">
-        <a href="https://www.gabrielpereira.net.eu.org" class="ui-btn">🏠 Página Inicial</a>
-    </div>
+    <div id="map"></div>
 
     <!-- Caixa de Pesquisa Fixa no Topo com Sugestões -->
     <div id="search-bar">
