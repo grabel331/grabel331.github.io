@@ -40,18 +40,25 @@
             z-index: 10;
         }
 
+        /* Linha de navegação no estilo da barrinha padrão do site:
+           fundo branco, links azuis, uma linha só, rolagem lateral. */
         .header-left {
             display: flex;
             align-items: center;
             gap: 8px;
             flex-wrap: nowrap;
-            overflow: hidden;
+            overflow-x: auto;
+            white-space: nowrap;
+            background: #fff;
+            border-bottom: 2px solid #0b2545;
+            margin: -6px -8px 4px;
+            padding: 6px 8px;
         }
 
         .header-title {
             font-size: 0.72rem;
             font-weight: 700;
-            color: #38bdf8;
+            color: #0b2545;
             text-transform: uppercase;
             letter-spacing: 0.3px;
             display: flex;
@@ -63,11 +70,11 @@
         }
 
         .btn-home {
-            background: rgba(56, 189, 248, 0.1);
-            border: 1px solid rgba(56, 189, 248, 0.3);
-            color: #38bdf8;
+            background: transparent;
+            border: 1px solid rgba(11, 37, 69, 0.35);
+            color: #0b2545;
             font-size: 0.68rem;
-            font-weight: 600;
+            font-weight: 700;
             padding: 2px 6px;
             border-radius: 4px;
             text-decoration: none;
@@ -77,6 +84,9 @@
             white-space: nowrap;
             flex-shrink: 0;
             transition: background 0.2s;
+        }
+        .btn-home:hover {
+            background: #e8eef5;
         }
 
         .cities-wrapper {
