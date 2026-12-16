@@ -256,7 +256,7 @@
       }
     })();
 
-    btnLocate.addEventListener("click", () => {
+    function locate() {
       if (navigator.permissions && navigator.permissions.query) {
         navigator.permissions
           .query({ name: "geolocation" })
@@ -270,7 +270,12 @@
       } else {
         requestLocation();
       }
-    });
+    }
+
+    btnLocate.addEventListener("click", locate);
+
+    // Localização automática ao abrir a página (o botão continua para localizar de novo).
+    locate();
   </script>
 </body>
 </html>
