@@ -4,8 +4,6 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>Gab Burguer 3D - Gabriel Pereira</title>
-  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r147/three.min.js"></script>
   <style>
     * { box-sizing: border-box; }
@@ -99,14 +97,6 @@
     }
     .below button.primary { background: #0b2545; color: #fff; }
     .keys { color: #555; font-size: 0.9rem; margin: 0.7rem 0 0; line-height: 1.6; }
-    .mapwrap {
-      max-width: 880px; margin: 1rem auto 0; text-align: left;
-      background: #fff; border: 2px solid #0b2545; border-radius: 12px;
-      padding: 0.8rem 1rem;
-    }
-    .mapwrap h2 { margin: 0 0 0.5rem; font-size: 1.05rem; color: #0b2545; }
-    #minimap { width: 100%; height: 200px; border-radius: 8px; z-index: 1; }
-    .mapnote { color: #555; font-size: 0.85rem; margin: 0.5rem 0 0; line-height: 1.5; }
     .touchpad {
       display: none; gap: 0.6rem; justify-content: center; margin-top: 0.8rem;
     }
@@ -135,7 +125,6 @@
       <div id="game"></div>
       <div class="hud">
         <span id="hudScore">🍔 0 &nbsp;•&nbsp; 0 pts</span>
-        <span id="hudCity">📍 Caraguatatuba</span>
         <span id="hudDist">0 m</span>
         <span id="hudHearts">❤️❤️❤️</span>
       </div>
@@ -146,7 +135,7 @@
       <div class="overlay" id="menuOv">
         <div class="big">🍔🏖️</div>
         <h1>Gab Burguer 3D</h1>
-        <p id="menuText">Corre em 3D pela orla de <b>Caraguatatuba até Boracéia</b> e sobe a serra até <b>São Paulo</b>.
+        <p id="menuText">Corre em 3D pelas ruas do centro histórico, entre casinhas coloniais, o mar e os morros verdes.
         Pega hambúrguer, engorda e fica <b>mais rápido</b> — mas a gordura tem limite.
         Quando encher, entra no <b>🚻 banheiro</b> do checkpoint pra aliviar e continuar.</p>
         <p>🚂 Trem: <b>desvia, não dá pra pular</b> • 🦀 Caranguejo e barreira: <b>pula</b> • 🚗 Carro e 🚶 pedestre: <b>desvia</b> • 🏖️ Barraca e portão: <b>desliza</b></p>
@@ -183,30 +172,21 @@
     </div>
 
     <p class="keys">Teclado: ← → pista • ↑ / Espaço pular • ↓ deslizar • P pausa<br>
-    Rota: Caraguatatuba → São Sebastião → Boracéia → Serra → São Paulo</p>
-
-    <section class="mapwrap">
-      <h2>🗺️ Mapa real da corrida</h2>
-      <div id="minimap"></div>
-      <p class="mapnote">Mapa © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> — rota aproximada Caraguatatuba → São Sebastião → Boracéia → São Paulo. O ponto 🍔 se move conforme você corre no jogo. Sem internet o jogo continua funcionando, só o mapa não carrega.</p>
-    </section>
+    Desvia dos obstáculos e entra no banheiro quando a gordura encher.</p>
   </main>
 <script>
 'use strict';
-// ---------- Gab Burguer v3: corredor 3D real com Three.js ----------
+// ---------- Gab Burguer v4: corredor 3D nas ruas do centro histórico ----------
+// Cenário modelado nas ruas reais (casinhas coloniais, mar, morros). Sem mapa embaixo:
+// o cenário É o mapa. Sem nomes de cidade visíveis no jogo.
 // Código original, escrito do zero. Modelos feitos só com primitivas do
 // Three.js (caixas, cilindros, esferas, cones). Sem copiar nenhum repo.
 // Inspirado na jogabilidade do gênero (3 pistas, pulo, deslize, trem).
 const container = document.getElementById('game');
+const MENU_TEXT_HTML = document.getElementById('menuText').innerHTML; // texto normal do menu
 const LANE_X = [-2.2, 0, 2.2]; // x de cada pista (-1, 0, 1)
 const SPAWN_Z = -95, KILL_Z = 12;
-const CITIES = [
-  { at: 0, name: 'Caraguatatuba' },
-  { at: 800, name: 'São Sebastião' },
-  { at: 1600, name: 'Boracéia' },
-  { at: 2400, name: 'Serra do Mar' },
-  { at: 3200, name: 'São Paulo 🏁' }
-];
+// Sem nomes de cidade no jogo: só distância em metros e marcos sem nome.
 const FAT_MAX = 100, FAT_PER_BURGER = 12, FAT_CAP_WIDTH = 1.6;
 
 let state, raf = null, lastT = 0;
@@ -225,8 +205,8 @@ function newState() {
     speed: 16, baseSpeed: 16,
     objects: [], scenery: [], dashes: [], clouds: [],
     spawnT: 0, decorT: 0, bathT: 0, bathPending: false,
-    invulnT: 0, bathTimer: 0, runPhase: 0, mapT: 0,
-    reachedSP: false, muted: false, threeOK: false
+    invulnT: 0, bathTimer: 0, runPhase: 0, milestone: 0,
+    muted: false, threeOK: false
   };
 }
 state = newState();
@@ -270,10 +250,22 @@ function initMaterials() {
   trainRed: mat(0xd62828), trainSilver: mat(0xd9d9d9), glass: mat(0x9fd8f7),
   crab: mat(0xe63946), carBlue: mat(0x2a6fdb), carYellow: mat(0xffb703),
   bathWhite: mat(0xf8f9fa), bathBlue: mat(0x118ab2),
-  windowDark: mat(0x2b3a4a), tire: mat(0x1a1a1a), roof: mat(0x8d99ae)
+  windowDark: mat(0x2b3a4a), tire: mat(0x1a1a1a), roof: mat(0x8d99ae),
+  // v4: paleta das ruas do centro histórico
+  cobble: mat(0xbdbdb4), sidewalk: mat(0x9d9d94), curbY: mat(0xe9c46a),
+  bikeRed: mat(0xb8543f), boardwalk: mat(0x8f8f86), sandL: mat(0xe8d6a4),
+  seaCalm: mat(0x7d9b8f), seaDeep: mat(0x648a7e), pierWood: mat(0x8a6a45),
+  clay: mat(0xb5651d), clayDark: mat(0x9a4e1a), cream: mat(0xf5eeda),
+  paleY: mat(0xf2d38a), ochre: mat(0xd9a441), terra: mat(0xc96f4a),
+  wallW: mat(0xf7f3e8), doorD: mat(0x4a3226), shutR: mat(0xa83232),
+  grilleD: mat(0x222222), poleW: mat(0x6b4a2f), wireD: mat(0x1a1a1a),
+  churchY: mat(0xf2d38a), grass: mat(0x6a9a52), leafD: mat(0x2e6b34),
+  boatW: mat(0xf7f7f2), boatB: mat(0x118ab2),
+  shopPink: mat(0xe85d75), shopGreen: mat(0x06a77d), awnBlack: mat(0x222831),
+  hotelY: mat(0xefe3a8), signD: mat(0x222831), benchW: mat(0x8a6a45)
   };
 }
-const BUILDING_COLORS = [0xff8fa3, 0xffb703, 0x4cc9f0, 0x80b918, 0xf72585, 0x7209b7, 0xfb8500, 0x06d6a0];
+const HOUSE_COLORS = [0xf7f3e8, 0xf5eeda, 0xf2d38a, 0xd9a441, 0xc96f4a]; // paredes das casinhas coloniais
 const UMBRELLA_COLORS = [0xe63946, 0xffb703, 0x118ab2, 0x06d6a0, 0xf72585];
 
 function box(w, h, d, material, x, y, z, shadow) {
@@ -355,6 +347,9 @@ function initThree() {
   player = buildPlayer();
   scene.add(player);
   state.threeOK = true;
+  // v4: limpa a mensagem "Carregando o 3D..." e volta o texto normal do menu.
+  document.getElementById('menuText').innerHTML = MENU_TEXT_HTML;
+  document.getElementById('startBtn').disabled = false;
   return true;
   } catch (e) {
     showThreeError('O 3D não abriu neste navegador (WebGL indisponível). Tente outro navegador ou recarregue a página.');
@@ -363,51 +358,82 @@ function initThree() {
 }
 
 function buildWorld() {
-  // Areia (chão grande) e mar à esquerda.
-  const sand = new THREE.Mesh(new THREE.PlaneGeometry(120, 140), M.sand);
-  sand.rotation.x = -Math.PI / 2; sand.position.set(0, 0, -45);
-  sand.receiveShadow = true; scene.add(sand);
-  const sea = new THREE.Mesh(new THREE.PlaneGeometry(60, 140), M.sea);
-  sea.rotation.x = -Math.PI / 2; sea.position.set(-42, 0.02, -45);
+  // Chão de areia à direita da pista e faixa de areia à esquerda.
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(76, 170), M.sandL);
+  ground.rotation.x = -Math.PI / 2; ground.position.set(25, -0.02, -55);
+  ground.receiveShadow = true; scene.add(ground);
+  // Mar calmo (cinza-esverdeado, sem ondas) à esquerda.
+  const sea = new THREE.Mesh(new THREE.PlaneGeometry(90, 170), M.seaCalm);
+  sea.rotation.x = -Math.PI / 2; sea.position.set(-58, 0.0, -55);
   sea.receiveShadow = true; scene.add(sea);
-  const shore = new THREE.Mesh(new THREE.PlaneGeometry(6, 140), M.seaLight);
-  shore.rotation.x = -Math.PI / 2; shore.position.set(-14, 0.03, -45);
-  scene.add(shore);
+  const seaDeep = new THREE.Mesh(new THREE.PlaneGeometry(40, 170), M.seaDeep);
+  seaDeep.rotation.x = -Math.PI / 2; seaDeep.position.set(-95, -0.01, -55);
+  scene.add(seaDeep);
 
-  // Pista: asfalto de 3 pistas + calçadas.
-  const road = box(8.6, 0.12, 140, M.asphalt, 0, 0.06, -45, false);
+  // Rua estreita de paralelepípedos (cinza claro) + calçadas + meio-fio amarelo.
+  const road = box(8.6, 0.12, 170, M.cobble, 0, 0.06, -60, false);
   road.receiveShadow = true; scene.add(road);
-  const curbL = box(0.5, 0.22, 140, M.asphaltLight, -4.55, 0.11, -45, false);
-  const curbR = box(0.5, 0.22, 140, M.asphaltLight, 4.55, 0.11, -45, false);
-  scene.add(curbL); scene.add(curbR);
-  // Linhas amarelas das bordas.
-  scene.add(box(0.14, 0.02, 140, M.yellow, -3.9, 0.14, -45, false));
-  scene.add(box(0.14, 0.02, 140, M.yellow, 3.9, 0.14, -45, false));
+  const walkR = box(1.6, 0.16, 170, M.sidewalk, 5.1, 0.08, -60, false);
+  const walkL = box(1.6, 0.16, 170, M.sidewalk, -5.1, 0.08, -60, false);
+  walkR.receiveShadow = true; walkL.receiveShadow = true;
+  scene.add(walkR); scene.add(walkL);
+  scene.add(box(0.18, 0.2, 170, M.curbY, -4.35, 0.1, -60, false));
+  scene.add(box(0.18, 0.2, 170, M.curbY, 4.35, 0.1, -60, false));
+  // Ciclofaixa vermelha desbotada entre a pista e o calçadão, à esquerda.
+  const bike = box(1.4, 0.1, 170, M.bikeRed, -6.6, 0.05, -60, false);
+  bike.receiveShadow = true; scene.add(bike);
+  // Calçadão largo (cinza) à beira-mar.
+  const board = box(3.6, 0.14, 170, M.boardwalk, -9.4, 0.07, -60, false);
+  board.receiveShadow = true; scene.add(board);
+  // Mureta de pedra + grade preta em X sobre o mar.
+  scene.add(box(0.35, 0.7, 170, M.sidewalk, -11.35, 0.35, -60, false));
+  for (let z = -140; z < 12; z += 4) {
+    scene.add(box(0.08, 0.8, 0.08, M.grilleD, -11.35, 1.05, z, false));
+    const d1 = box(0.05, 1.15, 0.05, M.grilleD, -11.35, 1.05, z + 2, false);
+    d1.rotation.x = 0.55; scene.add(d1);
+  }
+  // Faixa verde ao pé dos morros, à direita.
+  const hillBase = new THREE.Mesh(new THREE.PlaneGeometry(30, 170), M.grass);
+  hillBase.rotation.x = -Math.PI / 2; hillBase.position.set(28, 0.0, -60);
+  hillBase.receiveShadow = true; scene.add(hillBase);
+
   // Faixas brancas tracejadas (se movem e reciclam).
   for (let i = 0; i < 30; i++) {
     for (const x of [-1.1, 1.1]) {
-      const d = box(0.14, 0.02, 1.6, M.white, x, 0.14, 10 - i * 4, false);
+      const d = box(0.18, 0.02, 1.6, M.white, x, 0.14, 10 - i * 4, false);
       scene.add(d);
       state.dashes.push(d);
     }
   }
 
-  // Sol (esfera brilhante) e montanhas da Serra do Mar ao fundo.
+  // Sol (esfera brilhante) e nuvens.
   const sun = sph(4, mat(0xffd93d, { emissive: 0xffd93d }), 42, 26, -95, 20, 14);
   sun.castShadow = false; scene.add(sun);
+  // Morros verdes à direita (a serra) e Ilhabela do outro lado do canal, à esquerda.
   const mtnCols = [0x5b8a72, 0x4a7a62, 0x6a9a7e];
-  for (let i = 0; i < 9; i++) {
-    const h = 14 + Math.random() * 16;
-    const mtn = cone(12 + Math.random() * 10, h, mat(mtnCols[i % 3]), -70 + i * 17, h / 2 - 1, -98 - Math.random() * 6, 7);
+  for (let i = 0; i < 8; i++) {
+    const h = 18 + Math.random() * 16;
+    const mtn = cone(12 + Math.random() * 10, h, mat(mtnCols[i % 3]), 24 + i * 9, h / 2 - 1, -75 - Math.random() * 18, 7);
     mtn.castShadow = false; mtn.receiveShadow = false;
     scene.add(mtn);
   }
-  // Nuvens (esferas brancas achatadas) que derivam.
+  for (let i = 0; i < 6; i++) {
+    const h = 12 + Math.random() * 10;
+    const isl = cone(13 + Math.random() * 9, h, mat(0x4a7a8a), -62 - i * 11, h / 2 - 1, -80 - Math.random() * 12, 7);
+    isl.castShadow = false; isl.receiveShadow = false;
+    scene.add(isl);
+  }
+  // Nuvens baixas sobre os morros + navio vermelho longe no mar.
   for (let i = 0; i < 6; i++) spawnCloud(true);
+  const ship = new THREE.Group();
+  ship.add(box(4.5, 1.0, 1.4, M.red, 0, 0.5, 0));
+  ship.add(box(2.0, 0.9, 1.2, M.white, -0.5, 1.4, 0));
+  ship.position.set(-42, 0.1, -96);
+  scene.add(ship);
 
-  // Cenário inicial já espalhado pela pista.
+  // Cenário inicial já espalhado pela rua.
   for (let z = -90; z < 8; z += 7) {
-    if (Math.random() < 0.7) spawnScenery(z);
+    if (Math.random() < 0.75) spawnScenery(z);
   }
 }
 
@@ -430,12 +456,14 @@ function buildPlayer() {
   const parts = {};
 
   // Pernas: grupos no quadril, para balançar ao correr.
+  // O personagem corre para -z (para dentro da tela), de COSTAS para a câmera:
+  // rosto, barriga e ponta do pé em -z; coque e nuca em +z (lado da câmera).
   function leg(sideX) {
     const hip = new THREE.Group();
     hip.position.set(sideX, 0.95, 0);
     const thigh = box(0.17, 0.5, 0.17, M.skin, 0, -0.25, 0);
     const shin = box(0.14, 0.45, 0.14, M.skin, 0, -0.68, 0);
-    const foot = box(0.15, 0.08, 0.3, M.skin, 0, -0.9, 0.06); // descalço
+    const foot = box(0.15, 0.08, 0.3, M.skin, 0, -0.9, -0.06); // descalço, ponta do pé para -z
     hip.add(thigh); hip.add(shin); hip.add(foot);
     g.add(hip);
     return hip;
@@ -448,11 +476,11 @@ function buildPlayer() {
   const torso = new THREE.Group();
   torso.position.set(0, 1.15, 0);
   torso.add(box(0.56, 0.55, 0.32, M.tank, 0, 0.22, 0));
-  const belly = sph(0.24, M.tank, 0, 0.08, 0.14, 16, 12);
+  const belly = sph(0.24, M.tank, 0, 0.08, -0.14, 16, 12); // barriga na frente (-z)
   belly.scale.set(1, 0.9, 0.7);
   torso.add(belly);
   torso.add(box(0.58, 0.09, 0.34, M.blue, 0, 0.46, 0)); // detalhe azul
-  torso.add(box(0.2, 0.12, 0.02, M.blue, 0, 0.22, 0.17)); // "GAB"
+  torso.add(box(0.2, 0.12, 0.02, M.blue, 0, 0.22, -0.17)); // "GAB" na frente (-z)
   g.add(torso);
   parts.torso = torso; parts.belly = belly;
 
@@ -471,12 +499,12 @@ function buildPlayer() {
   const head = new THREE.Group();
   head.position.set(0, 1.86, 0);
   head.add(sph(0.23, M.skin, 0, 0, 0, 18, 14));
-  const hair = sph(0.24, M.hair, 0, 0.05, -0.02, 18, 12);
+  const hair = sph(0.24, M.hair, 0, 0.05, 0.02, 18, 12); // cabelo cobre a nuca (+z)
   hair.scale.set(1, 0.75, 1);
   head.add(hair);
-  head.add(sph(0.09, M.hair, 0, 0.26, -0.03, 10, 8)); // coque
-  head.add(sph(0.025, M.hair, 0.08, 0.02, 0.2, 8, 6)); // olho
-  head.add(sph(0.025, M.hair, -0.08, 0.02, 0.2, 8, 6));
+  head.add(sph(0.09, M.hair, 0, 0.26, 0.03, 10, 8)); // coque nas costas (+z), visível da câmera
+  head.add(sph(0.025, M.hair, 0.08, 0.02, -0.2, 8, 6)); // olho na frente (-z)
+  head.add(sph(0.025, M.hair, -0.08, 0.02, -0.2, 8, 6));
   g.add(head);
   parts.head = head;
 
@@ -621,21 +649,155 @@ function makeBathroom() {
   return g;
 }
 
-// ---------- cenário que passa (palmeiras, prédios, guarda-sóis) ----------
-function makePalm() {
+// ---------- cenário que passa: ruas do centro histórico ----------
+// Telhado colonial de duas águas (cumeeira ao longo de z).
+function clayRoof(g, d, w, h) {
+  const rw = d / 2 + 0.5;
+  const s1 = box(0.12, rw + 0.5, w + 0.5, M.clay, -d / 4, h + 0.42, 0);
+  s1.rotation.z = 0.6; g.add(s1);
+  const s2 = box(0.12, rw + 0.5, w + 0.5, M.clay, d / 4, h + 0.42, 0);
+  s2.rotation.z = -0.6; g.add(s2);
+  g.add(box(0.16, 0.16, w + 0.5, M.clayDark, 0, h + 0.9, 0));
+}
+// Janela em arco (escura, com grade e venezianas vermelhas) na face da rua (-x).
+function archedWindow(g, d, y, z) {
+  g.add(box(0.08, 0.7, 0.55, M.doorD, -d / 2 - 0.02, y, z, false));
+  const arch = sph(0.28, M.doorD, -d / 2 - 0.02, y + 0.35, z, 10, 8);
+  arch.scale.set(0.4, 1, 1); g.add(arch);
+  g.add(box(0.05, 0.7, 0.06, M.grilleD, -d / 2 - 0.06, y, z - 0.15, false));
+  g.add(box(0.05, 0.7, 0.06, M.grilleD, -d / 2 - 0.06, y, z + 0.15, false));
+  g.add(box(0.06, 0.75, 0.25, M.shutR, -d / 2 - 0.02, y, z - 0.45, false));
+  g.add(box(0.06, 0.75, 0.25, M.shutR, -d / 2 - 0.02, y, z + 0.45, false));
+}
+function archedDoor(g, d, z, color) {
+  g.add(box(0.1, 1.3, 0.7, color || M.doorD, -d / 2 - 0.02, 0.65, z, false));
+  const arch = sph(0.36, color || M.doorD, -d / 2 - 0.02, 1.32, z, 10, 8);
+  arch.scale.set(0.4, 1, 1); g.add(arch);
+}
+// Casinha colonial térrea ou de 2 andares, colada na calçada.
+function makeHouse() {
   const g = new THREE.Group();
-  const trunk = cyl(0.09, 0.16, 2.8, M.trunk, 0, 1.4, 0, 8);
-  trunk.rotation.z = 0.08;
+  const two = Math.random() < 0.3;
+  const w = 3 + Math.random() * 1.6; // frente ao longo da rua
+  const d = 2.6 + Math.random() * 0.8; // fundo
+  const h = two ? 4.6 + Math.random() * 0.8 : 2.5 + Math.random() * 0.4;
+  const wall = mat(HOUSE_COLORS[Math.floor(Math.random() * HOUSE_COLORS.length)]);
+  g.add(box(d, h, w, wall, 0, h / 2, 0));
+  clayRoof(g, d, w, h);
+  const floors = two ? 2 : 1;
+  for (let f = 0; f < floors; f++) {
+    const y = 1.5 + f * 2.2;
+    archedWindow(g, d, y, -w / 4);
+    archedWindow(g, d, y, w / 4);
+  }
+  archedDoor(g, d, 0, Math.random() < 0.5 ? M.doorD : M.shutR);
+  return g;
+}
+// Casarão amarelo de 2 andares: 3 janelas em arco com veneziana vermelha em cima, 3 portas embaixo.
+function makeYellowHouse() {
+  const g = new THREE.Group();
+  const w = 4.6, d = 3, h = 5;
+  g.add(box(d, h, w, M.paleY, 0, h / 2, 0));
+  clayRoof(g, d, w, h);
+  for (const z of [-1.45, 0, 1.45]) {
+    archedWindow(g, d, 3.7, z);
+    archedDoor(g, d, z, M.doorD);
+  }
+  return g;
+}
+// Loja térrea com placa colorida e toldo preto.
+function makeShop() {
+  const g = makeHouse();
+  const signColor = [M.shopPink, M.shopGreen, M.blue, M.carYellow][Math.floor(Math.random() * 4)];
+  g.add(box(0.12, 0.55, 2.6, signColor, -1.55, 2.3, 0, false));
+  const awn = box(0.9, 0.06, 2.4, M.awnBlack, -1.7, 1.95, 0, false);
+  awn.rotation.z = 0.25; g.add(awn);
+  return g;
+}
+// Prédio comprido amarelo-pálido estilo hotel, com faixa escura de letreiro.
+function makeHotel() {
+  const g = new THREE.Group();
+  const w = 8, d = 3, h = 5.5;
+  g.add(box(d, h, w, M.hotelY, 0, h / 2, 0));
+  clayRoof(g, d, w, h);
+  g.add(box(0.1, 0.5, 7.4, M.signD, -d / 2 - 0.02, 4.7, 0, false));
+  for (let f = 0; f < 2; f++) {
+    for (let i = 0; i < 4; i++) {
+      archedWindow(g, d, 1.5 + f * 2.2, -3 + i * 2);
+    }
+  }
+  archedDoor(g, d, 0, M.doorD);
+  return g;
+}
+// Igreja da praça: corpo amarelo-pálido, telhado de telha, UMA torre sineira, cruz.
+function makeChurch() {
+  const g = new THREE.Group();
+  const w = 5, d = 4, h = 4.5;
+  const grass = cyl(4.6, 4.6, 0.08, M.grass, 0, 0.04, 0, 20);
+  grass.castShadow = false; g.add(grass);
+  g.add(box(d, h, w, M.churchY, 0, h / 2, 0));
+  clayRoof(g, d, w, h);
+  // Detalhes brancos nos cantos.
+  for (const z of [-w / 2, w / 2]) g.add(box(0.12, h, 0.18, M.white, -d / 2 - 0.02, h / 2, z, false));
+  // Torre sineira única.
+  const tw = 1.4;
+  g.add(box(tw, 7.6, tw, M.churchY, 1.1, 3.8, -1.7));
+  g.add(box(0.1, 1.0, 0.6, M.doorD, 1.1 + tw / 2 + 0.02, 6.4, -1.7, false)); // abertura do sino
+  const pyr = cone(1.15, 1.3, M.clay, 1.1, 8.2, -1.7, 4);
+  pyr.rotation.y = Math.PI / 4; g.add(pyr);
+  g.add(box(0.08, 0.7, 0.08, M.white, 1.1, 9.1, -1.7, false)); // cruz
+  g.add(box(0.4, 0.08, 0.08, M.white, 1.1, 9.0, -1.7, false));
+  archedDoor(g, d, 0, M.doorD);
+  archedWindow(g, d, 3.1, -1.6);
+  archedWindow(g, d, 3.1, 1.6);
+  // Palmeiras da praça.
+  const p1 = makeRoyalPalm(); p1.position.set(1.5, 0, -3.4); p1.scale.setScalar(0.8); g.add(p1);
+  const p2 = makeRoyalPalm(); p2.position.set(1.5, 0, 3.4); p2.scale.setScalar(0.7); g.add(p2);
+  return g;
+}
+// Abrigo de ponto de táxi com telhado de telha.
+function makeTaxiShelter() {
+  const g = new THREE.Group();
+  for (const [x, z] of [[-0.9, -1.2], [0.9, -1.2], [-0.9, 1.2], [0.9, 1.2]]) {
+    g.add(cyl(0.05, 0.05, 2.2, M.poleW, x, 1.1, z, 8));
+  }
+  const roof = box(2.4, 0.1, 3.0, M.clay, 0, 2.3, 0);
+  roof.rotation.z = 0.12; g.add(roof);
+  g.add(box(1.8, 0.12, 0.4, M.benchW, 0, 0.55, 0.9));
+  return g;
+}
+// Palmeira-real: tronco alto e fino, base branca, copo de folhas.
+function makeRoyalPalm() {
+  const g = new THREE.Group();
+  g.add(cyl(0.13, 0.15, 0.9, M.white, 0, 0.45, 0, 8)); // base pintada de branco
+  const trunk = cyl(0.07, 0.12, 5.2, M.trunk, 0, 3.4, 0, 8);
+  trunk.rotation.z = 0.05;
   g.add(trunk);
-  for (let i = 0; i < 6; i++) {
-    const leaf = cone(0.32, 1.7, M.green, 0, 2.85, 0, 6);
-    leaf.rotation.z = Math.PI / 2.4;
-    leaf.rotation.y = (i / 6) * Math.PI * 2;
-    leaf.position.set(Math.cos((i / 6) * Math.PI * 2) * 0.7, 2.85, Math.sin((i / 6) * Math.PI * 2) * 0.7);
+  for (let i = 0; i < 7; i++) {
+    const leaf = cone(0.28, 2.0, M.leafD, 0, 6.0, 0, 6);
+    leaf.rotation.z = Math.PI / 2.3;
+    leaf.rotation.y = (i / 7) * Math.PI * 2;
+    leaf.position.set(Math.cos((i / 7) * Math.PI * 2) * 0.85, 6.0, Math.sin((i / 7) * Math.PI * 2) * 0.85);
     g.add(leaf);
   }
-  g.add(sph(0.12, M.trunk, 0.2, 2.7, 0, 8, 6));
-  g.add(sph(0.12, M.trunk, -0.15, 2.68, 0.1, 8, 6));
+  g.add(sph(0.12, M.trunk, 0.2, 5.85, 0, 8, 6));
+  g.add(sph(0.12, M.trunk, -0.15, 5.8, 0.1, 8, 6));
+  return g;
+}
+function makePalm() { return makeRoyalPalm(); }
+// Poste com fios aéreos: os fios saem dos dois lados (com leve caída) e se ligam ao próximo poste.
+function makePole() {
+  const g = new THREE.Group();
+  g.add(cyl(0.07, 0.1, 4.6, M.poleW, 0, 2.3, 0, 8));
+  g.add(box(1.3, 0.09, 0.09, M.poleW, 0, 4.3, 0));
+  for (const wx of [-0.55, 0.55]) {
+    for (const s of [-1, 1]) {
+      const wire = box(0.03, 0.03, 3.8, M.wireD, wx, 4.15, s * 1.9, false);
+      wire.rotation.x = s * 0.06; g.add(wire);
+      const wire2 = box(0.03, 0.03, 3.8, M.wireD, wx, 3.95, s * 1.9, false);
+      wire2.rotation.x = s * 0.06; g.add(wire2);
+    }
+  }
   return g;
 }
 function makeUmbrella() {
@@ -645,26 +807,72 @@ function makeUmbrella() {
   g.add(cone(1.15, 0.5, color, 0, 1.85, 0, 10));
   return g;
 }
-function makeBuilding() {
+// Quiosque de madeira com telhado verde e base amarela.
+function makeWoodKiosk() {
   const g = new THREE.Group();
-  const w = 3 + Math.random() * 2.5, h = 3.5 + Math.random() * 6, d = 3 + Math.random() * 2;
-  const color = mat(BUILDING_COLORS[Math.floor(Math.random() * BUILDING_COLORS.length)]);
-  g.add(box(w, h, d, color, 0, h / 2, 0));
-  g.add(box(w + 0.2, 0.25, d + 0.2, M.roof, 0, h + 0.1, 0));
-  // Janelas na face virada para a pista.
-  const floors = Math.max(2, Math.floor(h / 2));
-  for (let f = 0; f < floors; f++) {
-    for (let c = 0; c < 2; c++) {
-      g.add(box(0.06, 0.7, 0.55, M.windowDark, -w / 2 - 0.02, 1.4 + f * 1.9, -0.7 + c * 1.4, false));
-    }
-  }
+  g.add(box(1.8, 0.5, 1.4, M.carYellow, 0, 0.25, 0)); // base amarela
+  g.add(box(1.8, 0.9, 1.4, M.pierWood, 0, 0.95, 0)); // balcão de madeira
+  const roof = box(2.2, 0.1, 1.8, M.green, 0, 1.55, 0);
+  roof.rotation.z = 0.15; g.add(roof);
   return g;
 }
-function makeKiosk() {
+// Barquinho de pesca branco com faixa azul, na areia ou na água.
+function makeBoat() {
   const g = new THREE.Group();
-  g.add(box(1.8, 1.1, 1.4, M.white, 0, 0.55, 0));
-  g.add(box(2.0, 0.1, 1.7, M.red, 0, 1.2, 0.2));
-  g.add(box(1.8, 0.5, 0.1, M.blue, 0, 1.45, 0.2));
+  g.add(box(1.1, 0.45, 3.0, M.boatW, 0, 0.25, 0));
+  const bow = cone(0.55, 1.0, M.boatW, 0, 0.25, -1.9, 4);
+  bow.rotation.x = -Math.PI / 2; bow.rotation.y = Math.PI / 4; g.add(bow);
+  g.add(box(1.12, 0.12, 3.0, M.boatB, 0, 0.35, 0, false));
+  g.add(cyl(0.04, 0.04, 1.4, M.poleW, 0, 1.0, 0.3, 6));
+  return g;
+}
+// Banco do calçadão.
+function makeBench() {
+  const g = new THREE.Group();
+  g.add(box(1.6, 0.1, 0.45, M.benchW, 0, 0.5, 0));
+  g.add(box(1.6, 0.5, 0.08, M.benchW, 0, 0.85, 0.2));
+  g.add(box(0.08, 0.5, 0.4, M.grilleD, -0.7, 0.25, 0, false));
+  g.add(box(0.08, 0.5, 0.4, M.grilleD, 0.7, 0.25, 0, false));
+  return g;
+}
+// Muro branco com mural do mar (tartaruga, corais, peixes, baleia) — textura de canvas.
+function makeMural() {
+  const g = new THREE.Group();
+  g.add(box(0.3, 2.2, 6, M.white, 0, 1.1, 0));
+  const cv = document.createElement('canvas');
+  cv.width = 512; cv.height = 192;
+  const c = cv.getContext('2d');
+  c.fillStyle = '#f7f7f2'; c.fillRect(0, 0, 512, 192);
+  c.fillStyle = '#2a9d8f'; c.fillRect(0, 90, 512, 102); // mar
+  c.fillStyle = '#1d7a6e'; c.fillRect(0, 90, 512, 10);
+  c.fillStyle = '#ff8c42'; // corais
+  for (let i = 0; i < 5; i++) { c.beginPath(); c.arc(40 + i * 90, 185, 22, Math.PI, 0); c.fill(); }
+  c.fillStyle = '#2e9e4f'; // tartaruga
+  c.beginPath(); c.ellipse(150, 140, 42, 26, 0, 0, Math.PI * 2); c.fill();
+  c.beginPath(); c.arc(196, 132, 12, 0, Math.PI * 2); c.fill();
+  c.fillStyle = '#3a6fd8'; // baleia
+  c.beginPath(); c.ellipse(360, 130, 70, 26, -0.1, 0, Math.PI * 2); c.fill();
+  c.beginPath(); c.moveTo(425, 120); c.lineTo(460, 100); c.lineTo(460, 140); c.closePath(); c.fill();
+  c.fillStyle = '#ffd93d'; // peixinhos
+  for (const [x, y] of [[260, 110], [300, 150], [80, 120], [430, 160]]) {
+    c.beginPath(); c.ellipse(x, y, 12, 7, 0, 0, Math.PI * 2); c.fill();
+  }
+  const tex = new THREE.CanvasTexture(cv);
+  const mural = new THREE.Mesh(new THREE.PlaneGeometry(5.6, 1.9),
+    new THREE.MeshLambertMaterial({ map: tex }));
+  mural.rotation.y = -Math.PI / 2; // virado para a rua (-x)
+  mural.position.set(-0.17, 1.1, 0);
+  g.add(mural);
+  return g;
+}
+// Píer de madeira entrando no mar.
+function makePier() {
+  const g = new THREE.Group();
+  g.add(box(7, 0.15, 1.8, M.pierWood, 0, 0.55, 0));
+  for (let i = 0; i < 5; i++) {
+    g.add(cyl(0.07, 0.07, 1.0, M.pierWood, -3 + i * 1.5, 0.1, 0.7, 6));
+    g.add(cyl(0.07, 0.07, 1.0, M.pierWood, -3 + i * 1.5, 0.1, -0.7, 6));
+  }
   return g;
 }
 function makeLamp() {
@@ -676,10 +884,24 @@ function makeLamp() {
 function spawnScenery(z) {
   const r = Math.random();
   let mesh, x;
-  if (r < 0.3) { mesh = makePalm(); x = Math.random() < 0.5 ? -(5.5 + Math.random() * 4) : (5.5 + Math.random() * 3); }
-  else if (r < 0.55) { mesh = makeBuilding(); x = 7.5 + Math.random() * 4; }
-  else if (r < 0.7) { mesh = makeUmbrella(); x = -(6 + Math.random() * 4); }
-  else if (r < 0.85) { mesh = makeKiosk(); x = 6 + Math.random() * 2; }
+  if (r < 0.30) { // CASAS à direita — nunca prédios
+    const rr = Math.random();
+    if (rr < 0.08) mesh = makeYellowHouse();
+    else if (rr < 0.16) mesh = makeShop();
+    else if (rr < 0.21) mesh = makeHotel();
+    else if (rr < 0.25) mesh = makeTaxiShelter();
+    else if (rr < 0.31) mesh = makeChurch();
+    else mesh = makeHouse();
+    x = 7.5 + Math.random() * 3.5;
+  }
+  else if (r < 0.42) { mesh = makeRoyalPalm(); x = Math.random() < 0.6 ? -(8.6 + Math.random() * 0.8) : (6.2 + Math.random() * 0.8); }
+  else if (r < 0.54) { mesh = makePole(); x = Math.random() < 0.5 ? -5.6 : 5.6; }
+  else if (r < 0.62) { mesh = makeUmbrella(); x = -(12 + Math.random() * 2); }
+  else if (r < 0.70) { mesh = makeWoodKiosk(); x = -(8.8 + Math.random() * 0.6); }
+  else if (r < 0.78) { mesh = makeBoat(); x = -(13 + Math.random() * 2.5); }
+  else if (r < 0.84) { mesh = makeBench(); x = -9.2; }
+  else if (r < 0.90) { mesh = makeMural(); x = -11.0; }
+  else if (r < 0.95) { mesh = makePier(); x = -14; }
   else { mesh = makeLamp(); x = Math.random() < 0.5 ? -5.2 : 5.2; }
   mesh.position.set(x, 0, z == null ? SPAWN_Z : z);
   scene.add(mesh);
@@ -821,12 +1043,12 @@ function update(dt) {
   state.runPhase += dt * state.speed * 1.15;
   if (state.comboT > 0) { state.comboT -= dt; if (state.comboT <= 0) state.combo = 0; }
 
-  // Cidade atual / chegada em SP.
-  const city = CITIES.slice().reverse().find(c => state.dist >= c.at) || CITIES[0];
-  if (city.name.indexOf('São Paulo') === 0 && !state.reachedSP) {
-    state.reachedSP = true;
-    state.score += 1000;
-    addFloat('🎉 CHEGOU EM SÃO PAULO! +1000');
+  // Marco de distância: a cada 1000 m, bônus (sem nome de cidade).
+  const milestone = Math.floor(state.dist / 1000);
+  if (milestone > state.milestone) {
+    state.milestone = milestone;
+    state.score += 500;
+    addFloat('🎉 ' + (milestone * 1000) + ' m! +500');
   }
 
   // Pulo com gravidade + buffer (pulo apertado um pouco antes de pousar vale).
@@ -962,7 +1184,7 @@ function updatePlayerVisual(dt) {
   const bob = !state.jumping && !sliding ? Math.abs(Math.sin(state.runPhase)) * 0.06 : 0;
   player.position.y = state.jumpY + bob;
   player.scale.set(fatW, sliding ? 0.6 : 1, 1 + (fatW - 1) * 0.6);
-  player.rotation.x = sliding ? -0.35 : (state.jumping ? -0.12 : 0.08);
+  player.rotation.x = sliding ? 0.35 : (state.jumping ? 0.12 : -0.08); // inclina para -z (para frente)
   // Piscar durante invulnerabilidade.
   player.visible = !(state.invulnT > 0 && Math.floor(performance.now() / 120) % 2 === 0);
   // Barriga cresce com a gordura.
@@ -1000,10 +1222,8 @@ function addFloat(text) {
   setTimeout(() => { if (s.parentNode) s.parentNode.removeChild(s); }, 950);
 }
 function drawHUD() {
-  const city = CITIES.slice().reverse().find(c => state.dist >= c.at) || CITIES[0];
   const combo = state.combo > 1 ? ' • x' + state.combo : '';
   document.getElementById('hudScore').textContent = '🍔 ' + state.burgers + '  •  ' + Math.floor(state.score) + ' pts' + combo;
-  document.getElementById('hudCity').textContent = '📍 ' + city.name;
   document.getElementById('hudDist').textContent = Math.floor(state.dist) + ' m';
   document.getElementById('hudHearts').textContent = '❤️'.repeat(Math.max(0, state.hearts)) + '🖤'.repeat(Math.max(0, 3 - state.hearts));
   document.getElementById('fatFill').style.width = state.fat + '%';
@@ -1011,7 +1231,6 @@ function drawHUD() {
 function render() {
   if (renderer) renderer.render(scene, camera);
   drawHUD();
-  updateMap();
 }
 function loop(t) {
   const dt = Math.min(0.05, (t - lastT) / 1000 || 0.016);
@@ -1019,60 +1238,6 @@ function loop(t) {
   update(dt);
   render();
   if (state.mode !== 'over') raf = requestAnimationFrame(loop);
-}
-
-// ---------- mapa real (OpenStreetMap) ----------
-const ROUTE = [
-  [-23.624, -45.409], [-23.700, -45.420], [-23.760, -45.409],
-  [-23.780, -45.600], [-23.720, -45.950], [-23.600, -46.300], [-23.550, -46.633]
-];
-let mapObj = null, mapMarker = null;
-function pointAlongRoute(t) {
-  const segLens = [];
-  let total = 0;
-  for (let i = 0; i < ROUTE.length - 1; i++) {
-    const dlat = ROUTE[i + 1][0] - ROUTE[i][0], dlon = ROUTE[i + 1][1] - ROUTE[i][1];
-    const len = Math.sqrt(dlat * dlat + dlon * dlon);
-    segLens.push(len); total += len;
-  }
-  let want = t * total;
-  for (let i = 0; i < segLens.length; i++) {
-    if (want <= segLens[i]) {
-      const f = segLens[i] ? want / segLens[i] : 0;
-      return [ROUTE[i][0] + (ROUTE[i + 1][0] - ROUTE[i][0]) * f,
-              ROUTE[i][1] + (ROUTE[i + 1][1] - ROUTE[i][1]) * f];
-    }
-    want -= segLens[i];
-  }
-  return ROUTE[ROUTE.length - 1];
-}
-function initMap() {
-  try {
-    if (typeof L === 'undefined') return;
-    const el = document.getElementById('minimap');
-    if (!el || mapObj) return;
-    mapObj = L.map('minimap', { scrollWheelZoom: false, dragging: true }).setView([-23.70, -45.75], 9);
-    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-      maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
-    }).addTo(mapObj);
-    L.polyline(ROUTE, { color: '#e63946', weight: 4 }).addTo(mapObj);
-    for (let i = 0; i < CITIES.length; i++) {
-      const pt = pointAlongRoute(i / (CITIES.length - 1));
-      L.marker(pt).addTo(mapObj).bindPopup(CITIES[i].name);
-    }
-    // Marcador do jogador como 🍔 (na v2 era um pin azul).
-    const burgerIcon = L.divIcon({ html: '<div style="font-size:26px;line-height:1">🍔</div>', iconSize: [26, 26], iconAnchor: [13, 13], className: '' });
-    mapMarker = L.marker(ROUTE[0], { icon: burgerIcon }).addTo(mapObj).bindPopup('🍔 Você');
-  } catch (e) { /* sem mapa, o jogo continua */ }
-}
-function updateMap() {
-  state.mapT -= 1 / 60;
-  if (state.mapT > 0 || !mapObj || !mapMarker) return;
-  state.mapT = 0.5;
-  try {
-    const t = Math.min(1, state.dist / 3200);
-    mapMarker.setLatLng(pointAlongRoute(t));
-  } catch (e) { /* ignora */ }
 }
 
 // ---------- controles ----------
@@ -1132,7 +1297,6 @@ function onResize() {
   renderer.setSize(w, h);
 }
 window.addEventListener('resize', onResize);
-try { initMap(); } catch (e) { /* sem mapa, o jogo continua */ }
 try { if (initThree()) { onResize(); render(); } } catch (e) { showThreeError('O 3D não abriu neste navegador. Tente outro navegador ou recarregue a página.'); }
 </script>
 </body>
