@@ -57,9 +57,9 @@
             background: transparent;
             color: #0b2545;
             border: none;
-            font-family: sans-serif;
+            font-family: 'Segoe UI', Arial, sans-serif;
             font-size: 16px;
-            font-weight: 700;
+            font-weight: 600;
             padding: 4px 6px;
             margin: 0 10px;
             border-radius: 3px;
@@ -201,7 +201,15 @@
                 bottom: 16px;
             }
         }
-    </style>
+    
+        /* revisao6: esconder a barra de rolagem visivel da barrinha (a rolagem lateral continua funcionando) */
+        .tools-bar { scrollbar-width: none; -ms-overflow-style: none; }
+        .tools-bar::-webkit-scrollbar { display: none; }
+        /* revisao6 (celular): fonte menor na barrinha, uma linha so, sem enrolar */
+        @media (max-width: 640px) {
+          .tools-bar .ui-btn { font-size: 13px; padding: 3px 5px; margin: 0 6px; }
+        }
+</style>
 </head>
 <body>
 
