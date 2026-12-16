@@ -54,9 +54,13 @@
       background-color: #e8eef5;
     }
 
-    /* revisao7: esconder a barra de rolagem visivel da barrinha (a rolagem lateral continua funcionando) */
-    .menu-bar { scrollbar-width: none; -ms-overflow-style: none; }
+    /* revisao7 (ajustado): a barrinha branca esconde a rolagem; a barra escura dos sites mostra a caixinha para rolar no PC */
+    .menu-bar { scrollbar-width: thin; }
     .menu-bar::-webkit-scrollbar {
+      height: 4px;
+    }
+    .menu-bar.std-bar { scrollbar-width: none; -ms-overflow-style: none; }
+    .menu-bar.std-bar::-webkit-scrollbar {
       display: none;
     }
     .menu-bar::-webkit-scrollbar-thumb {
@@ -139,9 +143,6 @@
   <!-- Menu de Navegação -->
   <nav class="menu-bar">
     <ul>
-      <!-- Botão Início apontando para o seu domínio externo -->
-      <li><a href="https://gabrielpereira.net.eu.org" target="_self" style="background-color: #134074;">Home</a></li>
-
       <!-- Prefeituras no Início -->
       
       
