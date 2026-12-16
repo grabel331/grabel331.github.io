@@ -6,32 +6,36 @@
   <title>Xadrez - Gabriel Pereira</title>
   <style>
     * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; }
     body {
       font-family: sans-serif;
-      padding: 1rem;
-      max-width: 1100px;
-      margin: 0 auto;
-      text-align: center;
       background: #f7f7f2;
       color: #111;
+      text-align: center;
+      overflow-x: hidden;
     }
-    nav { margin-bottom: 1rem; }
-    nav a {
-      margin: 0 10px;
-      color: #0b2545;
-      text-decoration: none;
-      font-weight: bold;
+    .topbar {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 12px; padding: 8px 12px;
+      background: #0b2545;
     }
-    nav a:hover { text-decoration: underline; }
-    nav a.active { text-decoration: underline; }
-    h1 { margin: 0.4rem 0 0.2rem; color: #0b2545; }
-    .sub { margin: 0.2rem 0 1rem; color: #444; }
+    .home-btn {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 6px 12px; border-radius: 8px;
+      background: #134074; color: #fff;
+      text-decoration: none; font-weight: 600; font-size: 0.9rem;
+      white-space: nowrap;
+    }
+    .home-btn:hover { background: #1a4a86; }
+    .topbar-brand { color: #fff; font-weight: 700; font-size: 1rem; }
     .controls {
-      display: flex; flex-wrap: wrap; gap: 0.6rem;
-      justify-content: center; align-items: center;
-      margin-bottom: 0.8rem;
+      display: flex; flex-direction: column; gap: 0.6rem;
+      margin-bottom: 0.8rem; text-align: left;
     }
-    .controls label { font-weight: bold; font-size: 0.95rem; }
+    .controls .row { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
+    .controls label { font-weight: bold; font-size: 0.95rem; flex: 1 1 45%; }
+    .controls label select { width: 100%; margin-top: 0.2rem; }
+    .controls .row button { flex: 1 1 30%; }
     select, button {
       font: inherit; padding: 0.45rem 0.8rem;
       border-radius: 8px; border: 2px solid #0b2545;
@@ -41,15 +45,17 @@
     button:hover, select:hover { background: #e8eef7; }
     button.primary { background: #0b2545; color: #fff; }
     #status {
-      font-weight: bold; font-size: 1.1rem;
-      min-height: 1.6em; margin-bottom: 0.6rem;
+      font-weight: bold; font-size: 1.05rem;
+      min-height: 1.6em; margin-bottom: 0.6rem; text-align: center;
     }
     #status.check { color: #b3261e; }
     .game {
-      display: flex; flex-wrap: wrap; gap: 1.2rem;
+      display: flex; flex-wrap: wrap; gap: 1rem;
       justify-content: center; align-items: flex-start;
+      padding: 1rem; max-width: 1100px; margin: 0 auto;
     }
     .board-wrap {
+      flex: 1 1 520px; width: 100%; max-width: 700px;
       border: 10px solid #0b2545;
       border-radius: 12px;
       padding: 10px;
@@ -60,14 +66,16 @@
     #board {
       display: grid;
       grid-template-columns: repeat(8, 1fr);
-      width: min(88vw, 76vh, 680px);
+      grid-template-rows: repeat(8, 1fr);
+      width: 100%;
       aspect-ratio: 1 / 1;
     }
     .sq {
       display: flex; align-items: center; justify-content: center;
-      font-size: clamp(26px, 7.5vmin, 58px);
+      aspect-ratio: 1 / 1;
+      font-size: clamp(22px, 5.5vw, 54px);
       line-height: 1; cursor: pointer; user-select: none;
-      position: relative;
+      position: relative; min-width: 0; min-height: 0;
     }
     .sq.light { background: #f0d9b5; }
     .sq.dark { background: #b58863; }
@@ -88,7 +96,7 @@
       pointer-events: none;
     }
     .panel {
-      width: min(92vw, 320px);
+      flex: 0 1 320px; width: 100%; max-width: 340px;
       text-align: left;
       background: #fff; border: 2px solid #0b2545; border-radius: 12px;
       padding: 0.9rem 1rem;
@@ -111,51 +119,29 @@
     }
     #promo:not([hidden]) { display: flex; }
     #promo button { font-size: 2.2rem; padding: 0.4rem 0.9rem; background: #fff; }
-    .hint { color: #555; font-size: 0.9rem; margin-top: 0.8rem; }
+    .hint { color: #555; font-size: 0.9rem; margin-top: 0.8rem; text-align: center; }
+    @media (max-width: 860px) {
+      .game { padding: 0.6rem; gap: 0.8rem; }
+      .board-wrap { flex: 1 1 100%; max-width: min(96vw, 600px); }
+      .panel { flex: 1 1 100%; max-width: min(96vw, 600px); }
+      #history { max-height: 180px; }
+    }
     @media (max-width: 640px) {
-      body { padding: 0.6rem; }
-      .panel { width: min(94vw, 680px); }
+      .topbar { padding: 6px 8px; }
+      .board-wrap { border-width: 6px; padding: 6px; border-radius: 10px; }
+      .sq { font-size: clamp(20px, 9vw, 36px); }
+      .controls .row button { flex: 1 1 45%; }
       #history { max-height: 160px; }
     }
   </style>
 </head>
 <body>
-  <nav>
-    <a href="https://gabrielpereira.net.eu.org/">Home</a>
-    <a href="https://gabrielpereira.net.eu.org/xadrez" class="active">Xadrez</a>
-    <a href="https://gabrielpereira.net.eu.org/noticia">Notícias</a>
-    <a href="https://gabrielpereira.net.eu.org/tempo">Tempo</a>
-    <a href="https://gabrielpereira.net.eu.org/musica">Músicas</a>
-    <a href="https://gabrielpereira.net.eu.org/radio">Rádio</a>
-    <a href="https://gabrielpereira.net.eu.org/ferramentas">Aleatório</a>
-    <a href="https://gabrielpereira.net.eu.org/sobre">Sobre</a>
-  </nav>
+  <header class="topbar">
+    <a class="home-btn" href="https://gabrielpereira.net.eu.org/">🏠 Página inicial</a>
+    <span class="topbar-brand">Xadrez</span>
+  </header>
 
-  <h1>Xadrez</h1>
-  <p class="sub">Jogue contra a máquina. Toque numa peça para ver os lances possíveis.</p>
-
-  <div class="controls">
-    <label>Nível:
-      <select id="level">
-        <option value="easy">Fácil</option>
-        <option value="medium" selected>Médio</option>
-        <option value="hard">Difícil</option>
-      </select>
-    </label>
-    <label>Você joga de:
-      <select id="side">
-        <option value="w" selected>Brancas</option>
-        <option value="b">Pretas</option>
-      </select>
-    </label>
-    <button id="newBtn" class="primary">Novo jogo</button>
-    <button id="undoBtn">Desfazer</button>
-    <button id="flipBtn">Virar tabuleiro</button>
-  </div>
-
-  <div id="status">Sua vez — brancas</div>
-
-  <div class="game">
+  <main class="game">
     <div class="board-wrap">
       <div id="board"></div>
       <div id="promo" hidden>
@@ -166,14 +152,37 @@
       </div>
     </div>
     <aside class="panel">
+      <div class="controls">
+        <div class="row">
+          <label>Nível:
+            <select id="level">
+              <option value="easy">Fácil</option>
+              <option value="medium" selected>Médio</option>
+              <option value="hard">Difícil</option>
+            </select>
+          </label>
+          <label>Você joga de:
+            <select id="side">
+              <option value="w" selected>Brancas</option>
+              <option value="b">Pretas</option>
+            </select>
+          </label>
+        </div>
+        <div class="row">
+          <button id="newBtn" class="primary">Novo jogo</button>
+          <button id="undoBtn">Desfazer</button>
+          <button id="flipBtn">Virar tabuleiro</button>
+        </div>
+      </div>
+      <div id="status">Sua vez — brancas</div>
       <h2>Peças capturadas</h2>
       <div class="captured"><small>Você capturou:</small><span id="capByYou"></span></div>
       <div class="captured"><small>A máquina capturou:</small><span id="capByAi"></span></div>
       <h2>Lances</h2>
       <ol id="history"></ol>
     </aside>
-  </div>
-  <p class="hint">Quando o peão chegar no fim do tabuleiro, escolha a peça da promoção. Roque e en passant funcionam.</p>
+  </main>
+  <p class="hint">Jogue contra a máquina. Toque numa peça para ver os lances possíveis. Quando o peão chegar no fim do tabuleiro, escolha a peça da promoção. Roque e en passant funcionam.</p>
 
 <script>
 'use strict';
