@@ -106,9 +106,10 @@
     #promo {
       position: absolute; inset: 0; z-index: 5;
       background: rgba(0,0,0,0.55);
-      display: flex; align-items: center; justify-content: center; gap: 0.6rem;
+      display: none; align-items: center; justify-content: center; gap: 0.6rem;
       border-radius: 8px;
     }
+    #promo:not([hidden]) { display: flex; }
     #promo button { font-size: 2.2rem; padding: 0.4rem 0.9rem; background: #fff; }
     .hint { color: #555; font-size: 0.9rem; margin-top: 0.8rem; }
     @media (max-width: 640px) {
@@ -172,7 +173,7 @@
       <ol id="history"></ol>
     </aside>
   </div>
-  <p class="hint">Promoção do peão vira dama por padrão se você não escolher — toque numa das peças na hora da promoção. Roque e en passant funcionam.</p>
+  <p class="hint">Quando o peão chegar no fim do tabuleiro, escolha a peça da promoção. Roque e en passant funcionam.</p>
 
 <script>
 'use strict';
@@ -561,7 +562,9 @@ if (typeof document !== 'undefined') {
     if (selected && selMoves.some(m => m.to.r === r && m.to.c === c)) {
       const move = selMoves.find(m => m.to.r === r && m.to.c === c);
       const isPromo = state.board[move.from.r][move.from.c].t === 'p' && (move.to.r === 0 || move.to.r === 7);
-      if (isPromo && !move.promotion) {
+      if (isPromo) {
+        // legalMoves devolve 4 lances de promoção (dama/torre/bispo/cavalo)
+        // para a mesma casa; mostra o diálogo e deixa o jogador escolher.
         pendingMove = move;
         promoEl.hidden = false;
         return;
