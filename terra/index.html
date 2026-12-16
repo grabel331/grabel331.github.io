@@ -21,9 +21,10 @@ html, body {
 
 iframe {
   position: fixed;
-  inset: 0;
+  top: 48px;
+  left: 0;
   width: 100%;
-  height: 100%;
+  height: calc(100% - 48px);
   border: none;
 }
 
@@ -31,7 +32,7 @@ iframe {
 button {
   position: fixed;
   z-index: 9999;
-  top: 12px;
+  top: 60px;
   right: 12px;
   padding: 10px 15px;
   background: #111c;
@@ -41,12 +42,18 @@ button {
   cursor: pointer;
 }
 
-/* Botão de Página Inicial (Posicionado à esquerda do botão de tela cheia) */
+/* Barrinha de Ferramentas (fixa no topo) */
 .continent-selector {
   position: fixed;
-  top: 12px;
-  right: 135px; /* Distância calculada para ficar ao lado do botão de tela cheia */
+  top: 0;
+  left: 0;
+  right: 0;
   z-index: 9999;
+  display: flex;
+  gap: 8px;
+  padding: 6px 8px;
+  background: rgba(0, 0, 0, 0.8);
+  overflow-x: auto;
 }
 
 .continent-btn {
@@ -59,6 +66,8 @@ button {
   text-decoration: none;
   font-family: sans-serif;
   font-size: 14px;
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .continent-btn:hover {
@@ -70,7 +79,16 @@ button {
 <body>
 
 <div class="continent-selector">
-  <a href="https://www.gabrielpereira.net.eu.org" class="continent-btn">🏠 Página inicial</a>
+  <a href="https://gabrielpereira.net.eu.org/" class="continent-btn">Home</a>
+  <a href="https://gabrielpereira.net.eu.org/ferramentas/wikimapa" class="continent-btn">Wiki Maps</a>
+  <a href="https://gabrielpereira.net.eu.org/ferramentas/mapanoite" class="continent-btn">Mapa noturno</a>
+  <a href="https://gabrielpereira.net.eu.org/ferramentas/mapabing" class="continent-btn">Mapa Bing</a>
+  <a href="https://gabrielpereira.net.eu.org/terra" class="continent-btn">Planeta Terra</a>
+  <a href="https://gabrielpereira.net.eu.org/sistemasolar" class="continent-btn">Sistema Solar 3D</a>
+  <a href="https://gabrielpereira.net.eu.org/ferramentas/cep" class="continent-btn">Pesquisa em mapa</a>
+  <a href="https://gabrielpereira.net.eu.org/ferramentas/ataques" class="continent-btn">Ciberataque</a>
+  <a href="https://gabrielpereira.net.eu.org/radio/radio" class="continent-btn">Rádio (APP)</a>
+  <a href="https://gabrielpereira.net.eu.org/ferramentas/ip" class="continent-btn">findmy</a>
 </div>
 
 <iframe
