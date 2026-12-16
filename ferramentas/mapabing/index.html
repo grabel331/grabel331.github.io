@@ -14,15 +14,61 @@
         }
         iframe {
             position: fixed;
-            top: 0;
+            top: 42px;
             left: 0;
             width: 100vw;
-            height: 100vh;
+            height: calc(100vh - 42px);
             border: none;
+        }
+        .tools-bar {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 42px;
+            box-sizing: border-box;
+            z-index: 9999;
+            display: flex;
+            gap: 6px;
+            align-items: center;
+            padding: 5px 8px;
+            background: rgba(15, 23, 42, 0.95);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.15);
+            overflow-x: auto;
+            white-space: nowrap;
+        }
+        .tools-bar a {
+            flex-shrink: 0;
+            background: rgba(255, 255, 255, 0.08);
+            color: #f1f5f9;
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            font-weight: 600;
+            font-size: 12px;
+            padding: 6px 10px;
+            border-radius: 8px;
+            text-decoration: none;
+        }
+        .tools-bar a:hover {
+            background: #10b981;
+            color: #fff;
         }
     </style>
 </head>
 <body>
+
+    <!-- Barrinha de Ferramentas (fixa no topo) -->
+    <nav class="tools-bar">
+        <a href="https://gabrielpereira.net.eu.org/">Home</a>
+        <a href="https://gabrielpereira.net.eu.org/ferramentas/wikimapa">Wiki Maps</a>
+        <a href="https://gabrielpereira.net.eu.org/ferramentas/mapanoite">Mapa noturno</a>
+        <a href="https://gabrielpereira.net.eu.org/ferramentas/mapabing">Mapa Bing</a>
+        <a href="https://gabrielpereira.net.eu.org/terra">Planeta Terra</a>
+        <a href="https://gabrielpereira.net.eu.org/sistemasolar">Sistema Solar 3D</a>
+        <a href="https://gabrielpereira.net.eu.org/ferramentas/cep">Pesquisa em mapa</a>
+        <a href="https://gabrielpereira.net.eu.org/ferramentas/ataques">Ciberataque</a>
+        <a href="https://gabrielpereira.net.eu.org/radio/radio">Rádio (APP)</a>
+        <a href="https://gabrielpereira.net.eu.org/ferramentas/ip">findmy</a>
+    </nav>
 
     <iframe 
         src="https://www.bing.com/maps/embed?h=800&w=1200&cp=-23.811543~-45.409175&lvl=15&typ=d&sty=h&src=SHELL&FORM=MBEDV8" 
