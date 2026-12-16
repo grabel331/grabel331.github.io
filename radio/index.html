@@ -148,8 +148,9 @@
             position: fixed; top: 12px; left: 12px; z-index: 900;
             display: flex; align-items: center; gap: 8px;
         }
+        /* botoes alinhados com a barrinha de 50px (centralizados na vertical, no canto superior direito) */
         .top-right-actions {
-            position: fixed; top: 12px; right: 12px; z-index: 900;
+            position: fixed; top: 0; right: 12px; z-index: 900; height: 50px;
             display: flex; align-items: center; gap: 8px;
         }
         .top-btn {
@@ -300,7 +301,7 @@
             /* No celular os dois grupos de botões do topo (Home/Músicas/Rádio
                à esquerda e Favoritos/Buscar à direita) se sobrepunham (~98px
                de sobreposição a 360px). O grupo da direita desce uma linha. */
-            .top-right-actions { top: 54px; }
+            .top-right-actions { top: 54px; height: auto; }
         }
     
         /* revisao6 (celular): fonte menor na barrinha, uma linha so, sem enrolar */
@@ -326,8 +327,8 @@
 
 
     <div class="top-right-actions">
-        <button class="top-btn" id="open-favs-btn">★ Favoritos (<span id="fav-count">0</span>)</button>
         <button class="top-btn" id="open-explore-btn">🔍 Buscar</button>
+        <button class="top-btn" id="open-favs-btn">★ Favoritos (<span id="fav-count">0</span>)</button>
     </div>
 
     <div class="continent-selector">
