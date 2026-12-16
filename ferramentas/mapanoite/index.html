@@ -16,10 +16,10 @@
         /* Faz o iframe ocupar 100% da viewport */
         iframe {
             position: fixed;
-            top: 45px;
+            top: 50px;
             left: 0;
             width: 100vw;
-            height: calc(100vh - 42px);
+            height: calc(100vh - 47px);
             border: none;
         }
         .tools-bar {
@@ -27,7 +27,7 @@
             top: 0;
             left: 0;
             right: 0;
-            height: 45px;
+            height: 50px;
             box-sizing: border-box;
             z-index: 9999;
             display: flex;
@@ -48,6 +48,7 @@
             border: none;
             font-family: 'Segoe UI', Arial, sans-serif;
             font-weight: 600;
+            line-height: 24px;
             font-size: 16px;
             padding: 4px 6px;
             margin: 0 10px;
@@ -65,7 +66,11 @@
         .tools-bar::-webkit-scrollbar { display: none; }
         /* revisao6 (celular): fonte menor na barrinha, uma linha so, sem enrolar */
         @media (max-width: 640px) {
-          .tools-bar a { font-size: 13px; padding: 3px 5px; margin: 0 6px; }
+          .tools-bar a { font-size: 13px; padding: 3px 5px; margin: 0 6px;
+          .tools-bar { height: 48px;
+          iframe { top: 48px; height: calc(100vh - 45px); }
+}
+}
         }
 </style>
 </head>
