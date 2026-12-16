@@ -244,6 +244,10 @@
             .continent-list.open { display: flex; }
             input[type="range"] { display: none; }
             .fav-label { display: none; }
+            /* No celular os dois grupos de botões do topo (Home/Músicas/Rádio
+               à esquerda e Favoritos/Buscar à direita) se sobrepunham (~98px
+               de sobreposição a 360px). O grupo da direita desce uma linha. */
+            .top-right-actions { top: 54px; }
         }
     </style>
 </head>
