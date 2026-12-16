@@ -57,6 +57,7 @@ button {
   background: #fff;
   border-bottom: 2px solid #0b2545;
   overflow-x: auto;
+  flex-wrap: nowrap;
 }
 
 .continent-btn {
@@ -67,9 +68,9 @@ button {
   border: none;
   border-radius: 3px;
   text-decoration: none;
-  font-family: sans-serif;
+  font-family: 'Segoe UI', Arial, sans-serif;
   font-size: 16px;
-  font-weight: 700;
+  font-weight: 600;
   white-space: nowrap;
   flex-shrink: 0;
   margin: 0 10px;
@@ -77,6 +78,14 @@ button {
 
 .continent-btn:hover {
   background: #e8eef5;
+}
+
+/* revisao6: esconder a barra de rolagem visivel da barrinha (a rolagem lateral continua funcionando) */
+.continent-selector { scrollbar-width: none; -ms-overflow-style: none; }
+.continent-selector::-webkit-scrollbar { display: none; }
+/* revisao6 (celular): fonte menor na barrinha, uma linha so, sem enrolar */
+@media (max-width: 640px) {
+  .continent-btn { font-size: 13px; padding: 3px 5px; margin: 0 6px; }
 }
 </style>
 </head>
