@@ -57,6 +57,32 @@
       border-color: #38bdf8;
       color: #38bdf8;
     }
+    .tools-nav {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+      overflow-x: auto;
+      margin-left: 8px;
+      min-width: 0;
+      flex: 1;
+    }
+    .tools-nav a {
+      flex-shrink: 0;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid #334155;
+      background: #0f172a;
+      color: #f8fafc;
+      text-decoration: none;
+      font-size: 0.85rem;
+      font-weight: 600;
+      white-space: nowrap;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+    }
+    .tools-nav a:hover {
+      border-color: #38bdf8;
+      color: #38bdf8;
+    }
     #map {
       width: 100%;
       height: 100%;
@@ -73,7 +99,18 @@
         <circle cx="10.4" cy="6.8" r="1.5" fill="#fca5a5"/>
       </svg>
     </button>
-    <a class="exit-btn" href="https://gabrielpereira.net.eu.org/">Sair</a>
+    <nav class="tools-nav">
+      <a href="https://gabrielpereira.net.eu.org/">Home</a>
+      <a href="https://gabrielpereira.net.eu.org/ferramentas/wikimapa">Wiki Maps</a>
+      <a href="https://gabrielpereira.net.eu.org/ferramentas/mapanoite">Mapa noturno</a>
+      <a href="https://gabrielpereira.net.eu.org/ferramentas/mapabing">Mapa Bing</a>
+      <a href="https://gabrielpereira.net.eu.org/terra">Planeta Terra</a>
+      <a href="https://gabrielpereira.net.eu.org/sistemasolar">Sistema Solar 3D</a>
+      <a href="https://gabrielpereira.net.eu.org/ferramentas/cep">Pesquisa em mapa</a>
+      <a href="https://gabrielpereira.net.eu.org/ferramentas/ataques">Ciberataque</a>
+      <a href="https://gabrielpereira.net.eu.org/radio/radio">Rádio (APP)</a>
+      <a href="https://gabrielpereira.net.eu.org/ferramentas/ip">findmy</a>
+    </nav>
   </div>
 
   <div id="map"></div>
