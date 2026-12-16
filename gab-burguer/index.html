@@ -4,6 +4,8 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>Gab Burguer - Gabriel Pereira</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <style>
     * { box-sizing: border-box; }
     html, body { margin: 0; padding: 0; }
@@ -85,6 +87,14 @@
     }
     .below button.primary { background: #0b2545; color: #fff; }
     .keys { color: #555; font-size: 0.9rem; margin: 0.7rem 0 0; line-height: 1.6; }
+    .mapwrap {
+      max-width: 880px; margin: 1rem auto 0; text-align: left;
+      background: #fff; border: 2px solid #0b2545; border-radius: 12px;
+      padding: 0.8rem 1rem;
+    }
+    .mapwrap h2 { margin: 0 0 0.5rem; font-size: 1.05rem; color: #0b2545; }
+    #minimap { width: 100%; height: 200px; border-radius: 8px; z-index: 1; }
+    .mapnote { color: #555; font-size: 0.85rem; margin: 0.5rem 0 0; line-height: 1.5; }
     .touchpad {
       display: none; gap: 0.6rem; justify-content: center; margin-top: 0.8rem;
     }
@@ -160,6 +170,12 @@
 
     <p class="keys">Teclado: ← → pista • ↑ / Espaço pular • ↓ deslizar • P pausa<br>
     Rota: Caraguatatuba → São Sebastião → Boracéia → Serra → São Paulo</p>
+
+    <section class="mapwrap">
+      <h2>🗺️ Mapa real da corrida</h2>
+      <div id="minimap"></div>
+      <p class="mapnote">Mapa © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> — rota aproximada Caraguatatuba → São Sebastião → Boracéia → São Paulo. O ponto 🍔 se move conforme você corre no jogo. Sem internet o jogo continua funcionando, só o mapa não carrega.</p>
+    </section>
   </main>
 
 <script>
@@ -193,10 +209,11 @@ function newState() {
     slideT: 0, slideCd: 0,
     fat: 0, burgers: 0, burgersSinceBath: 0,
     hearts: 3, score: 0, dist: 0,
-    speed: 13, baseSpeed: 13,
-    objects: [], decor: [],
+    speed: 16, baseSpeed: 16,
+    objects: [], decor: [], particles: [], floats: [],
+    combo: 0, comboT: 0, dustT: 0,
     spawnT: 0, decorT: 0, bathT: 0, bathPending: false,
-    invulnT: 0, bathTimer: 0, runPhase: 0,
+    invulnT: 0, bathTimer: 0, runPhase: 0, mapT: 0,
     reachedSP: false, muted: false
   };
 }
@@ -271,11 +288,11 @@ function moveLane(d) {
 }
 function jump() {
   if (state.mode !== 'playing') return;
-  if (!state.jumping) { state.jumping = true; state.jumpV = 1.9; beep(420, 0.12, 'sine'); }
+  if (!state.jumping) { state.jumping = true; state.jumpV = 2.15; beep(420, 0.12, 'sine'); }
 }
 function slide() {
   if (state.mode !== 'playing') return;
-  if (state.slideT <= 0) { state.slideT = 0.65; beep(220, 0.1, 'triangle'); }
+  if (state.slideT <= 0) { state.slideT = 0.8; beep(220, 0.1, 'triangle'); }
 }
 function startGame() {
   state = newState();
@@ -324,11 +341,23 @@ function update(dt) {
     return;
   }
   if (state.mode !== 'playing') return;
-  // Velocidade: base + distância + gordura (com limite, pra não bugar).
-  state.speed = state.baseSpeed + Math.min(6, state.dist / 900) + (state.fat / FAT_MAX) * 5;
+  // Velocidade: base maior e aceleração mais forte, estilo Subway Surfers.
+  // A gordura continua dando velocidade extra, com limite.
+  state.speed = state.baseSpeed + Math.min(9, state.dist / 650) + (state.fat / FAT_MAX) * 5;
   state.dist += state.speed * dt * 3.2;
   state.score += state.speed * dt * 2 + dt * 5;
-  state.runPhase += dt * state.speed * 0.9;
+  state.runPhase += dt * state.speed * 1.1;
+  if (state.comboT > 0) { state.comboT -= dt; if (state.comboT <= 0) state.combo = 0; }
+  // Poeira correndo no chão.
+  state.dustT -= dt;
+  if (state.dustT <= 0 && !state.jumping) {
+    state.particles.push({ x: laneX(state.x) + (Math.random() - 0.5) * 30, y: GROUND_Y - 4, vx: (Math.random() - 0.5) * 30, vy: -30 - Math.random() * 30, life: 0.5, max: 0.5, r: 4 + Math.random() * 4 });
+    state.dustT = 0.12;
+  }
+  for (const p of state.particles) { p.x += p.vx * dt; p.y += p.vy * dt; p.life -= dt; }
+  state.particles = state.particles.filter(p => p.life > 0);
+  for (const f of state.floats) { f.y -= 42 * dt; f.life -= dt; }
+  state.floats = state.floats.filter(f => f.life > 0);
   // Cidade atual / chegada em SP.
   const city = CITIES.slice().reverse().find(c => state.dist >= c.at) || CITIES[0];
   if (city.name.indexOf('São Paulo') === 0 && !state.reachedSP) {
@@ -338,18 +367,18 @@ function update(dt) {
   // Pulo / deslize.
   if (state.jumping) {
     state.jumpY += state.jumpV * dt * 3;
-    state.jumpV -= 5.2 * dt;
+    state.jumpV -= 5.6 * dt;
     if (state.jumpY <= 0) { state.jumpY = 0; state.jumping = false; state.jumpV = 0; }
   }
   if (state.slideT > 0) state.slideT -= dt;
   if (state.invulnT > 0) state.invulnT -= dt;
-  // Posição x suave.
-  state.x += (state.lane - state.x) * Math.min(1, dt * 12);
+  // Posição x suave, mais rápida (troca de pista estilo Subway Surfers).
+  state.x += (state.lane - state.x) * Math.min(1, dt * 16);
   // Spawns.
   state.spawnT -= dt;
   if (state.spawnT <= 0) {
     spawnRow();
-    state.spawnT = Math.max(0.55, 1.15 - state.dist / 4000);
+    state.spawnT = Math.max(0.5, 1.05 - state.dist / 3500);
   }
   state.decorT -= dt;
   if (state.decorT <= 0) { spawnDecor(); state.decorT = 0.4 + Math.random() * 0.5; }
@@ -373,6 +402,15 @@ function update(dt) {
   // Colisões / coletas na altura do jogador (z perto de 0).
   for (let i = state.objects.length - 1; i >= 0; i--) {
     const o = state.objects[i];
+    // Quase! Passou raspando na pista do lado: bônus.
+    if (!o.passed && o.z <= 0 && o.type !== 'burger' && o.type !== 'bathroom') {
+      o.passed = true;
+      if (Math.abs(o.lane - state.lane) === 1 && state.invulnT <= 0) {
+        state.score += 25;
+        const pp = proj(o.lane, 0.05);
+        state.floats.push({ text: '+25 quase!', x: pp.x, y: pp.y - 70, life: 0.8, max: 0.8 });
+      }
+    }
     if (o.z > 0.14 || o.z < -0.05) continue;
     if (o.lane !== state.lane) continue;
     if (o.type === 'burger') {
@@ -383,7 +421,12 @@ function update(dt) {
           state.fat = Math.min(FAT_MAX, state.fat + FAT_PER_BURGER);
           state.burgers++;
           state.burgersSinceBath++;
-          state.score += 50;
+          state.combo++;
+          state.comboT = 2.5;
+          const pts = 50 + state.combo * 10;
+          state.score += pts;
+          const pp = proj(o.lane, 0.1);
+          state.floats.push({ text: '+' + pts + ' 🍔' + (state.combo > 1 ? ' x' + state.combo : ''), x: pp.x, y: pp.y - 60, life: 0.9, max: 0.9 });
           beep(880, 0.09, 'sine');
         }
       }
@@ -413,26 +456,64 @@ function update(dt) {
 // ---------- desenho ----------
 function drawSky() {
   const g = ctx.createLinearGradient(0, 0, 0, HORIZON);
-  g.addColorStop(0, '#7ec8f7'); g.addColorStop(1, '#dff3ff');
+  g.addColorStop(0, '#4aa8e8'); g.addColorStop(0.6, '#8fd0f7'); g.addColorStop(1, '#dff3ff');
   ctx.fillStyle = g; ctx.fillRect(0, 0, W, HORIZON);
+  // Sol com brilho.
+  const sg = ctx.createRadialGradient(W - 90, 62, 6, W - 90, 62, 90);
+  sg.addColorStop(0, 'rgba(255,240,150,0.95)'); sg.addColorStop(0.4, 'rgba(255,217,61,0.55)'); sg.addColorStop(1, 'rgba(255,217,61,0)');
+  ctx.fillStyle = sg; ctx.beginPath(); ctx.arc(W - 90, 62, 90, 0, Math.PI * 2); ctx.fill();
   ctx.fillStyle = '#ffd93d';
-  ctx.beginPath(); ctx.arc(W - 90, 62, 34, 0, Math.PI * 2); ctx.fill();
-  ctx.fillStyle = 'rgba(255,255,255,0.9)';
-  ctx.beginPath(); ctx.ellipse(150, 60, 52, 16, 0, 0, Math.PI * 2); ctx.fill();
-  ctx.beginPath(); ctx.ellipse(430, 95, 62, 18, 0, 0, Math.PI * 2); ctx.fill();
-  // Mar ao fundo.
-  ctx.fillStyle = '#2a9d8f';
+  ctx.beginPath(); ctx.arc(W - 90, 62, 32, 0, Math.PI * 2); ctx.fill();
+  // Nuvens em movimento (parallax).
+  ctx.fillStyle = 'rgba(255,255,255,0.92)';
+  for (let i = 0; i < 4; i++) {
+    const cx = ((i * 260 + state.dist * (0.4 + i * 0.15)) % (W + 240)) - 120;
+    const cy = 42 + i * 26;
+    ctx.beginPath(); ctx.ellipse(cx, cy, 52, 15, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(cx + 34, cy + 6, 38, 12, 0, 0, Math.PI * 2); ctx.fill();
+  }
+  // Serra do Mar ao fundo (silhueta).
+  ctx.fillStyle = '#5b8a72';
+  ctx.beginPath(); ctx.moveTo(0, HORIZON);
+  ctx.lineTo(0, HORIZON - 42); ctx.lineTo(120, HORIZON - 78); ctx.lineTo(260, HORIZON - 48);
+  ctx.lineTo(420, HORIZON - 88); ctx.lineTo(580, HORIZON - 52); ctx.lineTo(720, HORIZON - 80);
+  ctx.lineTo(W, HORIZON - 46); ctx.lineTo(W, HORIZON); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = '#7fb08a';
+  ctx.beginPath(); ctx.moveTo(0, HORIZON);
+  ctx.lineTo(0, HORIZON - 22); ctx.lineTo(180, HORIZON - 48); ctx.lineTo(360, HORIZON - 26);
+  ctx.lineTo(560, HORIZON - 54); ctx.lineTo(760, HORIZON - 30); ctx.lineTo(W, HORIZON - 44);
+  ctx.lineTo(W, HORIZON); ctx.closePath(); ctx.fill();
+  // Mar ao fundo, com ondas.
+  ctx.fillStyle = '#1d8a99';
   ctx.fillRect(0, HORIZON - 26, W, 26);
-  ctx.fillStyle = 'rgba(255,255,255,0.5)';
-  for (let i = 0; i < 5; i++) {
-    const x = ((i * 190 + state.dist * 2) % (W + 120)) - 60;
-    ctx.fillRect(x, HORIZON - 14, 46, 3);
+  ctx.fillStyle = '#2a9d8f';
+  ctx.fillRect(0, HORIZON - 12, W, 12);
+  ctx.fillStyle = 'rgba(255,255,255,0.55)';
+  for (let i = 0; i < 6; i++) {
+    const x = ((i * 170 + state.dist * 2.4) % (W + 120)) - 60;
+    ctx.fillRect(x, HORIZON - 20, 46, 3);
+    ctx.fillRect(x + 60, HORIZON - 8, 34, 3);
   }
 }
 function drawGround() {
-  // Areia.
+  // Areia com textura.
   ctx.fillStyle = '#f2d8a7';
   ctx.fillRect(0, HORIZON, W, H - HORIZON);
+  ctx.fillStyle = 'rgba(180,140,80,0.35)';
+  for (let i = 0; i < 40; i++) {
+    const x = (i * 137 + Math.floor(state.dist * 3) * 7) % W;
+    const y = HORIZON + 30 + ((i * 89) % (H - HORIZON - 40));
+    ctx.fillRect(x, y, 3, 3);
+  }
+  // Linhas de velocidade quando está rápido.
+  if (state.speed > 20 && state.mode === 'playing') {
+    ctx.strokeStyle = 'rgba(255,255,255,0.5)'; ctx.lineWidth = 3;
+    for (let i = 0; i < 6; i++) {
+      const y = HORIZON + 60 + i * 70;
+      const x = ((i * 211 + state.dist * 14) % (W + 200)) - 100;
+      ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + 70, y); ctx.stroke();
+    }
+  }
   // Pista (asfalto da orla) em perspectiva.
   ctx.fillStyle = '#5a5a66';
   ctx.beginPath();
@@ -462,13 +543,26 @@ function drawEmoji(text, x, y, size) {
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   ctx.fillText(text, x, y);
 }
+function drawPalm(x, y, s) {
+  // Palmeira desenhada: tronco curvo + folhas.
+  ctx.strokeStyle = '#8a5a2b'; ctx.lineWidth = Math.max(2, 7 * s); ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(x, y); ctx.quadraticCurveTo(x + 8 * s, y - 34 * s, x + 4 * s, y - 62 * s); ctx.stroke();
+  ctx.strokeStyle = '#2e9e4f'; ctx.lineWidth = Math.max(2, 5 * s);
+  const tx = x + 4 * s, ty = y - 62 * s;
+  for (const [dx, dy] of [[-26, 4], [-18, -16], [0, -22], [18, -14], [26, 6], [-8, 12], [10, 12]]) {
+    ctx.beginPath(); ctx.moveTo(tx, ty); ctx.quadraticCurveTo(tx + dx * 0.6 * s, ty + dy * 0.6 * s, tx + dx * s, ty + dy * s); ctx.stroke();
+  }
+  ctx.fillStyle = '#8a5a2b';
+  ctx.beginPath(); ctx.arc(tx - 4 * s, ty + 4 * s, 4 * s, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.arc(tx + 5 * s, ty + 5 * s, 4 * s, 0, Math.PI * 2); ctx.fill();
+}
 function drawDecor() {
   const sorted = state.decor.slice().sort((a, b) => b.z - a.z);
   for (const d of sorted) {
     const p = proj(d.side * 1.9, d.z);
     if (p.scale < 0.15) continue;
     const s = p.scale;
-    if (d.kind === 'palm') drawEmoji('🌴', p.x, p.y - 52 * s, 96 * s);
+    if (d.kind === 'palm') drawPalm(p.x, p.y, s);
     else if (d.kind === 'umbrella') drawEmoji('⛱️', p.x, p.y - 26 * s, 64 * s);
     else if (d.kind === 'hut') drawEmoji('🛖', p.x, p.y - 30 * s, 72 * s);
     else drawEmoji('🏄', p.x, p.y - 24 * s, 60 * s);
@@ -480,6 +574,9 @@ function drawObjects() {
     const p = proj(o.lane, o.z);
     if (p.scale < 0.12) continue;
     const y = p.y - (o.y || 0) * 90 * p.scale;
+    // Sombra no chão.
+    ctx.fillStyle = 'rgba(0,0,0,0.22)';
+    ctx.beginPath(); ctx.ellipse(p.x, p.y + 2, 30 * p.scale, 7 * p.scale, 0, 0, Math.PI * 2); ctx.fill();
     if (o.type === 'burger') drawEmoji('🍔', p.x, y - 26 * p.scale, 58 * p.scale);
     else if (o.type === 'crab') drawEmoji('🦀', p.x, y - 18 * p.scale, 62 * p.scale);
     else if (o.type === 'car') drawEmoji('🚗', p.x, y - 34 * p.scale, 96 * p.scale);
@@ -558,7 +655,18 @@ function draw() {
   drawDecor();
   drawObjects();
   if (state.mode !== 'menu') drawPlayer();
+  // Partículas de poeira e textos flutuantes (+50, +25 quase!).
+  for (const p of state.particles) {
+    ctx.fillStyle = 'rgba(210,180,120,' + Math.max(0, p.life / p.max) + ')';
+    ctx.beginPath(); ctx.arc(p.x, p.y, p.r * (p.life / p.max + 0.4), 0, Math.PI * 2); ctx.fill();
+  }
+  for (const f of state.floats) {
+    ctx.font = 'bold 20px sans-serif'; ctx.textAlign = 'center';
+    ctx.fillStyle = 'rgba(255,255,255,' + Math.max(0, f.life / f.max) + ')';
+    ctx.fillText(f.text, f.x, f.y);
+  }
   drawHUD();
+  updateMap();
 }
 function loop(t) {
   const dt = Math.min(0.05, (t - lastT) / 1000 || 0.016);
@@ -566,6 +674,60 @@ function loop(t) {
   update(dt);
   draw();
   if (state.mode !== 'over') raf = requestAnimationFrame(loop);
+}
+
+// ---------- mapa real (OpenStreetMap) ----------
+// Rota aproximada: Caraguatatuba -> São Sebastião -> Boracéia -> Serra -> São Paulo.
+const ROUTE = [
+  [-23.624, -45.409], [-23.700, -45.420], [-23.760, -45.409],
+  [-23.780, -45.600], [-23.720, -45.950], [-23.600, -46.300], [-23.550, -46.633]
+];
+let mapObj = null, mapMarker = null;
+function pointAlongRoute(t) {
+  // Interpola ao longo da polilinha (aproximação por trechos).
+  const segLens = [];
+  let total = 0;
+  for (let i = 0; i < ROUTE.length - 1; i++) {
+    const dlat = ROUTE[i + 1][0] - ROUTE[i][0], dlon = ROUTE[i + 1][1] - ROUTE[i][1];
+    const len = Math.sqrt(dlat * dlat + dlon * dlon);
+    segLens.push(len); total += len;
+  }
+  let want = t * total;
+  for (let i = 0; i < segLens.length; i++) {
+    if (want <= segLens[i]) {
+      const f = segLens[i] ? want / segLens[i] : 0;
+      return [ROUTE[i][0] + (ROUTE[i + 1][0] - ROUTE[i][0]) * f,
+              ROUTE[i][1] + (ROUTE[i + 1][1] - ROUTE[i][1]) * f];
+    }
+    want -= segLens[i];
+  }
+  return ROUTE[ROUTE.length - 1];
+}
+function initMap() {
+  try {
+    if (typeof L === 'undefined') return;
+    const el = document.getElementById('minimap');
+    if (!el || mapObj) return;
+    mapObj = L.map('minimap', { scrollWheelZoom: false, dragging: true }).setView([-23.70, -45.75], 9);
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+    }).addTo(mapObj);
+    L.polyline(ROUTE, { color: '#e63946', weight: 4 }).addTo(mapObj);
+    for (let i = 0; i < CITIES.length; i++) {
+      const pt = pointAlongRoute(i / (CITIES.length - 1));
+      L.marker(pt).addTo(mapObj).bindPopup(CITIES[i].name);
+    }
+    mapMarker = L.marker(ROUTE[0]).addTo(mapObj).bindPopup('🍔 Você');
+  } catch (e) { /* sem mapa, o jogo continua */ }
+}
+function updateMap() {
+  state.mapT -= 1 / 60;
+  if (state.mapT > 0 || !mapObj || !mapMarker) return;
+  state.mapT = 0.5;
+  try {
+    const t = Math.min(1, state.dist / 3200);
+    mapMarker.setLatLng(pointAlongRoute(t));
+  } catch (e) { /* ignora */ }
 }
 
 // ---------- controles ----------
@@ -614,6 +776,7 @@ document.getElementById('playBtn').addEventListener('click', () => {
 });
 document.getElementById('pauseBtn').addEventListener('click', togglePause);
 document.getElementById('restartBtn').addEventListener('click', startGame);
+initMap();
 draw();
 </script>
 </body>
