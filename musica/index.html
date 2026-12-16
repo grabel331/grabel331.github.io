@@ -36,6 +36,40 @@
       flex-direction: column;
     }
 
+    /* Barrinha padrao do site (igual a da de Noticias): branca, links azuis, uma linha so, rolagem sem barra visivel */
+    .std-bar {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background: #fff;
+      border-bottom: 2px solid #0b2545;
+      padding: 8px 0;
+      display: flex;
+      justify-content: flex-start;
+      justify-content: safe center;
+      overflow-x: auto;
+      white-space: nowrap;
+      flex-shrink: 0;
+      scrollbar-width: none;
+      -ms-overflow-style: none;
+    }
+    .std-bar::-webkit-scrollbar { display: none; }
+    .std-bar a {
+      margin: 0 10px;
+      color: #0b2545;
+      text-decoration: none;
+      font-family: 'Segoe UI', Arial, sans-serif;
+      font-weight: 600;
+      font-size: 16px;
+      white-space: nowrap;
+      flex-shrink: 0;
+      padding: 4px 6px;
+      border-radius: 3px;
+    }
+    .std-bar a:hover {
+      background-color: #e8eef5;
+    }
+
     .topbar {
       position: sticky;
       top: 0;
@@ -70,7 +104,7 @@
       text-decoration: none;
       font-family: 'Segoe UI', Arial, sans-serif;
       font-size: 16px;
-      font-weight: 700;
+      font-weight: 600;
       white-space: nowrap;
       transition: border-color 0.15s ease, color 0.15s ease, background 0.15s ease;
     }
@@ -91,7 +125,7 @@
 
     .player-stage {
       width: 100%;
-      height: calc(100vh - var(--topbar-h));
+      height: calc(100vh - var(--topbar-h) - 45px);
       padding: 16px 20px 20px;
       display: grid;
       grid-template-columns: minmax(320px, 1fr) minmax(320px, 400px);
@@ -297,7 +331,7 @@
     .tracks-panel {
       width: 100%;
       height: 100%;
-      max-height: calc(100vh - var(--topbar-h) - 36px);
+      max-height: calc(100vh - var(--topbar-h) - 81px);
       overflow-y: auto;
       display: flex;
       flex-direction: column;
@@ -587,7 +621,7 @@
       }
 
       .player-stage {
-        height: calc(100dvh - var(--topbar-h));
+        height: calc(100dvh - var(--topbar-h) - 45px);
         min-height: 0;
         padding: 8px 10px 10px;
         gap: 8px;
@@ -775,7 +809,7 @@
       background: #fff;
       border: 1px solid rgba(11, 37, 69, 0.35);
       color: #0b2545;
-      font-weight: 700;
+      font-weight: 600;
       box-shadow: none;
       transition: transform .18s ease, border-color .18s ease, background .18s ease;
     }
@@ -794,7 +828,7 @@
     }
 
     .player-stage {
-      height: calc(100vh - var(--topbar-h));
+      height: calc(100vh - var(--topbar-h) - 45px);
       padding: clamp(18px, 3vw, 38px) clamp(16px, 4vw, 56px) clamp(22px, 4vw, 48px);
       grid-template-columns: minmax(0, 1.45fr) minmax(330px, .75fr);
       gap: clamp(18px, 3vw, 34px);
@@ -1098,7 +1132,7 @@
         align-items: stretch;
         justify-content: flex-start;
         width: 100%;
-        height: calc(100dvh - var(--topbar-h));
+        height: calc(100dvh - var(--topbar-h) - 45px);
         min-height: 0;
         overflow-y: auto;
         overflow-x: hidden;
@@ -1204,15 +1238,21 @@
       .player-stage > .tracks-panel { flex: 0 0 min(54vw, 520px); height: auto; min-height: 0; }
     }
 
-  </style>
+  
+    /* revisao6 (celular): fonte menor na barrinha, uma linha so, sem enrolar */
+    @media (max-width: 640px) {
+      .std-bar a { font-size: 13px; padding: 3px 5px; margin: 0 6px; }
+    }
+</style>
 </head>
 <body>
+  <div class="std-bar">
+    <a href="https://gabrielpereira.net.eu.org">Home</a>
+    <a href="https://gabrielpereira.net.eu.org/musica">Músicas</a>
+    <a href="https://gabrielpereira.net.eu.org/radio">Rádio</a>
+  </div>
   <header class="topbar">
-    <div class="topbar-left">
-      <a class="home-btn" href="https://gabrielpereira.net.eu.org">Home</a>
-      <a class="home-btn" href="https://gabrielpereira.net.eu.org/musica">Músicas</a>
-      <a class="home-btn" href="https://gabrielpereira.net.eu.org/radio">Rádio</a>
-    </div>
+    <div class="topbar-left"></div>
     <div class="topbar-right">
       <span class="topbar-brand">// musicas diversas · web player</span>
       <label class="theme-picker" title="Escolher tema">
