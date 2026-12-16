@@ -53,8 +53,10 @@
       background-color: #e8eef5;
     }
 
+    /* revisao7: esconder a barra de rolagem visivel da barrinha (a rolagem lateral continua funcionando) */
+    .menu-bar { scrollbar-width: none; -ms-overflow-style: none; }
     .menu-bar::-webkit-scrollbar {
-      height: 4px;
+      display: none;
     }
     .menu-bar::-webkit-scrollbar-thumb {
       background: rgba(255,255,255,0.3);
