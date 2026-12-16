@@ -24,7 +24,7 @@
       overflow-x: auto; white-space: nowrap;
     }
     .topbar a {
-      color: #0b2545; text-decoration: none; font-family: sans-serif; font-weight: 700; font-size: 16px;
+      color: #0b2545; text-decoration: none; font-family: 'Segoe UI', Arial, sans-serif; font-weight: 600; font-size: 16px;
       white-space: nowrap; flex-shrink: 0; margin: 0 10px;
       padding: 4px 6px; border-radius: 3px;
     }
@@ -33,7 +33,7 @@
       display: inline-flex; align-items: center; gap: 6px;
       padding: 4px 6px; border-radius: 3px;
       background: transparent; color: #0b2545;
-      text-decoration: none; font-family: sans-serif; font-weight: 700; font-size: 16px;
+      text-decoration: none; font-family: 'Segoe UI', Arial, sans-serif; font-weight: 600; font-size: 16px;
       white-space: nowrap; margin: 0 10px;
     }
     .home-btn:hover { background: #e8eef5; }
@@ -143,7 +143,15 @@
     .sweat { animation: sweatDrop 1.6s ease-in infinite; }
     .bath-title { font-size: clamp(2rem, 8vw, 3.2rem); font-weight: 900; letter-spacing: 0.08em; line-height: 1.1; }
     .bath-sub { font-size: 1.4rem; font-weight: bold; }
-  </style>
+  
+    /* revisao6: esconder a barra de rolagem visivel da barrinha (a rolagem lateral continua funcionando) */
+    .topbar { scrollbar-width: none; -ms-overflow-style: none; }
+    .topbar::-webkit-scrollbar { display: none; }
+    /* revisao6 (celular): fonte menor na barrinha, uma linha so, sem enrolar */
+    @media (max-width: 640px) {
+      .topbar a { font-size: 13px; padding: 3px 5px; margin: 0 6px; }
+    }
+</style>
 </head>
 <body>
   <header class="topbar">
