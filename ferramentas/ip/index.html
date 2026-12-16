@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Mapa</title>
+  <title>findmy - Mapa</title>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -22,9 +22,10 @@
       z-index: 1000;
       background: #fff;
       border-bottom: 2px solid #0b2545;
-      padding: 8px 12px;
+      padding: 8px 0;
       display: flex;
-      justify-content: space-between;
+      justify-content: flex-start;
+      justify-content: safe center;
       align-items: center;
       pointer-events: none;
     }
@@ -32,6 +33,10 @@
       pointer-events: auto;
     }
     .pin-btn {
+      position: fixed;
+      top: 52px;
+      left: 12px;
+      z-index: 999;
       width: 44px;
       height: 44px;
       border-radius: 10px;
@@ -62,22 +67,24 @@
     }
     .tools-nav {
       display: flex;
-      gap: 6px;
+      justify-content: flex-start;
+      justify-content: safe center;
+      gap: 0;
       align-items: center;
       overflow-x: auto;
-      margin-left: 8px;
       min-width: 0;
-      flex: 1;
     }
     .tools-nav a {
       flex-shrink: 0;
-      padding: 6px 8px;
+      padding: 4px 6px;
+      margin: 0 10px;
       border-radius: 3px;
       border: none;
       background: transparent;
       color: #0b2545;
       text-decoration: none;
-      font-size: 0.85rem;
+      font-family: sans-serif;
+      font-size: 16px;
       font-weight: 700;
       white-space: nowrap;
       box-shadow: none;
@@ -95,13 +102,6 @@
 </head>
 <body>
   <div class="bar">
-    <button id="btn-locate" class="pin-btn" type="button" aria-label="Localizar">
-      <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">
-        <path d="M12 22c0 0-6-6.8-6-11.5C6 7.4 8.7 5 12 5s6 2.4 6 5.5C18 15.2 12 22 12 22z" fill="#cbd5e1"/>
-        <circle cx="12" cy="8.5" r="5" fill="#ef4444"/>
-        <circle cx="10.4" cy="6.8" r="1.5" fill="#fca5a5"/>
-      </svg>
-    </button>
     <nav class="tools-nav">
       <a href="https://gabrielpereira.net.eu.org/">Home</a>
       <a href="https://gabrielpereira.net.eu.org/ferramentas/wikimapa">Wiki Maps</a>
@@ -115,6 +115,14 @@
       <a href="https://gabrielpereira.net.eu.org/ferramentas/ip">findmy</a>
     </nav>
   </div>
+
+  <button id="btn-locate" class="pin-btn" type="button" aria-label="Localizar">
+    <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M12 22c0 0-6-6.8-6-11.5C6 7.4 8.7 5 12 5s6 2.4 6 5.5C18 15.2 12 22 12 22z" fill="#cbd5e1"/>
+      <circle cx="12" cy="8.5" r="5" fill="#ef4444"/>
+      <circle cx="10.4" cy="6.8" r="1.5" fill="#fca5a5"/>
+    </svg>
+  </button>
 
   <div id="map"></div>
 
