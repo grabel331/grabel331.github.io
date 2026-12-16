@@ -12,6 +12,7 @@
     :root {
       --bg: #0f141b;
       --panel: #171f2a;
+      --panel-rgb: 23, 31, 42;
       --panel-2: #1f2a38;
       --text: #e8eef5;
       --muted: #93a3b8;
@@ -1242,14 +1243,17 @@
     /* ===== Painel de cantores ===== */
     .artists-panel {
       position: fixed;
-      top: calc(50px + var(--topbar-h) + 8px);
-      right: 12px;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
       z-index: 200;
       width: min(340px, calc(100vw - 24px));
       max-height: min(70vh, 560px);
       display: flex;
       flex-direction: column;
-      background: var(--panel);
+      background: rgba(var(--panel-rgb), 0.8);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
       border: 1px solid var(--border);
       border-radius: 12px;
       box-shadow: 0 18px 50px rgba(0, 0, 0, 0.5);
@@ -1340,7 +1344,7 @@
       /* No celular mostra o número com a palavra ("271 cantores"): só o
          número não diz o que é. A fileira de abas quebra de linha, então
          o texto maior não estoura o layout. */
-      .artists-panel { top: calc(50px + var(--topbar-h) + 6px); right: 8px; width: calc(100vw - 16px); }
+      .artists-panel { width: calc(100vw - 16px); }
     }
 </style>
 </head>
@@ -3045,18 +3049,18 @@
 
     const THEME_STORAGE_KEY = "gp_player_theme_v1";
     const PLAYER_THEMES = {
-      aurora:  { bg: "#070b14", panel: "rgba(17,25,42,.78)", panel2: "rgba(27,38,62,.82)", text: "#f4f7fb", muted: "#9aa9c2", accent: "#67e8f9", accentStrong: "#38bdf8", violet: "#a78bfa", border: "rgba(148,163,184,.18)", accentRgb: "103,232,249", violetRgb: "167,139,250" },
-      ocean:   { bg: "#06131b", panel: "rgba(8,35,51,.82)", panel2: "rgba(12,57,77,.84)", text: "#e5fbff", muted: "#8fb8c5", accent: "#22d3ee", accentStrong: "#06b6d4", violet: "#60a5fa", border: "rgba(103,232,249,.2)", accentRgb: "34,211,238", violetRgb: "96,165,250" },
-      purple:  { bg: "#10091d", panel: "rgba(35,19,57,.82)", panel2: "rgba(59,33,88,.84)", text: "#faf5ff", muted: "#b9a6cf", accent: "#d8b4fe", accentStrong: "#a855f7", violet: "#818cf8", border: "rgba(216,180,254,.2)", accentRgb: "216,180,254", violetRgb: "129,140,248" },
-      sunset:  { bg: "#1a0b0c", panel: "rgba(55,24,25,.82)", panel2: "rgba(91,39,31,.84)", text: "#fff7ed", muted: "#d5a99a", accent: "#fdba74", accentStrong: "#f97316", violet: "#fb7185", border: "rgba(253,186,116,.22)", accentRgb: "253,186,116", violetRgb: "251,113,133" },
-      forest:  { bg: "#07130e", panel: "rgba(17,42,31,.82)", panel2: "rgba(25,67,45,.84)", text: "#effff5", muted: "#9bc3aa", accent: "#86efac", accentStrong: "#22c55e", violet: "#2dd4bf", border: "rgba(134,239,172,.2)", accentRgb: "134,239,172", violetRgb: "45,212,191" },
-      rose:    { bg: "#180a14", panel: "rgba(57,22,47,.82)", panel2: "rgba(92,31,67,.84)", text: "#fff1f7", muted: "#d0a7bc", accent: "#f9a8d4", accentStrong: "#ec4899", violet: "#c084fc", border: "rgba(249,168,212,.22)", accentRgb: "249,168,212", violetRgb: "192,132,252" },
-      cyber:   { bg: "#050b0d", panel: "rgba(9,30,31,.84)", panel2: "rgba(12,57,54,.86)", text: "#eaffff", muted: "#7cc8c1", accent: "#5eead4", accentStrong: "#14b8a6", violet: "#bef264", border: "rgba(94,234,212,.25)", accentRgb: "94,234,212", violetRgb: "190,242,100" },
-      amber:   { bg: "#151006", panel: "rgba(54,39,12,.82)", panel2: "rgba(84,60,15,.84)", text: "#fffbea", muted: "#cbb98c", accent: "#fde68a", accentStrong: "#f59e0b", violet: "#fb923c", border: "rgba(253,230,138,.22)", accentRgb: "253,230,138", violetRgb: "251,146,60" },
-      mono:    { bg: "#0d0d0e", panel: "rgba(33,33,35,.86)", panel2: "rgba(52,52,55,.9)", text: "#fafafa", muted: "#a3a3a3", accent: "#ffffff", accentStrong: "#d4d4d4", violet: "#737373", border: "rgba(255,255,255,.2)", accentRgb: "255,255,255", violetRgb: "115,115,115" },
-      dracula: { bg: "#14131d", panel: "rgba(38,35,59,.86)", panel2: "rgba(68,62,95,.88)", text: "#f8f8f2", muted: "#aaa8bb", accent: "#ff79c6", accentStrong: "#bd93f9", violet: "#8be9fd", border: "rgba(255,121,198,.22)", accentRgb: "255,121,198", violetRgb: "139,233,253" },
-      matcha:  { bg: "#10140c", panel: "rgba(34,48,24,.84)", panel2: "rgba(52,73,32,.86)", text: "#f4fbe9", muted: "#adbd99", accent: "#bef264", accentStrong: "#84cc16", violet: "#a3e635", border: "rgba(190,242,100,.22)", accentRgb: "190,242,100", violetRgb: "163,230,53" },
-      midnight:{ bg: "#070d1d", panel: "rgba(17,30,62,.84)", panel2: "rgba(26,48,95,.86)", text: "#eff6ff", muted: "#9bb2d4", accent: "#93c5fd", accentStrong: "#3b82f6", violet: "#818cf8", border: "rgba(147,197,253,.22)", accentRgb: "147,197,253", violetRgb: "129,140,248" }
+      aurora:  { bg: "#070b14", panel: "rgba(17,25,42,.78)", panelRgb: "17,25,42", panel2: "rgba(27,38,62,.82)", text: "#f4f7fb", muted: "#9aa9c2", accent: "#67e8f9", accentStrong: "#38bdf8", violet: "#a78bfa", border: "rgba(148,163,184,.18)", accentRgb: "103,232,249", violetRgb: "167,139,250" },
+      ocean:   { bg: "#06131b", panel: "rgba(8,35,51,.82)", panelRgb: "8,35,51", panel2: "rgba(12,57,77,.84)", text: "#e5fbff", muted: "#8fb8c5", accent: "#22d3ee", accentStrong: "#06b6d4", violet: "#60a5fa", border: "rgba(103,232,249,.2)", accentRgb: "34,211,238", violetRgb: "96,165,250" },
+      purple:  { bg: "#10091d", panel: "rgba(35,19,57,.82)", panelRgb: "35,19,57", panel2: "rgba(59,33,88,.84)", text: "#faf5ff", muted: "#b9a6cf", accent: "#d8b4fe", accentStrong: "#a855f7", violet: "#818cf8", border: "rgba(216,180,254,.2)", accentRgb: "216,180,254", violetRgb: "129,140,248" },
+      sunset:  { bg: "#1a0b0c", panel: "rgba(55,24,25,.82)", panelRgb: "55,24,25", panel2: "rgba(91,39,31,.84)", text: "#fff7ed", muted: "#d5a99a", accent: "#fdba74", accentStrong: "#f97316", violet: "#fb7185", border: "rgba(253,186,116,.22)", accentRgb: "253,186,116", violetRgb: "251,113,133" },
+      forest:  { bg: "#07130e", panel: "rgba(17,42,31,.82)", panelRgb: "17,42,31", panel2: "rgba(25,67,45,.84)", text: "#effff5", muted: "#9bc3aa", accent: "#86efac", accentStrong: "#22c55e", violet: "#2dd4bf", border: "rgba(134,239,172,.2)", accentRgb: "134,239,172", violetRgb: "45,212,191" },
+      rose:    { bg: "#180a14", panel: "rgba(57,22,47,.82)", panelRgb: "57,22,47", panel2: "rgba(92,31,67,.84)", text: "#fff1f7", muted: "#d0a7bc", accent: "#f9a8d4", accentStrong: "#ec4899", violet: "#c084fc", border: "rgba(249,168,212,.22)", accentRgb: "249,168,212", violetRgb: "192,132,252" },
+      cyber:   { bg: "#050b0d", panel: "rgba(9,30,31,.84)", panelRgb: "9,30,31", panel2: "rgba(12,57,54,.86)", text: "#eaffff", muted: "#7cc8c1", accent: "#5eead4", accentStrong: "#14b8a6", violet: "#bef264", border: "rgba(94,234,212,.25)", accentRgb: "94,234,212", violetRgb: "190,242,100" },
+      amber:   { bg: "#151006", panel: "rgba(54,39,12,.82)", panelRgb: "54,39,12", panel2: "rgba(84,60,15,.84)", text: "#fffbea", muted: "#cbb98c", accent: "#fde68a", accentStrong: "#f59e0b", violet: "#fb923c", border: "rgba(253,230,138,.22)", accentRgb: "253,230,138", violetRgb: "251,146,60" },
+      mono:    { bg: "#0d0d0e", panel: "rgba(33,33,35,.86)", panelRgb: "33,33,35", panel2: "rgba(52,52,55,.9)", text: "#fafafa", muted: "#a3a3a3", accent: "#ffffff", accentStrong: "#d4d4d4", violet: "#737373", border: "rgba(255,255,255,.2)", accentRgb: "255,255,255", violetRgb: "115,115,115" },
+      dracula: { bg: "#14131d", panel: "rgba(38,35,59,.86)", panelRgb: "38,35,59", panel2: "rgba(68,62,95,.88)", text: "#f8f8f2", muted: "#aaa8bb", accent: "#ff79c6", accentStrong: "#bd93f9", violet: "#8be9fd", border: "rgba(255,121,198,.22)", accentRgb: "255,121,198", violetRgb: "139,233,253" },
+      matcha:  { bg: "#10140c", panel: "rgba(34,48,24,.84)", panelRgb: "34,48,24", panel2: "rgba(52,73,32,.86)", text: "#f4fbe9", muted: "#adbd99", accent: "#bef264", accentStrong: "#84cc16", violet: "#a3e635", border: "rgba(190,242,100,.22)", accentRgb: "190,242,100", violetRgb: "163,230,53" },
+      midnight:{ bg: "#070d1d", panel: "rgba(17,30,62,.84)", panelRgb: "17,30,62", panel2: "rgba(26,48,95,.86)", text: "#eff6ff", muted: "#9bb2d4", accent: "#93c5fd", accentStrong: "#3b82f6", violet: "#818cf8", border: "rgba(147,197,253,.22)", accentRgb: "147,197,253", violetRgb: "129,140,248" }
     };
 
     function applyPlayerTheme(themeName, announce = false) {
@@ -3065,6 +3069,7 @@
       const root = document.documentElement;
       root.style.setProperty("--bg", theme.bg);
       root.style.setProperty("--panel", theme.panel);
+      root.style.setProperty("--panel-rgb", theme.panelRgb);
       root.style.setProperty("--panel-2", theme.panel2);
       root.style.setProperty("--text", theme.text);
       root.style.setProperty("--muted", theme.muted);
