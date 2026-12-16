@@ -50,6 +50,40 @@
     .pin-btn:hover {
       border-color: #ef4444;
     }
+    .ip-box {
+      position: fixed;
+      top: 52px;
+      left: 64px;
+      z-index: 999;
+      height: 44px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 0 12px;
+      background: #0f172a;
+      color: #f8fafc;
+      border: 1px solid #334155;
+      border-radius: 10px;
+      font-size: 0.9rem;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+      white-space: nowrap;
+    }
+    .ip-box b {
+      font-family: ui-monospace, monospace;
+      font-weight: 600;
+    }
+    @media (max-width: 640px) {
+      .ip-box {
+        top: 104px;
+        left: 12px;
+        max-width: calc(100vw - 24px);
+      }
+      .ip-box span {
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+    }
     .exit-btn {
       padding: 10px 14px;
       border-radius: 10px;
@@ -132,6 +166,8 @@
     </svg>
   </button>
 
+  <div id="ip-box" class="ip-box">Seu IP: <b><span id="ip-value">carregando...</span></b></div>
+
   <div id="map"></div>
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
@@ -192,6 +228,33 @@
         }
       );
     }
+
+    const ipValue = document.getElementById("ip-value");
+
+    async function fetchIP(url) {
+      const res = await fetch(url);
+      if (!res.ok) throw new Error("HTTP " + res.status);
+      const data = await res.json();
+      return data.ip;
+    }
+
+    async function fetchIPText(url) {
+      const res = await fetch(url);
+      if (!res.ok) throw new Error("HTTP " + res.status);
+      return (await res.text()).trim();
+    }
+
+    (async () => {
+      try {
+        ipValue.textContent = await fetchIP("https://api.ipify.org?format=json");
+      } catch (e1) {
+        try {
+          ipValue.textContent = await fetchIPText("https://ifconfig.me/ip");
+        } catch (e2) {
+          ipValue.textContent = "não foi possível obter";
+        }
+      }
+    })();
 
     btnLocate.addEventListener("click", () => {
       if (navigator.permissions && navigator.permissions.query) {
