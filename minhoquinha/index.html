@@ -1,0 +1,733 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Minhoquinha - Gabriel Pereira</title>
+  <style>
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; height: 100%; }
+    body {
+      font-family: 'Segoe UI', Arial, sans-serif;
+      background: #0d1b2e;
+      color: #fff;
+      overflow: hidden;
+      display: flex; flex-direction: column;
+      height: 100vh; height: 100dvh;
+    }
+    /* ---- barra do topo: igual à do site (copiada do xadrez) ---- */
+    .topbar {
+      display: flex; align-items: center; justify-content: flex-start;
+      justify-content: safe center; flex-wrap: nowrap;
+      gap: 0; padding: 8px 0; background: #fff;
+      border-bottom: 2px solid #0b2545;
+      position: sticky; top: 0; z-index: 100;
+      overflow-x: auto; white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .topbar a {
+      color: #0b2545; text-decoration: none; font-family: 'Segoe UI', Arial, sans-serif; font-weight: 600;
+      line-height: 24px; font-size: 16px;
+      white-space: nowrap; flex-shrink: 0; margin: 0 10px;
+      padding: 4px 6px; border-radius: 3px;
+    }
+    .topbar a:hover { background-color: #e8eef5; }
+    .home-btn {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 4px 6px; border-radius: 3px;
+      background: transparent; color: #0b2545;
+      text-decoration: none; font-family: 'Segoe UI', Arial, sans-serif; font-weight: 600; font-size: 16px;
+      white-space: nowrap; margin: 0 10px;
+    }
+    .home-btn:hover { background: #e8eef5; }
+    .topbar-brand { color: #0b2545; font-weight: 700; font-size: 1rem; }
+    /* revisao6: esconder a barra de rolagem visivel da barrinha (a rolagem lateral continua funcionando) */
+    .topbar { scrollbar-width: none; -ms-overflow-style: none; }
+    .topbar::-webkit-scrollbar { display: none; }
+    /* revisao6 (celular): fonte menor na barrinha, uma linha so, sem enrolar */
+    @media (max-width: 640px) {
+      .topbar a { font-size: 13px; padding: 3px 5px; margin: 0 6px; }
+    }
+    /* ---- jogo ---- */
+    #wrap {
+      position: relative; flex: 1 1 auto; min-height: 0;
+      overflow: hidden; touch-action: none;
+    }
+    #game { display: block; width: 100%; height: 100%; touch-action: none; }
+    .hud {
+      position: absolute; z-index: 5; pointer-events: none;
+      font-size: 14px; line-height: 1.4;
+      background: rgba(0,0,0,0.45); border-radius: 8px;
+      padding: 6px 10px; color: #fff;
+    }
+    #hud { top: 8px; left: 8px; }
+    #hud b { color: #7dff8a; }
+    #rank { top: 8px; right: 8px; min-width: 150px; }
+    #rank h3 { margin: 0 0 2px; font-size: 13px; color: #ffd75e; font-weight: 700; }
+    #rank ol { margin: 0; padding-left: 18px; font-size: 13px; }
+    #rank li.me { color: #7dff8a; font-weight: 700; }
+    #hint {
+      bottom: 8px; left: 50%; transform: translateX(-50%);
+      white-space: nowrap; font-size: 12px; opacity: 0.9;
+    }
+    #turbo {
+      position: absolute; z-index: 6; right: 14px; bottom: 44px;
+      width: 64px; height: 64px; border-radius: 50%;
+      border: 2px solid #fff; background: rgba(255, 180, 0, 0.85);
+      color: #222; font-size: 26px; font-weight: bold;
+      display: flex; align-items: center; justify-content: center;
+      cursor: pointer; user-select: none; -webkit-user-select: none;
+      touch-action: none;
+    }
+    #turbo.on { background: #ff9500; transform: scale(0.92); }
+    .overlay {
+      position: absolute; inset: 0; z-index: 10;
+      display: flex; align-items: center; justify-content: center;
+      background: rgba(5, 12, 24, 0.72); padding: 16px;
+    }
+    .overlay[hidden] { display: none; }
+    .card {
+      background: #10233d; border: 2px solid #2b4a73; border-radius: 14px;
+      padding: 20px 22px; max-width: 420px; width: 100%;
+      text-align: center; box-shadow: 0 8px 30px rgba(0,0,0,0.5);
+    }
+    .card h1 { margin: 0 0 6px; font-size: 30px; color: #7dff8a; }
+    .card h2 { margin: 0 0 8px; font-size: 24px; color: #ff5d5d; }
+    .card p { margin: 6px 0; font-size: 15px; line-height: 1.5; color: #dce8f5; }
+    .card .stats { font-size: 17px; font-weight: 700; color: #ffd75e; }
+    .card button {
+      margin-top: 12px; font: inherit; font-size: 17px; font-weight: 700;
+      padding: 10px 26px; border-radius: 10px; cursor: pointer;
+      border: 2px solid #7dff8a; background: #1d7a33; color: #fff;
+    }
+    .card button:hover { background: #27a344; }
+    .card small { display: block; margin-top: 10px; font-size: 12px; color: #9db4cc; }
+    @media (max-width: 640px) {
+      .hud { font-size: 12px; padding: 4px 8px; }
+      #rank { min-width: 118px; }
+      #rank h3, #rank ol { font-size: 11px; }
+      #hint { font-size: 11px; max-width: 92vw; white-space: normal; text-align: center; }
+      #turbo { width: 56px; height: 56px; font-size: 22px; bottom: 52px; }
+      .card h1 { font-size: 24px; }
+      .card p { font-size: 14px; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <a href="https://gabrielpereira.net.eu.org">Home</a>
+    <a href="https://gabrielpereira.net.eu.org/noticia">Notícias</a>
+    <a href="https://gabrielpereira.net.eu.org/musica">Músicas</a>
+    <a href="https://gabrielpereira.net.eu.org/radio">Rádio</a>
+    <a href="https://gabrielpereira.net.eu.org/tempo">Tempo</a>
+    <a href="https://gabrielpereira.net.eu.org/jogos">Jogos</a>
+    <a href="https://gabrielpereira.net.eu.org/ferramentas">Ferramentas</a>
+    <a href="https://gabrielpereira.net.eu.org/sobre">Sobre</a>
+  </header>
+
+  <div id="wrap">
+    <canvas id="game"></canvas>
+
+    <div id="hud" class="hud">🐍 <b>Você</b> • Comprimento: <span id="hudLen">0</span> • Pontos: <span id="hudPts">0</span></div>
+
+    <div id="rank" class="hud">
+      <h3>🏆 Maiores cobras</h3>
+      <ol id="rankList"></ol>
+    </div>
+
+    <div id="hint" class="hud">Mova o mouse ou arraste o dedo para guiar • Segure o clique, a tecla Espaço ou ⚡ para acelerar</div>
+
+    <div id="turbo" title="Turbo (acelera e perde um pouco de massa)">⚡</div>
+
+    <div id="start" class="overlay">
+      <div class="card">
+        <h1>🐍 Minhoquinha</h1>
+        <p>Coma as bolinhas brilhantes para crescer e virar a maior cobra do mapa.</p>
+        <p>⚠️ Não bata a cabeça no corpo de outra cobra nem na borda vermelha do mundo — você vira bolinhas!</p>
+        <p>🖱️ <b>PC:</b> mova o mouse para guiar, segure o clique ou Espaço para acelerar.<br>
+        📱 <b>Celular:</b> arraste o dedo para guiar, segure ⚡ para acelerar.</p>
+        <button id="startBtn">Começar</button>
+        <small>Jogo feito só com JavaScript e canvas, sem servidor — as outras cobras são controladas pelo jogo.</small>
+      </div>
+    </div>
+
+    <div id="over" class="overlay" hidden>
+      <div class="card">
+        <h2>💥 Você morreu!</h2>
+        <p id="deathCause">Você bateu em outra cobra.</p>
+        <p class="stats">Comprimento: <span id="finalLen">0</span><br>Pontos: <span id="finalPts">0</span><br>Recorde: <span id="finalBest">0</span></p>
+        <button id="againBtn">Jogar de novo</button>
+      </div>
+    </div>
+  </div>
+
+<script>
+'use strict';
+// ------------------------------------------------------------------
+// Minhoquinha estilo slither.io — código ORIGINAL, JavaScript puro.
+// Mecânica inspirada em clones open-source (bibhuticoder/snake.io, MIT;
+// knagaitsev/slither.io-clone, sem licença — só a ideia das mecânicas).
+// Nenhum trecho de código desses projetos foi copiado.
+// Sem dependências externas, sem imagens, sem servidor.
+// ------------------------------------------------------------------
+
+// ---------- Constantes ----------
+const WORLD = 4200;            // mundo quadrado, em px
+const PELLET_TARGET = 550;     // bolinhas vivas no mundo
+const BASE_SPEED = 150;        // px/s
+const BOOST_SPEED = 265;       // px/s com turbo
+const TURN_RATE = 4.6;         // rad/s, quão rápido a cobra vira
+const SPACING = 8;             // distância entre os pontos do corpo
+const AI_TARGET = 6;           // quantas cobras de IA ficam vivas
+const PELLET_COLORS = ['#ff5d5d', '#ffb84d', '#ffe14d', '#7dff8a', '#4dd2ff', '#c07dff', '#ff7fd4', '#ffffff'];
+const SNAKE_COLORS = ['#ff4757', '#ffa502', '#eccc68', '#2ed573', '#1e90ff', '#a55eea', '#ff6b81', '#00d2d3'];
+const AI_NAMES = ['Trovão', 'Lili', 'Zé', 'Sushi', 'Relâmpago', 'Bolota', 'Nina', 'Pipoca', 'Mel', 'Tatu'];
+
+// ---------- Utilitários puros ----------
+function rand(a, b) { return a + Math.random() * (b - a); }
+function randInt(a, b) { return Math.floor(rand(a, b + 1)); }
+function dist2(ax, ay, bx, by) { const dx = ax - bx, dy = ay - by; return dx * dx + dy * dy; }
+function angDiff(a, b) { let d = a - b; while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2; return d; }
+function pick(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
+
+// ---------- Cobras ----------
+let nextSnakeId = 1;
+
+function makeSnake(opts) {
+  const s = {
+    id: nextSnakeId++,
+    name: opts.name, color: opts.color,
+    x: opts.x, y: opts.y,
+    angle: opts.angle !== undefined ? opts.angle : rand(0, Math.PI * 2),
+    targetAngle: opts.angle !== undefined ? opts.angle : rand(0, Math.PI * 2),
+    radius: 10, isPlayer: !!opts.isPlayer,
+    alive: true, score: 0, boost: false,
+    segments: [], targetSegs: opts.segs || 12,
+    dropTimer: 0, aiTimer: 0, aiWander: 0,
+    deathCause: ''
+  };
+  // corpo inicial atrás da cabeça, ao longo do ângulo
+  for (let i = 0; i < s.targetSegs; i++) {
+    s.segments.push({ x: s.x - Math.cos(s.angle) * SPACING * i, y: s.y - Math.sin(s.angle) * SPACING * i });
+  }
+  return s;
+}
+
+function stepSnake(s, dt) {
+  const sp = s.boost ? BOOST_SPEED : BASE_SPEED;
+  const maxTurn = TURN_RATE * dt;
+  const d = angDiff(s.targetAngle, s.angle);
+  s.angle += Math.max(-maxTurn, Math.min(maxTurn, d));
+  const nx = s.x + Math.cos(s.angle) * sp * dt;
+  const ny = s.y + Math.sin(s.angle) * sp * dt;
+  s.x = nx; s.y = ny;
+  const segs = s.segments;
+  segs[0].x = nx; segs[0].y = ny;
+  for (let i = 1; i < segs.length; i++) {
+    const px = segs[i - 1].x, py = segs[i - 1].y;
+    let dx = segs[i].x - px, dy = segs[i].y - py;
+    const dd = Math.hypot(dx, dy) || 0.0001;
+    const k = SPACING / dd;
+    segs[i].x = px + dx * k;
+    segs[i].y = py + dy * k;
+  }
+  if (segs.length < s.targetSegs) {
+    const t = segs[segs.length - 1];
+    segs.push({ x: t.x, y: t.y });
+  } else if (segs.length > s.targetSegs) {
+    segs.pop();
+  }
+  s.radius = 10 + Math.min(8, segs.length * 0.03);
+}
+
+// ---------- Bolinhas ----------
+function spawnPellet(g, x, y, color, value, grow, r) {
+  g.pellets.push({
+    x: x !== undefined ? x : rand(40, WORLD - 40),
+    y: y !== undefined ? y : rand(40, WORLD - 40),
+    r: r || rand(3.5, 6),
+    color: color || pick(PELLET_COLORS),
+    value: value || 1,
+    grow: grow || 1,
+    phase: rand(0, Math.PI * 2)
+  });
+}
+
+function maintainPellets(g) {
+  while (g.pellets.length < PELLET_TARGET) spawnPellet(g);
+}
+
+function eatPellets(s, pellets) {
+  let eaten = 0;
+  for (let i = pellets.length - 1; i >= 0; i--) {
+    const p = pellets[i];
+    const rr = s.radius + p.r + 2;
+    if (dist2(s.x, s.y, p.x, p.y) < rr * rr) {
+      pellets.splice(i, 1);
+      s.score += p.value;
+      s.targetSegs += p.grow;
+      eaten++;
+    }
+  }
+  return eaten;
+}
+
+// ---------- Morte ----------
+function killSnake(g, s, cause) {
+  if (!s.alive) return;
+  s.alive = false;
+  s.deathCause = cause || '';
+  // a cobra morta vira bolinhas ao longo do corpo
+  for (let i = 0; i < s.segments.length; i += 3) {
+    const seg = s.segments[i];
+    spawnPellet(g, seg.x + rand(-6, 6), seg.y + rand(-6, 6), s.color, 2, 2, rand(4, 6.5));
+  }
+}
+
+// ---------- Colisões ----------
+function checkCollisions(g) {
+  const snakes = g.snakes;
+  for (let a = 0; a < snakes.length; a++) {
+    const A = snakes[a];
+    if (!A.alive) continue;
+    // borda do mundo mata
+    if (A.x < 0 || A.x > WORLD || A.y < 0 || A.y > WORLD) {
+      killSnake(g, A, 'wall');
+      continue;
+    }
+    for (let b = 0; b < snakes.length; b++) {
+      if (a === b) continue;
+      const B = snakes[b];
+      if (!B.alive) continue;
+      // cabeça com cabeça: a menor morre; empate, morrem as duas
+      const hh = A.radius + B.radius;
+      if (dist2(A.x, A.y, B.x, B.y) < hh * hh) {
+        const la = A.segments.length, lb = B.segments.length;
+        if (la < lb) { killSnake(g, A, 'snake'); }
+        else if (lb < la) { killSnake(g, B, 'snake'); }
+        else { killSnake(g, A, 'snake'); killSnake(g, B, 'snake'); }
+        continue;
+      }
+      // cabeça de A contra o corpo de B (pula os 5 primeiros pontos, perto da cabeça de B)
+      const rr = A.radius + B.radius * 0.75;
+      const rr2 = rr * rr;
+      for (let i = 5; i < B.segments.length; i++) {
+        const seg = B.segments[i];
+        if (dist2(A.x, A.y, seg.x, seg.y) < rr2) {
+          killSnake(g, A, 'snake');
+          break;
+        }
+      }
+      if (!A.alive) break;
+    }
+  }
+}
+
+// ---------- IA ----------
+function aiThink(g, s, dt) {
+  s.aiTimer -= dt;
+  if (s.aiTimer > 0) return;
+  s.aiTimer = 0.18;
+
+  // perto da borda: volta para o centro
+  const margin = 320;
+  if (s.x < margin || s.x > WORLD - margin || s.y < margin || s.y > WORLD - margin) {
+    s.targetAngle = Math.atan2(WORLD / 2 - s.y, WORLD / 2 - s.x);
+    return;
+  }
+
+  // desvia de corpo à frente: sonda um ponto adiante
+  const px = s.x + Math.cos(s.angle) * 150;
+  const py = s.y + Math.sin(s.angle) * 150;
+  for (const o of g.snakes) {
+    if (o === s || !o.alive) continue;
+    for (let i = 0; i < o.segments.length; i += 2) {
+      const seg = o.segments[i];
+      const rr = o.radius + 55;
+      if (dist2(px, py, seg.x, seg.y) < rr * rr) {
+        // vira para longe da ameaça
+        s.targetAngle = Math.atan2(s.y - seg.y, s.x - seg.x) + rand(-0.4, 0.4);
+        return;
+      }
+    }
+  }
+
+  // procura a bolinha mais próxima num raio de 500
+  let best = null, bestD = 500 * 500;
+  for (const p of g.pellets) {
+    const d = dist2(s.x, s.y, p.x, p.y);
+    if (d < bestD) { bestD = d; best = p; }
+  }
+  if (best) {
+    s.targetAngle = Math.atan2(best.y - s.y, best.x - s.x);
+  } else {
+    // vagueia
+    s.aiWander -= dt;
+    if (s.aiWander <= 0) {
+      s.aiWander = rand(0.5, 1.6);
+      s.targetAngle += rand(-0.9, 0.9);
+    }
+  }
+}
+
+// ---------- Estado do jogo ----------
+function createGame() {
+  return { pellets: [], snakes: [], time: 0, aiRespawnTimer: 0, player: null, best: 0 };
+}
+
+function randomSpawnPos(g, minDistFromPlayer) {
+  for (let tries = 0; tries < 40; tries++) {
+    const x = rand(300, WORLD - 300), y = rand(300, WORLD - 300);
+    if (g.player && g.player.alive) {
+      if (dist2(x, y, g.player.x, g.player.y) < minDistFromPlayer * minDistFromPlayer) continue;
+    }
+    let ok = true;
+    for (const s of g.snakes) {
+      if (s.alive && dist2(x, y, s.x, s.y) < 400 * 400) { ok = false; break; }
+    }
+    if (ok) return { x, y };
+  }
+  return { x: rand(300, WORLD - 300), y: rand(300, WORLD - 300) };
+}
+
+function spawnAI(g) {
+  const usedNames = new Set(g.snakes.map(s => s.name));
+  const name = AI_NAMES.find(n => !usedNames.has(n)) || pick(AI_NAMES);
+  const pos = randomSpawnPos(g, 700);
+  const s = makeSnake({
+    name, color: pick(SNAKE_COLORS),
+    x: pos.x, y: pos.y, segs: randInt(10, 40)
+  });
+  s.score = Math.max(0, s.targetSegs - 12);
+  g.snakes.push(s);
+  return s;
+}
+
+function spawnPlayer(g) {
+  const pos = randomSpawnPos(g, 0);
+  const s = makeSnake({
+    name: 'Você', color: '#2ed573',
+    x: pos.x, y: pos.y, segs: 12, isPlayer: true
+  });
+  g.snakes.push(s);
+  g.player = s;
+  return s;
+}
+
+function resetPlayer(g) {
+  if (g.player) {
+    const i = g.snakes.indexOf(g.player);
+    if (i >= 0) g.snakes.splice(i, 1);
+  }
+  return spawnPlayer(g);
+}
+
+function initGame(g) {
+  g.pellets = [];
+  g.snakes = [];
+  maintainPellets(g);
+  spawnPlayer(g);
+  for (let i = 0; i < AI_TARGET; i++) spawnAI(g);
+}
+
+function tick(g, dt) {
+  dt = Math.min(dt, 0.05);
+  g.time += dt;
+  for (const s of g.snakes) {
+    if (!s.alive) continue;
+    if (!s.isPlayer) aiThink(g, s, dt);
+    // turbo consome massa: perde 1 segmento a cada 0,35 s e solta bolinha atrás
+    if (s.boost && s.segments.length > 14) {
+      s.dropTimer += dt;
+      if (s.dropTimer >= 0.35) {
+        s.dropTimer = 0;
+        s.targetSegs -= 1;
+        const tail = s.segments[s.segments.length - 1];
+        spawnPellet(g, tail.x, tail.y, s.color, 1, 1, 4);
+      }
+    }
+    stepSnake(s, dt);
+    eatPellets(s, g.pellets);
+  }
+  checkCollisions(g);
+  // remove cobras mortas (as bolinhas já foram soltas)
+  g.snakes = g.snakes.filter(s => s.alive);
+  // mantém o número de IAs
+  const aiAlive = g.snakes.filter(s => !s.isPlayer).length;
+  if (aiAlive < AI_TARGET) {
+    g.aiRespawnTimer -= dt;
+    if (g.aiRespawnTimer <= 0) {
+      g.aiRespawnTimer = 1.5;
+      spawnAI(g);
+    }
+  }
+  maintainPellets(g);
+  if (g.player && g.player.alive) g.best = Math.max(g.best, g.player.score);
+}
+
+function leaderboard(g) {
+  return g.snakes.filter(s => s.alive)
+    .sort((a, b) => b.segments.length - a.segments.length)
+    .slice(0, 5);
+}
+
+// ---------- Interface (só no navegador) ----------
+if (typeof document !== 'undefined') {
+  const canvas = document.getElementById('game');
+  const ctx = canvas.getContext('2d');
+  const wrap = document.getElementById('wrap');
+  const hudLen = document.getElementById('hudLen');
+  const hudPts = document.getElementById('hudPts');
+  const rankList = document.getElementById('rankList');
+  const startOv = document.getElementById('start');
+  const overOv = document.getElementById('over');
+  const deathCauseEl = document.getElementById('deathCause');
+  const finalLenEl = document.getElementById('finalLen');
+  const finalPtsEl = document.getElementById('finalPts');
+  const finalBestEl = document.getElementById('finalBest');
+  const turboBtn = document.getElementById('turbo');
+
+  const g = createGame();
+  initGame(g);
+  let started = false;
+  let dead = false;
+
+  // sprites de brilho pré-renderizados (um por cor de bolinha)
+  const glowSprites = {};
+  function glowSprite(color) {
+    if (glowSprites[color]) return glowSprites[color];
+    const c = document.createElement('canvas');
+    c.width = c.height = 48;
+    const cc = c.getContext('2d');
+    const grad = cc.createRadialGradient(24, 24, 1, 24, 24, 24);
+    grad.addColorStop(0, '#ffffff');
+    grad.addColorStop(0.25, color);
+    grad.addColorStop(1, 'rgba(0,0,0,0)');
+    cc.fillStyle = grad;
+    cc.fillRect(0, 0, 48, 48);
+    glowSprites[color] = c;
+    return c;
+  }
+
+  function resize() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const w = wrap.clientWidth, h = wrap.clientHeight;
+    canvas.width = Math.round(w * dpr);
+    canvas.height = Math.round(h * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  window.addEventListener('resize', resize);
+  resize();
+
+  // ---- controles ----
+  let pointer = null;      // {x, y} na tela, relativo ao canvas
+  let mouseDown = false;
+  let keyAngle = null;     // direção por teclado (setas/WASD)
+  const keys = {};
+
+  function pointerAngle() {
+    if (!pointer) return null;
+    const cx = canvas.clientWidth / 2, cy = canvas.clientHeight / 2;
+    const dx = pointer.x - cx, dy = pointer.y - cy;
+    if (Math.hypot(dx, dy) < 8) return null;
+    return Math.atan2(dy, dx);
+  }
+
+  canvas.addEventListener('pointermove', (e) => {
+    const r = canvas.getBoundingClientRect();
+    pointer = { x: e.clientX - r.left, y: e.clientY - r.top };
+  });
+  canvas.addEventListener('pointerdown', (e) => {
+    const r = canvas.getBoundingClientRect();
+    pointer = { x: e.clientX - r.left, y: e.clientY - r.top };
+    if (e.pointerType === 'mouse') mouseDown = true;
+    e.preventDefault();
+  });
+  window.addEventListener('pointerup', () => { mouseDown = false; });
+  window.addEventListener('pointercancel', () => { mouseDown = false; });
+
+  function updateKeys() {
+    let dx = 0, dy = 0;
+    if (keys.ArrowUp || keys.KeyW) dy -= 1;
+    if (keys.ArrowDown || keys.KeyS) dy += 1;
+    if (keys.ArrowLeft || keys.KeyA) dx -= 1;
+    if (keys.ArrowRight || keys.KeyD) dx += 1;
+    keyAngle = (dx || dy) ? Math.atan2(dy, dx) : null;
+  }
+  window.addEventListener('keydown', (e) => {
+    keys[e.code] = true;
+    updateKeys();
+    if (e.code === 'Space') e.preventDefault();
+  });
+  window.addEventListener('keyup', (e) => { keys[e.code] = false; updateKeys(); });
+
+  let turboHeld = false;
+  turboBtn.addEventListener('pointerdown', (e) => { turboHeld = true; turboBtn.classList.add('on'); e.preventDefault(); });
+  const turboOff = () => { turboHeld = false; turboBtn.classList.remove('on'); };
+  turboBtn.addEventListener('pointerup', turboOff);
+  turboBtn.addEventListener('pointercancel', turboOff);
+  turboBtn.addEventListener('pointerleave', turboOff);
+
+  document.getElementById('startBtn').addEventListener('click', () => {
+    startOv.hidden = true;
+    started = true;
+  });
+  document.getElementById('againBtn').addEventListener('click', () => {
+    resetPlayer(g);
+    overOv.hidden = true;
+    dead = false;
+    started = true;
+  });
+
+  // ---- renderização ----
+  function draw(now) {
+    const w = canvas.clientWidth, h = canvas.clientHeight;
+    const p = g.player;
+    const camX = p ? p.x - w / 2 : WORLD / 2;
+    const camY = p ? p.y - h / 2 : WORLD / 2;
+
+    ctx.fillStyle = '#0d1b2e';
+    ctx.fillRect(0, 0, w, h);
+
+    // grade do mundo
+    ctx.strokeStyle = 'rgba(255,255,255,0.05)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    const grid = 120;
+    const gx0 = Math.max(0, Math.floor(camX / grid) * grid);
+    const gy0 = Math.max(0, Math.floor(camY / grid) * grid);
+    for (let x = gx0; x < Math.min(WORLD, camX + w); x += grid) {
+      ctx.moveTo(x - camX, 0); ctx.lineTo(x - camX, h);
+    }
+    for (let y = gy0; y < Math.min(WORLD, camY + h); y += grid) {
+      ctx.moveTo(0, y - camY); ctx.lineTo(w, y - camY);
+    }
+    ctx.stroke();
+
+    // borda do mundo (vermelha, mata)
+    ctx.strokeStyle = '#ff4757';
+    ctx.lineWidth = 6;
+    ctx.setLineDash([18, 12]);
+    ctx.strokeRect(-camX, -camY, WORLD, WORLD);
+    ctx.setLineDash([]);
+
+    // bolinhas (com brilho)
+    const t = now / 1000;
+    for (const pel of g.pellets) {
+      const sx = pel.x - camX, sy = pel.y - camY;
+      if (sx < -30 || sx > w + 30 || sy < -30 || sy > h + 30) continue;
+      const pulse = 1 + 0.18 * Math.sin(t * 3 + pel.phase);
+      const size = pel.r * 4 * pulse;
+      ctx.drawImage(glowSprite(pel.color), sx - size / 2, sy - size / 2, size, size);
+    }
+
+    // cobras (da cauda para a cabeça, para a cabeça ficar por cima)
+    const sorted = g.snakes.filter(s => s.alive).slice().sort((a, b) => a.id - b.id);
+    for (const s of sorted) {
+      for (let i = s.segments.length - 1; i >= 0; i--) {
+        const seg = s.segments[i];
+        const sx = seg.x - camX, sy = seg.y - camY;
+        if (sx < -30 || sx > w + 30 || sy < -30 || sy > h + 30) continue;
+        const r = i === 0 ? s.radius : s.radius * 0.92;
+        ctx.beginPath();
+        ctx.fillStyle = s.color;
+        ctx.arc(sx, sy, r, 0, Math.PI * 2);
+        ctx.fill();
+        // listras claras no corpo
+        if (i > 0 && i % 4 === 0) {
+          ctx.beginPath();
+          ctx.fillStyle = 'rgba(255,255,255,0.25)';
+          ctx.arc(sx, sy, r * 0.45, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+      // cabeça: olhos
+      const hx = s.x - camX, hy = s.y - camY;
+      const ex = Math.cos(s.angle), ey = Math.sin(s.angle);
+      const px2 = -ey, py2 = ex;
+      for (const side of [-1, 1]) {
+        const exx = hx + ex * s.radius * 0.45 + px2 * s.radius * 0.45 * side;
+        const eyy = hy + ey * s.radius * 0.45 + py2 * s.radius * 0.45 * side;
+        ctx.beginPath(); ctx.fillStyle = '#fff';
+        ctx.arc(exx, eyy, s.radius * 0.32, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.fillStyle = '#111';
+        ctx.arc(exx + ex * s.radius * 0.12, eyy + ey * s.radius * 0.12, s.radius * 0.16, 0, Math.PI * 2); ctx.fill();
+      }
+      // nome acima da cabeça
+      ctx.font = 'bold 12px "Segoe UI", Arial, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillStyle = 'rgba(255,255,255,0.9)';
+      ctx.fillText(s.name, hx, hy - s.radius - 8);
+    }
+
+    // seta avisando a borda quando o jogador está perto
+    if (p && p.alive) {
+      const m = 220;
+      ctx.font = 'bold 13px "Segoe UI", Arial, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#ff6b6b';
+      if (p.x < m) ctx.fillText('⚠ BORDA! Vire!', w / 2, 26);
+      else if (p.x > WORLD - m) ctx.fillText('⚠ BORDA! Vire!', w / 2, 26);
+      else if (p.y < m) ctx.fillText('⚠ BORDA! Vire!', w / 2, 26);
+      else if (p.y > WORLD - m) ctx.fillText('⚠ BORDA! Vire!', w / 2, 26);
+    }
+  }
+
+  let lastHud = 0;
+  function updateHud(now) {
+    if (now - lastHud < 120) return;
+    lastHud = now;
+    const p = g.player;
+    if (p) {
+      hudLen.textContent = p.segments.length;
+      hudPts.textContent = p.score;
+    }
+    const top = leaderboard(g);
+    rankList.innerHTML = '';
+    top.forEach((s, i) => {
+      const li = document.createElement('li');
+      if (s.isPlayer) li.className = 'me';
+      li.textContent = (i + 1) + '. ' + s.name + ' — ' + s.segments.length;
+      rankList.appendChild(li);
+    });
+  }
+
+  // ---- loop principal ----
+  let last = performance.now();
+  function frame(now) {
+    const dt = (now - last) / 1000;
+    last = now;
+
+    const p = g.player;
+    if (p && p.alive && started && !dead) {
+      const pa = pointerAngle();
+      if (keyAngle !== null) p.targetAngle = keyAngle;
+      else if (pa !== null) p.targetAngle = pa;
+      p.boost = mouseDown || turboHeld || !!keys.Space;
+    } else if (p) {
+      p.boost = false;
+    }
+
+    tick(g, dt);
+
+    // morte do jogador
+    if (p && !p.alive && !dead && started) {
+      dead = true;
+      deathCauseEl.textContent = p.deathCause === 'wall'
+        ? 'Você bateu na borda vermelha do mundo.'
+        : 'Você bateu no corpo de outra cobra.';
+      finalLenEl.textContent = p.segments.length;
+      finalPtsEl.textContent = p.score;
+      finalBestEl.textContent = g.best;
+      overOv.hidden = false;
+    }
+
+    draw(now);
+    updateHud(now);
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+}
+</script>
+</body>
+</html>
