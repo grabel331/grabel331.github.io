@@ -267,7 +267,6 @@
       transition: transform 0.12s ease, border-color 0.15s ease, color 0.15s ease, background 0.15s ease;
     }
 
-    .icon-btn:hover,
     .icon-btn.active-mode {
       border-color: var(--accent);
       color: var(--accent);
@@ -401,9 +400,7 @@
       -webkit-tap-highlight-color: transparent;
     }
 
-    .tab-btn:hover,
-    .tab-btn.active,
-    .mini-btn:hover {
+    .tab-btn.active {
       border-color: var(--accent);
       color: var(--accent);
     }
@@ -504,7 +501,6 @@
       -webkit-tap-highlight-color: transparent;
     }
 
-    .play-track-btn:hover,
     .play-track-btn.is-playing {
       border-color: var(--accent);
       color: var(--accent);
@@ -528,7 +524,6 @@
       -webkit-tap-highlight-color: transparent;
     }
 
-    .fav-btn:hover,
     .fav-btn.is-fav {
       color: #f43f5e;
       border-color: rgba(244, 63, 94, 0.35);
@@ -550,11 +545,39 @@
       -webkit-tap-highlight-color: transparent;
     }
 
-    .add-pl-btn:hover,
     .add-pl-btn.in-pl {
       border-color: var(--accent);
       color: var(--accent);
     }
+    /* Hover só em aparelho com mouse: no toque, o :hover fica grudado
+       após o toque e o botão parece ligado mesmo quando está desligado.
+       O estado ligado continua sendo mostrado só pela classe (.active-mode,
+       .active, .is-playing, .is-fav, .in-pl), que funciona em todo lugar. */
+    @media (hover: hover) {
+      .icon-btn:hover {
+        border-color: var(--accent);
+        color: var(--accent);
+        background: rgba(56, 189, 248, 0.09);
+      }
+      .tab-btn:hover,
+      .mini-btn:hover {
+        border-color: var(--accent);
+        color: var(--accent);
+      }
+      .play-track-btn:hover {
+        border-color: var(--accent);
+        color: var(--accent);
+      }
+      .fav-btn:hover {
+        color: #f43f5e;
+        border-color: rgba(244, 63, 94, 0.35);
+      }
+      .add-pl-btn:hover {
+        border-color: var(--accent);
+        color: var(--accent);
+      }
+    }
+
 
     .empty-msg {
       padding: 18px 10px;
@@ -871,14 +894,23 @@
       transition: transform .16s ease, border-color .16s ease, color .16s ease, background .16s ease;
     }
 
-    .tab-btn.active,
-    .tab-btn:hover,
-    .mini-btn:hover,
-    .play-track-btn:hover,
-    .add-pl-btn:hover {
+    .tab-btn.active {
       background: rgba(103, 232, 249, .1);
       border-color: rgba(103, 232, 249, .65);
       color: var(--accent);
+    }
+
+    /* Hover só com mouse (mesmo motivo do bloco principal): no celular o
+       :hover fica grudado após o toque e o botão parece ligado. */
+    @media (hover: hover) {
+      .tab-btn:hover,
+      .mini-btn:hover,
+      .play-track-btn:hover,
+      .add-pl-btn:hover {
+        background: rgba(103, 232, 249, .1);
+        border-color: rgba(103, 232, 249, .65);
+        color: var(--accent);
+      }
     }
 
     .playlist {
