@@ -24,12 +24,12 @@
       display: inline-flex; align-items: center; gap: 6px;
       padding: 4px 6px; border-radius: 3px;
       background: transparent; color: #0b2545;
-      text-decoration: none; font-family: sans-serif; font-weight: 700; font-size: 16px;
+      text-decoration: none; font-family: 'Segoe UI', Arial, sans-serif; font-weight: 600; font-size: 16px;
       white-space: nowrap; flex-shrink: 0; margin: 0 10px;
     }
     .home-btn:hover { background: #e8eef5; }
     .topbar a.sec {
-      color: #0b2545; text-decoration: none; font-family: sans-serif; font-weight: 700; font-size: 16px;
+      color: #0b2545; text-decoration: none; font-family: 'Segoe UI', Arial, sans-serif; font-weight: 600; font-size: 16px;
       padding: 4px 6px; white-space: nowrap; flex-shrink: 0; margin: 0 10px;
       border-radius: 3px;
     }
@@ -49,7 +49,15 @@
     }
     .card h1 { margin: 0 0 0.8rem; color: #0b2545; font-size: 1.4rem; }
     .card p { margin: 0.5rem 0; }
-  </style>
+  
+    /* revisao6: esconder a barra de rolagem visivel da barrinha (a rolagem lateral continua funcionando) */
+    .topbar { scrollbar-width: none; -ms-overflow-style: none; }
+    .topbar::-webkit-scrollbar { display: none; }
+    /* revisao6 (celular): fonte menor na barrinha, uma linha so, sem enrolar */
+    @media (max-width: 640px) {
+      .topbar a, .topbar .home-btn, .topbar a.sec { font-size: 13px; padding: 3px 5px; margin: 0 6px; }
+    }
+</style>
 </head>
 <body>
 
