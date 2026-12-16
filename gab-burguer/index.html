@@ -248,7 +248,7 @@ function newState() {
     objects: [], scenery: [], dashes: [], clouds: [],
     spawnT: 0, decorT: 0, bathT: 0, bathPending: false,
     invulnT: 0, bathTimer: 0, runPhase: 0, milestone: 0, bathLane: null, ambT: 0,
-    overFull: 0, missedBaths: 0, explodeT: 0, particles: [],
+    fullT: 0, slowFactor: 1, missedBaths: 0, explodeT: 0, dyingT: 0, particles: [], blood: [],
     muted: false, threeOK: false
   };
 }
@@ -798,18 +798,19 @@ function makeBathroom() {
     new THREE.MeshLambertMaterial({ map: tex }));
   sign.position.set(0, 1.85, 0.96);
   g.add(sign);
-  // v5: seta grande apontando pra baixo + placa 🚻, balançando — pra achar o banheiro de longe.
-  const arrow = cone(0.5, 1.1, M.helmetY, 0, 3.9, 0, 12);
+  // Seta VERMELHA e grande apontando pra baixo + placa 🚻 maior, balançando
+  // devagar — pra achar o banheiro de longe.
+  const arrow = cone(0.75, 1.6, M.red, 0, 4.1, 0, 12);
   arrow.rotation.x = Math.PI; // ponta pra baixo
   g.add(arrow);
   const cvA = document.createElement('canvas');
-  cvA.width = 128; cvA.height = 128;
+  cvA.width = 192; cvA.height = 192;
   const cA = cvA.getContext('2d');
-  cA.fillStyle = '#ffffff'; cA.fillRect(0, 0, 128, 128);
-  cA.font = '90px sans-serif'; cA.textAlign = 'center'; cA.textBaseline = 'middle';
-  cA.fillText('🚻', 64, 70);
+  cA.fillStyle = '#ffffff'; cA.fillRect(0, 0, 192, 192);
+  cA.font = '130px sans-serif'; cA.textAlign = 'center'; cA.textBaseline = 'middle';
+  cA.fillText('🚻', 96, 105);
   const texA = new THREE.CanvasTexture(cvA);
-  const signA = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 1.5),
+  const signA = new THREE.Mesh(new THREE.PlaneGeometry(2.0, 2.0),
     new THREE.MeshLambertMaterial({ map: texA }));
   signA.position.set(0, 3.0, 0.96);
   g.add(signA);
@@ -1379,23 +1380,28 @@ function spawnRow() {
     addObject(type, li, SPAWN_Z, y);
   }
   // Hambúrgueres na pista livre: linha de 3, às vezes arco alto (y=2.3: só pega pulando).
-  const free = [0, 1, 2].filter(l => blocked.indexOf(l) === -1);
-  const li = free[Math.floor(Math.random() * free.length)];
-  const high = Math.random() < 0.3;
-  const n = 3 + Math.floor(Math.random() * 2);
-  for (let i = 0; i < n; i++) {
-    const y = high ? (i === 1 || i === 2 ? 2.3 : 0.6) : 0.6;
-    addObject('burger', li, SPAWN_Z - i * 2.2, y);
+  // Banheiro vindo: nada na pista dele — nem hambúrguer na porta do banheiro.
+  const free = [0, 1, 2].filter(l => blocked.indexOf(l) === -1
+    && !(state.bathPending && state.bathLane != null && l === state.bathLane));
+  if (free.length > 0) {
+    const li = free[Math.floor(Math.random() * free.length)];
+    const high = Math.random() < 0.3;
+    const n = 3 + Math.floor(Math.random() * 2);
+    for (let i = 0; i < n; i++) {
+      const y = high ? (i === 1 || i === 2 ? 2.3 : 0.6) : 0.6;
+      addObject('burger', li, SPAWN_Z - i * 2.2, y);
+    }
   }
 }
 function spawnBathroom() {
   const laneIdx = randLaneIdx();
   state.bathLane = laneIdx;
-  // Limpa a pista do banheiro: nenhum obstáculo perto dele na mesma pista,
-  // para ele estar sempre alcançável (nada de caranguejo bem antes do banheiro).
+  // Limpa a pista do banheiro TOTALMENTE por um trecho antes dele: nenhum
+  // obstáculo E nenhum hambúrguer na mesma pista — o caminho até o banheiro
+  // tem que estar livre de tudo (nada de hambúrguer na porta do banheiro).
   for (let i = state.objects.length - 1; i >= 0; i--) {
     const o = state.objects[i];
-    if (o.type !== 'burger' && o.laneIdx === laneIdx && o.z >= SPAWN_Z - 5 && o.z <= SPAWN_Z + 30) {
+    if (o.laneIdx === laneIdx && o.z >= SPAWN_Z - 5 && o.z <= SPAWN_Z + 30) {
       scene.remove(o.mesh);
       state.objects.splice(i, 1);
     }
@@ -1435,23 +1441,50 @@ function startGame() {
   // Limpa objetos da partida anterior.
   for (const o of state.objects) scene.remove(o.mesh);
   for (const p of state.particles) scene.remove(p.mesh);
+  for (const b of state.blood) scene.remove(b);
   resetStateKeepWorld();
   state.mode = 'playing';
   document.getElementById('menuOv').hidden = true;
   document.getElementById('overOv').hidden = true;
   document.getElementById('bathOv').hidden = true;
-  document.getElementById('playBtn').textContent = '⏸ Pausar';
+  syncPlayBtn();
   lastT = performance.now();
   if (raf) cancelAnimationFrame(raf);
   raf = requestAnimationFrame(loop);
 }
 function togglePause() {
-  if (state.mode === 'playing') { state.mode = 'paused'; document.getElementById('playBtn').textContent = '▶ Continuar'; }
-  else if (state.mode === 'paused') { state.mode = 'playing'; document.getElementById('playBtn').textContent = '⏸ Pausar'; lastT = performance.now(); }
+  if (state.mode === 'playing') { state.mode = 'paused'; }
+  else if (state.mode === 'paused') { state.mode = 'playing'; lastT = performance.now(); }
+  syncPlayBtn();
 }
-// v5: explodiu de tanto comer (gordura cheia + 5 hambúrgueres, ou 2 banheiros perdidos).
-function explode() {
+// Botão Jogar/Continuar: nunca duplica o "⏸ Pausar" do pauseBtn.
+// Jogando (ou no banheiro, morrendo, explodindo) ele some; pausado mostra
+// "▶ Continuar"; no menu ou no fim de jogo mostra "▶ Jogar".
+function syncPlayBtn() {
+  const b = document.getElementById('playBtn');
+  if (state.mode === 'playing' || state.mode === 'bathroom' || state.mode === 'exploding' || state.mode === 'dying') {
+    b.style.display = 'none';
+  } else if (state.mode === 'paused') {
+    b.style.display = '';
+    b.textContent = '▶ Continuar';
+  } else { // menu | over
+    b.style.display = '';
+    b.textContent = '▶ Jogar';
+  }
+}
+// v5: ele parou de tanto comer — deitou e explodiu. Chamado só depois de
+// ficar lento até parar (modo 'dying'), nunca por comer hambúrguer.
+function startDying() {
   if (state.mode !== 'playing') return;
+  state.mode = 'dying';
+  state.dyingT = 0;
+  state.jumping = false; state.jumpY = 0; state.slideT = 0;
+  beep(90, 0.5, 'sawtooth');
+  addFloat('😵 Não aguentou...');
+}
+// Explosão: partículas + sangue espalhado no chão (manchas que ficam no local).
+function explode() {
+  if (state.mode !== 'playing' && state.mode !== 'dying') return;
   state.mode = 'exploding';
   state.explodeT = 1.2;
   player.visible = false;
@@ -1466,6 +1499,16 @@ function explode() {
     const sp = 3 + Math.random() * 7;
     state.particles.push({ mesh: m, vx: Math.cos(a) * sp, vy: 2 + Math.random() * 6, vz: Math.sin(a) * sp - 2, life: 1.2 });
   }
+  // Sangue espalhado no chão: manchas vermelhas achatadas, ficam no local.
+  const bloodMat = new THREE.MeshLambertMaterial({ color: 0x8b0000 });
+  for (let i = 0; i < 7; i++) {
+    const r = 0.35 + Math.random() * 0.55;
+    const stain = cyl(r, r, 0.03, bloodMat,
+      state.x + (Math.random() - 0.5) * 2.6, 0.02, (Math.random() - 0.5) * 3.0, 10);
+    stain.castShadow = false;
+    scene.add(stain);
+    state.blood.push(stain);
+  }
 }
 function gameOver(reason) {
   state.mode = 'over';
@@ -1475,6 +1518,7 @@ function gameOver(reason) {
   document.getElementById('overText').textContent =
     (reason === 'explode' ? '💥 Explodiu de tanto comer! ' : '') + stats;
   document.getElementById('overOv').hidden = false;
+  syncPlayBtn();
   beep(180, 0.4, 'sawtooth');
 }
 function enterBathroom() {
@@ -1484,7 +1528,9 @@ function enterBathroom() {
   state.burgersSinceBath = 0;
   state.bathPending = false;
   state.bathLane = null;
-  state.overFull = 0;
+  state.fullT = 0;
+  state.slowFactor = 1;
+  state.dyingT = 0;
   state.missedBaths = 0;
   state.score += 300;
   const ring = document.getElementById('bathRing');
@@ -1497,6 +1543,22 @@ function enterBathroom() {
 
 // ---------- atualização ----------
 function update(dt) {
+  // Ele parou de tanto comer: cai deitado de costas (~0.7 s), fica um instante
+  // deitado com a câmera tremendo, aí explode.
+  if (state.mode === 'dying') {
+    state.dyingT += dt;
+    state.speed = Math.max(0, state.speed - dt * 25);
+    const k = Math.min(1, state.dyingT / 0.7);
+    player.rotation.x = -Math.PI / 2 * k - 0.08 * (1 - k);
+    player.position.y = 0.3 * k;
+    player.position.x = state.x;
+    if (state.dyingT > 0.7) {
+      camera.position.x = state.x * 0.45 + (Math.random() - 0.5) * 0.15;
+      camera.position.y = 4.4 + (Math.random() - 0.5) * 0.15;
+    }
+    if (state.dyingT >= 1.6) { explode(); }
+    return;
+  }
   if (state.mode === 'exploding') {
     state.explodeT -= dt;
     for (let i = state.particles.length - 1; i >= 0; i--) {
@@ -1527,6 +1589,7 @@ function update(dt) {
     if (state.bathTimer <= 0) {
       document.getElementById('bathOv').hidden = true;
       state.mode = 'playing';
+      syncPlayBtn();
       lastT = performance.now();
     }
     return;
@@ -1534,6 +1597,21 @@ function update(dt) {
   if (state.mode !== 'playing') return;
 
   state.speed = state.baseSpeed + Math.min(9, state.dist / 650) + (state.fat / FAT_MAX) * 5;
+  // Gordura cheia = fica lento aos poucos e ganha tempo pra achar o banheiro.
+  // Tempo: ~30% mais lento aos 10 s, ~60% aos 20 s, para por volta dos 28 s.
+  // Cada banheiro perdido pesa mais (x0.55 cada). Comer com gordura cheia não
+  // explode: o que mata é ficar lento até parar, deitar e explodir.
+  if (state.fat >= FAT_MAX) {
+    state.fullT += dt;
+    const timeFactor = Math.max(0.05, 1 - state.fullT / 30);
+    const missFactor = Math.pow(0.55, state.missedBaths);
+    state.slowFactor = Math.max(0.05, timeFactor * missFactor);
+    state.speed *= state.slowFactor;
+    if (state.slowFactor <= 0.08) { startDying(); return; }
+  } else {
+    state.fullT = 0;
+    state.slowFactor = 1;
+  }
   state.dist += state.speed * dt;
   state.score += state.speed * dt * 2 + dt * 5;
   state.runPhase += dt * state.speed * 1.15;
@@ -1614,9 +1692,9 @@ function update(dt) {
     if (o.mesh.userData.wheels) {
       for (const w of o.mesh.userData.wheels) w.rotation.x += dt * state.speed * 0.9;
     }
-    if (o.type === 'bathroom') { // v5: seta balançando pra cima e pra baixo
-      const bob = Math.sin(state.runPhase * 2 + o.z) * 0.25;
-      if (o.mesh.userData.arrow) o.mesh.userData.arrow.position.y = 3.9 + bob;
+    if (o.type === 'bathroom') { // seta vermelha balançando devagar pra cima e pra baixo
+      const bob = Math.sin(state.runPhase * 0.8 + o.z) * 0.35;
+      if (o.mesh.userData.arrow) o.mesh.userData.arrow.position.y = 4.1 + bob;
       if (o.mesh.userData.arrowSign) o.mesh.userData.arrowSign.position.y = 3.0 + bob;
     }
   }
@@ -1624,8 +1702,8 @@ function update(dt) {
   for (const o of state.objects) {
     if (o.type === 'bathroom' && o.z > KILL_Z && state.bathPending) {
       state.bathPending = false; state.bathLane = null; state.bathT = 4;
+      // Perdeu o banheiro: não explode na hora — só fica mais lento (slowFactor).
       state.missedBaths++;
-      if (state.missedBaths >= 2) { explode(); return; }
     }
   }
   for (let i = state.objects.length - 1; i >= 0; i--) {
@@ -1685,9 +1763,8 @@ function update(dt) {
         if (state.fat < FAT_MAX) {
           state.fat = Math.min(FAT_MAX, state.fat + FAT_PER_BURGER);
         } else {
-          // v5: gordura já cheia e continua comendo — contagem pra explosão.
-          state.overFull++;
-          if (state.overFull >= 5) { explode(); return; }
+          // Gordura já cheia e continua comendo: só soma pontos, não explode.
+          // O que mata é ficar lento até parar, deitar e explodir.
         }
       }
       continue;
@@ -1731,8 +1808,12 @@ function updatePlayerVisual(dt) {
   player.rotation.x = sliding ? 0.35 : (state.jumping ? 0.12 : -0.08); // inclina para -z (para frente)
   // Piscar durante invulnerabilidade.
   player.visible = !(state.invulnT > 0 && Math.floor(performance.now() / 120) % 2 === 0);
-  // Barriga cresce com a gordura (bem visível) e PULSA quando cheia — aviso de explosão.
-  const pulse = state.fat >= FAT_MAX ? 1 + Math.sin(state.runPhase * 6) * 0.1 : 1;
+  // Barriga cresce com a gordura (bem visível) e PULSA quando cheia — aviso de
+  // explosão que fica mais rápido e mais forte conforme ele fica mais lento.
+  const sf = state.slowFactor === undefined ? 1 : state.slowFactor;
+  const pulse = state.fat >= FAT_MAX
+    ? 1 + Math.sin(state.runPhase * (6 + (1 - sf) * 14)) * (0.1 + (1 - sf) * 0.08)
+    : 1;
   const bs = (1 + (state.fat / FAT_MAX) * 1.2) * pulse;
   playerParts.belly.scale.set(bs, 0.9 * bs, 0.7 * bs);
   // Animação de corrida.
@@ -1773,11 +1854,16 @@ function drawHUD() {
   document.getElementById('hudHearts').textContent = '❤️'.repeat(Math.max(0, state.hearts)) + '🖤'.repeat(Math.max(0, 3 - state.hearts));
   const fatFill = document.getElementById('fatFill');
   fatFill.style.width = state.fat + '%';
-  // v5: gordura cheia = aviso de explosão (barra piscando + texto de alerta).
+  // Gordura cheia = aviso de explosão, escalando com a lentidão
+  // (barriga pulsando + barra piscando + texto cada vez mais urgente).
   const fatLabel = document.getElementById('fatLabel');
   if (state.fat >= FAT_MAX) {
-    fatLabel.textContent = '⚠️ VAI EXPLODIR! Vai pro banheiro!';
-    fatFill.style.opacity = (Math.floor(performance.now() / 250) % 2 === 0) ? '1' : '0.35';
+    const sf = (state.slowFactor === undefined ? 1 : state.slowFactor);
+    fatLabel.textContent = sf > 0.5 ? '⚠️ VAI EXPLODIR! Vai pro banheiro!'
+      : sf > 0.25 ? '⚠️⚠️ QUASE PARANDO! CORRE PRO BANHEIRO!'
+      : '💥 VAI EXPLODIR AGORA! CORRE!';
+    const blink = sf < 0.3 ? 120 : 250;
+    fatFill.style.opacity = (Math.floor(performance.now() / blink) % 2 === 0) ? '1' : '0.35';
   } else {
     fatLabel.textContent = '😋 Gordura';
     fatFill.style.opacity = '1';
@@ -1834,6 +1920,7 @@ document.getElementById('menuBtn').addEventListener('click', () => {
   resetStateKeepWorld();
   document.getElementById('overOv').hidden = true;
   document.getElementById('menuOv').hidden = false;
+  syncPlayBtn();
   render();
 });
 document.getElementById('playBtn').addEventListener('click', () => {
