@@ -1,103 +1,162 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
- 
- <title>Gabriel Pereira</title>
-  
-  
-
+  <title>Gabriel Pereira</title>
   <style>
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; }
     body {
       font-family: sans-serif;
-      padding: 1rem;
-      max-width: 800px;
-      margin: 0 auto;
+      background: #f7f7f2;
+      color: #111;
       text-align: center;
     }
-    nav {
-      margin-bottom: 1.5rem;
+    header {
+      background: #0b2545;
+      color: #fff;
+      padding: 1.4rem 1rem 1.2rem;
     }
-    nav a {
-      margin: 0 10px;
+    header h1 { margin: 0; font-size: 1.9rem; }
+    header p { margin: 0.4rem 0 0; color: #c9d6e8; font-size: 0.95rem; }
+    main {
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 1rem 1rem 2rem;
+      text-align: left;
+    }
+    section { margin-top: 1.6rem; }
+    section h2 {
+      margin: 0 0 0.7rem;
+      font-size: 1.15rem;
       color: #0b2545;
+      border-bottom: 2px solid #0b2545;
+      padding-bottom: 0.3rem;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 0.8rem;
+    }
+    .grid.big { grid-template-columns: repeat(2, 1fr); }
+    .card {
+      display: block;
+      background: #fff;
+      border: 2px solid #dfe4ea;
+      border-radius: 12px;
+      padding: 1rem 1.1rem;
       text-decoration: none;
-      font-weight: bold;
-    }
-    nav a:hover {
-      text-decoration: underline;
-    }
-    a {
       color: inherit;
     }
-    h2 {
-      margin-top: 1rem;
+    .card:hover { border-color: #0b2545; }
+    .card .icon { font-size: 2rem; }
+    .card h3 { margin: 0.4rem 0 0.2rem; font-size: 1.05rem; color: #0b2545; }
+    .card p { margin: 0; font-size: 0.9rem; color: #555; line-height: 1.45; }
+    .card.big { padding: 1.2rem 1.2rem; }
+    .card.big .icon { font-size: 2.6rem; }
+    .card.big h3 { font-size: 1.25rem; }
+    footer {
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 0 1rem 1.5rem;
+      text-align: center;
     }
-    p {
-      margin: 0.5rem 0;
+    footer a { color: #0b2545; font-weight: bold; text-decoration: none; }
+    footer a:hover { text-decoration: underline; }
+    @media (max-width: 700px) {
+      .grid, .grid.big { grid-template-columns: 1fr; }
+      header h1 { font-size: 1.5rem; }
+    }
+    @media (min-width: 701px) and (max-width: 900px) {
+      .grid { grid-template-columns: repeat(2, 1fr); }
     }
   </style>
-
-
-
-
 </head>
-
 <body>
 
+  <header>
+    <h1>Gabriel Pereira</h1>
+    <p>Jogos, mapas, música e mais — tudo num lugar só.</p>
+  </header>
 
+  <main>
 
+    <section>
+      <h2>🎮 Jogos</h2>
+      <div class="grid big">
+        <a class="card big" href="https://gabrielpereira.net.eu.org/gab-burguer">
+          <div class="icon">🍔</div>
+          <h3>Gaburguer</h3>
+          <p>Corre em 3D, pega hambúrguer, engorda e desvia. Cuidado com a gordura.</p>
+        </a>
+        <a class="card big" href="https://gabrielpereira.net.eu.org/xadrez">
+          <div class="icon">♟️</div>
+          <h3>Xadrez</h3>
+          <p>Joga contra a máquina, com 3 níveis. Pra jogar quando não tiver nada pra fazer.</p>
+        </a>
+      </div>
+    </section>
 
+    <section>
+      <h2>🗺️ Mapas e céu</h2>
+      <div class="grid">
+        <a class="card" href="https://gabrielpereira.net.eu.org/tempo">
+          <div class="icon">🌤️</div>
+          <h3>Tempo</h3>
+          <p>Previsão do tempo e vento no Litoral Norte.</p>
+        </a>
+        <a class="card" href="https://gabrielpereira.net.eu.org/sistemasolar">
+          <div class="icon">🪐</div>
+          <h3>Sistema Solar 3D</h3>
+          <p>Explora o sistema solar em 3D.</p>
+        </a>
+      </div>
+    </section>
 
+    <section>
+      <h2>🎵 Música e áudio</h2>
+      <div class="grid">
+        <a class="card" href="https://gabrielpereira.net.eu.org/musica">
+          <div class="icon">🎵</div>
+          <h3>Músicas</h3>
+          <p>Player de músicas.</p>
+        </a>
+        <a class="card" href="https://gabrielpereira.net.eu.org/radio">
+          <div class="icon">📻</div>
+          <h3>Rádio</h3>
+          <p>Rádio online.</p>
+        </a>
+      </div>
+    </section>
 
+    <section>
+      <h2>📰 Notícias</h2>
+      <div class="grid">
+        <a class="card" href="https://gabrielpereira.net.eu.org/noticia">
+          <div class="icon">📰</div>
+          <h3>Notícias</h3>
+          <p>Notícias e sites do Litoral Norte.</p>
+        </a>
+      </div>
+    </section>
 
+    <section>
+      <h2>🧰 Ferramentas</h2>
+      <div class="grid">
+        <a class="card" href="https://gabrielpereira.net.eu.org/ferramentas">
+          <div class="icon">🎲</div>
+          <h3>Aleatório</h3>
+          <p>Ferramentas e coisas aleatórias.</p>
+        </a>
+      </div>
+    </section>
 
-  <!-- Menu de Navegação -->
-  <nav>
-    <a href="https://gabrielpereira.net.eu.org/">Home</a>
-    <a href="https://gabrielpereira.net.eu.org/xadrez">Xadrez</a>
-    <a href="https://gabrielpereira.net.eu.org/gab-burguer">Gab Burguer</a>
-    <a href="https://gabrielpereira.net.eu.org/noticia">Notícias</a>
-<!--	<a href="https://gabrielpereira.net.eu.org/terra">Terra ao vivo</a>
-	<a href="https://gabrielpereira.net.eu.org/sistemasolar">Sistema solar 3D</a> -->
-	<a href="https://gabrielpereira.net.eu.org/tempo">Tempo</a>
- <a href="https://gabrielpereira.net.eu.org/musica">Musicas</a> 
-  <a href="https://gabrielpereira.net.eu.org/radio">Rádio</a>
-	
-	<a href="https://gabrielpereira.net.eu.org/ferramentas">Aleatório</a>
-	<a href="https://gabrielpereira.net.eu.org/sobre">Sobre</a>
-  </nav>
+  </main>
 
-
-
-  <!-- Conteúdo Principal -->
-  
-
-  <h1> </h1><br>  <br><br>
-
-  
-
-  <!-- 
-   <div style="display: flex; justify-content: center; align-items: center; height: auto;">
-  
-  <img img src="https://www.fumssar.com.br/wp-content/uploads/2016/10/output_zvmmKf.gif" alt="Página não encontrada" style="max-width: 100%; height: auto;"> <br>
-  
-
-</div> -->
-<br>
-
-<main>
-
-
-</main>
-
-
-<h4>  teste alteração muse</h4>
-
-
-
+  <footer>
+    <a href="https://gabrielpereira.net.eu.org/sobre">👤 Sobre</a>
+  </footer>
 
 </body>
 </html>
