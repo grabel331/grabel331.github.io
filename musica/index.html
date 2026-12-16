@@ -116,14 +116,6 @@
       background: #e8eef5;
     }
 
-    .topbar-brand {
-      font-size: 0.8rem;
-      color: var(--muted);
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-
     .player-stage {
       width: 100%;
       height: calc(100vh - var(--topbar-h) - 50px);
@@ -177,34 +169,11 @@
       box-shadow: 0 0 18px rgba(56, 189, 248, 0.15);
     }
 
-    .anim-orbit {
-      position: relative;
-      width: 48px;
-      height: 48px;
-      border-radius: 50%;
-      border: 2px dashed rgba(56, 189, 248, 0.35);
-      display: grid;
-      place-items: center;
-      animation: orbitSpin 5s linear infinite;
-      animation-play-state: paused;
-    }
-
-    .cover.is-playing .anim-orbit {
-      animation-play-state: running;
-    }
-
-    .anim-orbit span {
-      position: absolute;
-      top: -4px;
-      width: 8px;
-      height: 8px;
-      border-radius: 50%;
-      background: var(--accent);
-      box-shadow: 0 0 8px var(--accent);
-    }
-
-    @keyframes orbitSpin {
-      to { transform: rotate(360deg); }
+    /* Equalizador da capa: barrinhas que sobem e descem com o som. */
+    .eq-canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
     }
 
     .title {
@@ -498,17 +467,6 @@
       font-weight: 600;
     }
 
-    .now-badge {
-      font-size: 0.72rem;
-      padding: 2px 6px;
-      border-radius: 999px;
-      background: rgba(56, 189, 248, 0.16);
-      color: var(--accent);
-      border: 1px solid rgba(56, 189, 248, 0.35);
-      white-space: nowrap;
-      flex-shrink: 0;
-    }
-
     .track-info-area {
       flex: 1;
       min-width: 0;
@@ -536,9 +494,13 @@
       border: 1px solid var(--border);
       border-radius: 7px;
       padding: 6px 9px;
+      min-height: 32px;
       font-size: 0.78rem;
       cursor: pointer;
       white-space: nowrap;
+      display: inline-flex;
+      align-items: center;
+      flex-shrink: 0;
       -webkit-tap-highlight-color: transparent;
     }
 
@@ -549,14 +511,20 @@
     }
 
     .fav-btn {
-      background: transparent;
-      border: 1px solid transparent;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
       color: var(--muted);
-      border-radius: 8px;
-      padding: 6px 8px;
-      font-size: 0.95rem;
+      border-radius: 7px;
+      padding: 4px 10px;
+      min-width: 40px;
+      min-height: 32px;
+      font-size: 1.3rem;
       cursor: pointer;
       line-height: 1;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
       -webkit-tap-highlight-color: transparent;
     }
 
@@ -572,9 +540,13 @@
       border: 1px solid var(--border);
       border-radius: 7px;
       padding: 6px 8px;
+      min-height: 32px;
       font-size: 0.78rem;
       cursor: pointer;
       white-space: nowrap;
+      display: inline-flex;
+      align-items: center;
+      flex-shrink: 0;
       -webkit-tap-highlight-color: transparent;
     }
 
@@ -648,17 +620,6 @@
         width: 44px;
         height: 44px;
         border-radius: 8px;
-      }
-
-      .anim-orbit {
-        width: 30px;
-        height: 30px;
-      }
-
-      .anim-orbit span {
-        top: -3px;
-        width: 6px;
-        height: 6px;
       }
 
       .title {
@@ -820,12 +781,6 @@
       border-color: #0b2545;
       color: #0b2545;
       background: #e8eef5;
-    }
-
-    .topbar-brand {
-      letter-spacing: .08em;
-      text-transform: uppercase;
-      font-size: .7rem;
     }
 
     .player-stage {
@@ -1035,7 +990,6 @@
     @media (max-width: 820px) {
       :root { --topbar-h: 54px; }
       .topbar { padding: 0 12px; }
-      .topbar-brand { max-width: 46%; }
       .player-stage { padding: 12px; gap: 10px; }
       .library-tools { padding: 12px; border-radius: 15px; }
       .library-tools::before { font-size: 1rem; }
@@ -1095,8 +1049,6 @@
       background: #101827;
     }
 
-    .topbar-brand { overflow: hidden; text-overflow: ellipsis; }
-
     .tracks-panel,
     .player { min-height: 0; }
 
@@ -1109,7 +1061,6 @@
       .topbar-right { gap: 8px; }
       .theme-picker > span { display: none; }
       #theme-select { min-width: 108px; padding-left: 8px; }
-      .topbar-brand { max-width: 38vw; }
     }
 
 
@@ -1212,7 +1163,6 @@
       .topbar { padding: 0 9px; }
       .home-btn { padding: 7px 9px; font-size: .72rem; }
       .topbar-right { gap: 5px; }
-      .topbar-brand { display: none; }
       #theme-select { min-width: 112px; max-width: 34vw; font-size: .72rem; }
       .player-stage { padding: 8px; gap: 8px; }
       .player-stage > .player { padding: 13px 11px; border-radius: 16px; }
@@ -1229,8 +1179,8 @@
       .tab-btn, .mini-btn { padding: 6px 7px; font-size: .72rem; }
       .playlist li { padding: 11px 10px; }
       .track-actions { gap: 3px; }
-      .play-track-btn, .add-pl-btn { padding: 6px 6px; font-size: .7rem; }
-      .fav-btn { padding: 5px 5px; }
+      .play-track-btn, .add-pl-btn { padding: 6px 6px; font-size: .7rem; min-height: 30px; }
+      .fav-btn { padding: 4px 8px; font-size: 1.15rem; min-width: 38px; min-height: 30px; }
     }
 
     @media (max-width: 820px) and (orientation: landscape) {
@@ -1245,45 +1195,12 @@
       .std-bar a { font-size: 13px; padding: 3px 5px; margin: 0 6px; }
     }
 
-    /* ===== Botao Cantores (o texto "// musicas diversas · web player" virou botao) ===== */
-    button.topbar-brand {
-      background: transparent;
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 6px 10px;
-      cursor: pointer;
-      font-family: inherit;
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      -webkit-tap-highlight-color: transparent;
-    }
-    button.topbar-brand:hover,
-    button.topbar-brand:focus-visible {
-      border-color: var(--accent);
-      color: var(--accent);
-      outline: none;
-    }
-    button.topbar-brand[aria-expanded="true"] {
+    /* ===== Botao Cantores (aba na fileira de visualizacao, antes de "Todas") ===== */
+    #artists-btn.artists-tab { font-weight: 600; }
+    #artists-btn[aria-expanded="true"] {
       border-color: var(--accent);
       color: var(--accent);
       background: rgba(56, 189, 248, 0.09);
-    }
-    .topbar-brand .brand-short { display: none; }
-    .topbar-brand .artists-count {
-      background: var(--panel-2);
-      border: 1px solid var(--border);
-      border-radius: 999px;
-      padding: 1px 8px;
-      font-size: 0.72rem;
-      font-weight: 700;
-      color: var(--text);
-      white-space: nowrap;
-    }
-    button.topbar-brand:hover .artists-count,
-    button.topbar-brand[aria-expanded="true"] .artists-count {
-      border-color: var(--accent);
-      color: var(--accent);
     }
 
     /* ===== Painel de cantores ===== */
@@ -1383,13 +1300,9 @@
     .artist-filter-chip[hidden] { display: none; }
     .artist-filter-chip strong { color: var(--accent); }
 
-    @media (max-width: 820px) {
-      .topbar-brand .brand-full { display: none; }
-      .topbar-brand .brand-short { display: inline; }
-    }
     @media (max-width: 480px) {
-      button.topbar-brand { display: inline-flex; max-width: none; }
-      .topbar-brand .count-word { display: none; }
+      /* No celular mostra só o número ("271"), sem a palavra "cantores". */
+      #artists-count-word { display: none; }
       .artists-panel { top: calc(50px + var(--topbar-h) + 6px); right: 8px; width: calc(100vw - 16px); }
     }
 </style>
@@ -1408,11 +1321,6 @@
   <header class="topbar">
     <div class="topbar-left"></div>
     <div class="topbar-right">
-      <button id="artists-btn" class="topbar-brand" type="button" aria-haspopup="dialog" aria-expanded="false" title="Ver todos os cantores">
-        <span class="brand-full">// musicas diversas · web player</span>
-        <span class="brand-short">🎤 Cantores</span>
-        <span class="artists-count"><span id="artists-count-num">–</span><span class="count-word"> cantores</span></span>
-      </button>
       <label class="theme-picker" title="Escolher tema">
         <span aria-hidden="true">Tema</span>
         <select id="theme-select" aria-label="Escolher tema visual">
@@ -1471,6 +1379,7 @@
 
         <div class="view-tabs-row">
           <div id="view-tabs" class="view-tabs" role="tablist" aria-label="Filtros e playlists">
+            <button id="artists-btn" class="tab-btn artists-tab" type="button" aria-haspopup="dialog" aria-expanded="false" title="Ver todos os cantores"><span id="artists-count-num">Cantores</span><span id="artists-count-word"></span></button>
             <button class="tab-btn active" type="button" data-view="all">Todas</button>
             <button class="tab-btn" type="button" data-view="favorites">Favoritos</button>
           </div>
@@ -1517,7 +1426,7 @@
     <section class="player" aria-label="Controles do player">
       <div class="now-playing">
         <div id="cover" class="cover" aria-hidden="true">
-          <div class="anim-orbit"><span></span></div>
+          <canvas id="eq-canvas" class="eq-canvas" width="72" height="72" aria-hidden="true"></canvas>
         </div>
         <div>
           <h1 id="title" class="title">Carregando...</h1>
@@ -1622,6 +1531,7 @@
 
     const artistsBtn = document.getElementById("artists-btn");
     const artistsCountNumEl = document.getElementById("artists-count-num");
+    const artistsCountWordEl = document.getElementById("artists-count-word");
     const artistsPanel = document.getElementById("artists-panel");
     const artistsPanelTotal = document.getElementById("artists-panel-total");
     const artistsPanelClose = document.getElementById("artists-panel-close");
@@ -1670,7 +1580,7 @@
     let artistFilterNameText = "";
     let artistIndex = []; // [{ key, name, count }] A-Z em pt-BR, "Outros" por ultimo
     let artistSingerCount = 0;
-    let artistByFile = new Map(); // file -> { name, key } (extracao em cache, sem tocar em track.artist)
+    let artistByFile = new Map(); // file -> { names, keys } (extracao em cache, sem tocar em track.artist)
     let favorites = new Set();
     let playlists = Object.create(null);
 
@@ -1903,17 +1813,114 @@
         .trim();
     }
 
-    // ===== Extração de cantor a partir do nome do arquivo =====
+    // ===== Extração de cantores a partir do nome do arquivo (v2) =====
     // As faixas não têm metadado de artista (artist é sempre "Música"),
-    // então o cantor é inferido do nome do arquivo, que segue o padrão
+    // então os cantores são inferidos do nome do arquivo, que segue o padrão
     // de título de YouTube: "Artista - Música ..." (com número de faixa
-    // opcional no início e sufixo de canal no fim). A extração roda sobre
-    // track.file (o nome cru); o título formatado não serve, porque
-    // formatTitleFromFilename troca "-" por espaço e apaga o separador.
+    // opcional no início e sufixo de canal no fim). Uma música pode ter
+    // VÁRIOS cantores (feat/part./"e"/","/"x"/"_"): cada música conta para
+    // CADA um dos seus cantores. A extração roda sobre track.file (o nome
+    // cru); o título formatado não serve, porque formatTitleFromFilename
+    // troca "-" por espaço e apaga o separador.
+    const ARTIST_OVERRIDES = {
+      // Pesquisados na web (o nome não trazia o cantor ou trazia o errado):
+      "Ambos e Ambos(MP3_160K).mp3": ["Haikaiss", "Jonas Bento"],
+      "Asfalt Tango(MP3_160K).mp3": ["Fanfare Ciocărlia"],
+      "Baci di Giuda ( Con Vaccadon )(MP3_160K).mp3": ["Vnc", "Vaccadon"],
+      "Canto da Estação(MP3_160K).mp3": ["Haikaiss"],
+      "Cerrado(MP3_160K).mp3": ["Lil Whind"],
+      "Piauí (feat. Rapadura) [zuYZinv_Yck]-other-A minor-120bpm-440hz.mp3": ["Lil Whind", "Rapadura"],
+      "Hispana (Mamba Negra)  Dicen de mi  Prod. DJ PHAT(MP3_128K).mp3": ["Hispana"],
+      "Boombeat_ Cynthia Luz e Emicida - CÉU (Prod. Saffi) (Videoclipe Oficial)(MP3_160K).mp3": ["Boombeat", "Cynthia Luz", "Emicida"],
+      "Blu Cantrell Hit Em Up Style Oops Official Video.mp3": ["Blu Cantrell"],
+      "Mariah Carey Obsessed Official Music Video.mp3": ["Mariah Carey"],
+      "Sean Paul I m Still In Love With You Official Video.mp3": ["Sean Paul", "Sasha"],
+      "PENSAMENTOS VIDEO CLIPE OFICIAL - Cris SNJ (1).mp3": ["Cris SNJ"],
+      "PENSAMENTOS VIDEO CLIPE OFICIAL - Cris SNJ.mp3": ["Cris SNJ"],
+      "Remix Mc Cabelinho Carta  Aberta versão Rap Calmo.mp3": ["MC Cabelinho"],
+      "DVD - Mil Trutas Mil Tretas - A vida é desafio(MP3_160K).mp3": ["Racionais"],
+      "Ummet Ozcan X Otyken   Altay  (Official Music Video)(MP3_160K).mp3": ["Ummet Ozcan", "Otyken"],
+      "🔥_CYPHER V2🔥 __ SANTA SALUT_ MCKEA_ SARA SOCAS_ SOFIA GABANNA_ KIAMYA (PROD. OSKARKLAP) __ G13 X 4E(MP3_160K).mp3": ["Santa Salut", "McKea", "Sara Socas", "Sofia Gabanna", "Kiamya"],
+      ".-0A1Ruslan.neiro — «Лопата»  Официальный клип - RUSLAN NEIRO.mp3": ["Ruslan Neiro"],
+      "It Wasn t Me.mp3": ["Shaggy", "RikRok"],
+      "Nini Music - LongMa (Taiwanese Folk Metal)(MP3_160K).mp3": ["Nini Music"],
+      "VIVALDI STORM(MP3_160K).mp3": ["2CELLOS"],
+      // Sem cantor identificável (mix/ambiente): ficam em "Outros".
+      "_Goëtia. _ Dark Magic Music - Extended (loop)(MP3_160K).mp3": [],
+      "nari nari _ ناري ناري -  Arabic Techno House Mix(MP3_160K).mp3": [],
+      // Arquivos invertidos (o primeiro trecho é o título, não o cantor):
+      "Aonde Tem Abelha, Formiga Come Sal - Cirurgia Moral.mp3": ["Cirurgia Moral"],
+      "Vida Loka Parte 2 - Nada Como Um Dia Após O Outro Dia (Ri Depois)(MP3_160K).mp3": ["Racionais"],
+      "Da ponte pra cá - Nada Como Um Dia Após O Outro Dia (Ri Depois)(MP3_160K).mp3": ["Racionais"],
+      "A Vida é Um Sopro - Tribo da Periferia ft. _MCHarielOriginal (Acústico Vivências)(MP3_160K).mp3": ["Tribo da Periferia", "MC Hariel"],
+      "Diário de um Cafajeste O amor não paga as conta MC's Lele JP, Ryan SP, Meno K,Negão Original, Tuto - MC Lele JP.mp3": ["MC Lele JP", "MC Ryan SP", "Meno K", "Negão Original", "MC Tuto"],
+      "_Cantidad _ Quality_ - Rapper School Ft Canserbero - Videoclip (OFICIAL)(MP3_160K).mp3": ["Rapper School", "Canserbero"],
+      "Delano_ Djonga e MC Hariel - Deus e Família - Prod. Delano _ Dj W(MP3_160K).mp3": ["Djonga", "MC Hariel"],
+      "Novo Dia - Ponto de Equilíbrio part. The Congos(MP3_160K).mp3": ["Ponto de Equilíbrio", "The Congos"],
+      "RR _01 - CADA SEGUNDO - Mc Hariel_ prod.Pdrin _ Benzmuzik (_xaolinrec)(MP3_160K).mp3": ["MC Hariel"],
+      "⚡️TT⚡️ ( TIZZY ) feat. 😈 VAVA _ U Pu__y U Know It - 中文_中国说唱_饶舌_Chinese Hip Hop China Rap(MP3_160K).mp3": ["Tizzy T", "VAVA"],
+      "A DANADA ME LIGANDO - MC Cebezinho, MC Tuto e MC Kako (Love Funk  Web Clipe) DJ Oreia - VISÃO DE CRIA.mp3": ["MC Cebezinho", "MC Tuto", "MC Kako"],
+      "ALVOS DA INVEJA - Vk Mac _ Raffé _ Mazin _ Black (Official Video)(MP3_160K).mp3": ["Vk Mac", "Raffé", "Mazin", "Black"],
+      "Como Tudo Deve Ser - Charlie Brown Jr.mp3": ["Charlie Brown Jr"],
+      "Só Os Loucos Sabem - Charlie Brown Jr.mp3": ["Charlie Brown Jr"],
+      "Você me vira a cabeça (me tira do sério) - Alcione - Faz uma loucura por mim (Ao vivo) - Indie Records.mp3": ["Alcione"],
+      "Nunca vendeu maconha - Mc Daleste.mp3": ["MC Daleste"],
+      "Estilo Vagabundo - MV BILL.mp3": ["MV Bill"],
+      "Soldado do Morro - MV BILL.mp3": ["MV Bill"],
+      "Último Perdão - Expressão Ativa.mp3": ["Expressão Ativa"],
+      "Terra de Piranha - 3 Um Só.mp3": ["3 Um Só"],
+      "Depoimento de um Viciado - Realidade Cruel.mp3": ["Realidade Cruel"],
+      "FOGO NA BOMBA - De Menos Crime (clipe oficial) - De Menos Crime Oficial.mp3": ["De Menos Crime"],
+      "Criolo  Tiny Desk Brasil - Tiny Desk Brasil.mp3": ["Criolo"],
+      "Criolo Doido - No Sapatinho - dener1533.mp3": ["Criolo"],
+      "Eles Falam De Deus - Mano Flér_Godines _Pateta C43_Makalé_Melk_Genera - Prod. Nocivo Beats(MP3_160K).mp3": ["Mano Fler", "Godines", "Pateta Código 43", "Makalé", "Melk", "Genera"],
+      "Pateta Código 43 - A Saga Continua - Prod. Nocivo Beats(MP3_160K).mp3": ["Pateta Código 43"],
+      "Rael da Rima - Vejo Depois OFICIAL(MP3_160K).mp3": ["Rael"],
+      "MËSTIZA _ Friends - (DJ live session) Flamenco y Electrónica en Sacromonte (España)(MP3_160K).mp3": ["MËSTIZA"],
+      "Sidoka _ INEVITÁVEL _ (Prod. Dogdu) -Vizual by Dnxxg-(MP3_160K).mp3": ["Sidoka"],
+      "Se Eu Ficar Pá Nem Me Testa _ Deixa Eu Esfriar Minha Mente - MC J9 (Web Clipe) DJ Guh Mix - PEGA A VISÃO.mp3": ["MC J9"],
+      "_Desistir Não Vou Jamais_ MC Cebezinho - Vídeo Clipe (DJ Oreia)(MP3_160K).mp3": ["MC Cebezinho"],
+      "Tropa Do Bruxo - Baile Do Bruxo, DJ WS da Igrejinha, R10, SMU, Triz, Mc Menor Thalis - TROPA DO BRUXO.mp3": ["Tropa do Bruxo", "DJ WS da Igrejinha", "R10", "SMU", "Triz", "MC Menor Thalis"],
+      "Tropa do Bruxo - Baile Do Bruxo, DJ Ws da Igrejinha, Triz, SMU, Mc Menor Thalis, R10. (Visualizer) - TROPA DO BRUXO.mp3": ["Tropa do Bruxo", "DJ WS da Igrejinha", "Triz", "SMU", "MC Menor Thalis", "R10"],
+      "Por Enquanto Só de Boa - Look.mp3": ["Look"],
+      "Avisa o Formigueiro Que la Vem Tamanduá - CTS Kamika-Z.mp3": ["CTS Kamika-Z", "Look", "Tribo da Periferia"],
+      "Jesus Chorou - Racionais MC's.mp3": ["Racionais"],
+      "Jesus Chorou - Racionais MC's (1).mp3": ["Racionais"],
+      // Um só trecho (sem " - "): o artista está antes do " _ ".
+      "AFROTO _ MSH BEL 7OZOZ _ عفروتو مش بالحظوظ (OFFICIAL MUSIC VIDEO) PROD BY WEZZA MONTASER(MP3_160K).mp3": ["AFROTO"],
+      "Songleikr _ Ulvetime (Hour of the Wolf)(MP3_160K).mp3": ["Songleikr"],
+      "Vietnã _ Aqui Fora _ _spaceprodsp(MP3_160K).mp3": ["Vietnã"]
+    };
+    // Marcador de feat: "participa..." vem ANTES de "part" (senão "part"
+    // casa dentro de "Participação") e "part" só vale seguido de ponto ou
+    // espaço (senão "(Parte II)" viraria feat "e II").
+    const ARTIST_FEAT_MARKER = String.raw`(?:feat\.?|ft\.?|participa(?:ção|cao)(?:\s+especial)?|part\.?(?=\s))`;
     const ARTIST_ALIASES = {
       "racionais mc's": "Racionais",
       "racionais mcs": "Racionais",
-      "racionais mc": "Racionais"
+      "racionais mc": "Racionais",
+      "mcharieloriginal": "MC Hariel",
+      "iolanda": "Iolanda",
+      "hispanamambanegra": "Hispana",
+      "thegust mc s": "Thegust MC's",
+      "ryan sp": "MC Ryan SP",
+      "tuto": "MC Tuto",
+      "neguinho do kaxeta": "MC Neguinho do Kaxeta",
+      "lele jp": "MC Lele JP",
+      "kitinho": "MC Kitinho",
+      "lipi": "MC Lipi",
+      "paulin da capital": "MC Paulin da Capital",
+      "léo da baixada": "MC Léo da Baixada",
+      "paiva zs": "MC Paiva ZS",
+      "don juan": "MC Don Juan",
+      "luuky": "MC Luuky",
+      "kevin": "MC Kevin",
+      "mc kevin": "MC Kevin",
+      "alee": "Alee",
+      "salvador": "Salvador da Rima",
+      "rael da rima": "Rael",
+      "hungria hip hop": "Hungria",
+      "pateta c43": "Pateta Código 43"
     };
     const ARTIST_SEP = /\s*[–—]\s*|\s+-\s*|\s*-\s+/;
 
@@ -1926,6 +1933,10 @@
       x = x.replace(/\s+/g, " ").trim();
       x = x.replace(/^[.\-–—_,\s]+/, "").replace(/[\-–—_,\s.]+$/, "");
       x = x.replace(/^[^\p{L}\p{N}]+/u, "");
+      // Tira palavras em alfabeto não latino (a duplicata do nome em árabe,
+      // chinês etc. quando o nome já tem a versão latina: "ONUY عفروتو"
+      // vira "ONUY", "Awich 唾奇" vira "Awich").
+      x = x.split(/\s+/).filter((w) => /[a-zà-ú0-9]/i.test(w) || !/[^\x00-\x7F]/.test(w)).join(" ");
       return x.trim();
     }
 
@@ -1938,9 +1949,26 @@
 
     function artistIsJunk(name) {
       if (!name) return true;
-      if (/^(free|type beat|beat|instrumental|official|video|clipe|lyrics?|dvd)$/i.test(name)) return true;
-      if (/type beat/i.test(name) && /free/i.test(name)) return true;
-      if (/video clipe/i.test(name) || /\bbpm\b/i.test(name) || /instrumental/i.test(name) || /\bbeat\b/i.test(name) || /playlist/i.test(name) || /medley/i.test(name)) return true;
+      if (/^(free|type beat|beat|instrumental|official|video|clipe|lyrics?|dvd|hhr)$/i.test(name)) return true;
+      if (/type\s*beat|instrumental|\bbpm\b|playlist|medley|official\s+video|video\s+clipe|videoclip|visualizer|lyric\s*video/i.test(name)) return true;
+      if (/\b(prod\.?|remix|mix|loop|extended|slowed|reverb|8d|faixa|parte|vol\.?|vers[aã]o|version|ao vivo|live|áudio|audio|clip|dvd|acústico|acustico|music|deluxe)\b/i.test(name)) return true;
+      if (/prod/i.test(name)) return true; // tag de produtor colada: onlabprod, spaceprodsp
+      if (/^[\W_]+$/.test(name)) return true;
+      // Sem letra latina SÓ é lixo quando há caractere não ASCII (nome
+      // puramente em outro alfabeto); "3030" é nome válido.
+      if (/[^\x00-\x7F]/.test(name) && !/[a-zà-ú]/i.test(name)) return true;
+      if (name.split(/\s+/).length > 5) return true; // longo demais para ser nome
+      return false;
+    }
+
+    // Um trecho inteiro é lixo (beat/instrumental/playlist): não rende cantor.
+    function artistSegmentIsJunk(seg) {
+      const s = String(seg || "");
+      if (/type\s*beat|instrumental|\bbpm\b|playlist|medley/i.test(s)) return true;
+      if (/^\W*free\b/i.test(s)) return true;
+      if (/\bfree\b/i.test(s) && /\bbeat\b/i.test(s)) return true;
+      // "Beat Estilo Mc Kako x Mc Hariel": beat com estilo/produtor, não artista.
+      if (/\bbeat\b/i.test(s) && /free|type|estilo|style|trap|funk|hip\s*hop|rap|guitar|melodic|arabic|spanish|hard|epic|orchestra/i.test(s)) return true;
       return false;
     }
 
@@ -1953,67 +1981,183 @@
       return artistStripLead(filename).split(ARTIST_SEP).map((s) => s.trim()).filter(Boolean);
     }
 
-    // Passo 1: cantor = trecho antes do primeiro separador ("Artista - Música").
-    function extractArtistV1(track) {
-      const src = (track && (track.file || track.title)) || "";
-      const segs = artistSplitSegments(src);
-      if (!segs.length) return "Outros";
-      let first = segs[0];
-      if (segs.length === 1) {
-        if (first.includes(" _ ")) first = first.split(" _ ")[0].trim();
-        else return "Outros";
-      }
-      first = artistApplyAlias(artistCleanSegment(first));
-      return artistIsJunk(first) ? "Outros" : first || "Outros";
+    // Extrai os nomes de feat/part. de um trecho: "(feat. X)", "feat. X",
+    // "Part. X", "Participação especial X". Devolve os textos crus.
+    function artistExtractFeat(seg) {
+      const out = [];
+      const s = String(seg || "");
+      const parenRe = new RegExp("\\(\\s*" + ARTIST_FEAT_MARKER + "\\s*([^)]*)\\)", "gi");
+      let m;
+      while ((m = parenRe.exec(s))) out.push(m[1]);
+      const bareRe = new RegExp("(?:^|[\\s_])" + ARTIST_FEAT_MARKER + "\\s+([^([\\]]+)", "gi");
+      while ((m = bareRe.exec(s))) out.push(m[1]);
+      return out;
     }
 
-    // Passo 2 (dentro de rebuildArtistIndex): corrige arquivos no formato
-    // invertido ("Música - Artista") e colaborações ("A e B - Música - A"),
-    // quando um trecho posterior casa com um cantor já conhecido.
+    // Divide um texto de cantor em nomes individuais:
+    // "A, B e C", "A & B", "A x B", "A com B", "A_B" (só quando o lado
+    // direito parece nome: começa com maiúscula e tem 2+ letras).
+    function artistSplitCollab(text) {
+      let parts = [String(text || "")];
+      [/\s*,\s*/, /\s*&\s*/, /\s+e\s+/i, /\s+com\s+/i, /\s+x\s+/i].forEach((re) => {
+        parts = parts.flatMap((p) => p.split(re));
+      });
+      parts = parts.flatMap((p) => {
+        const bits = p.split(/\s*_\s*/);
+        if (bits.length < 2) return [p];
+        const out = [bits[0]];
+        for (let i = 1; i < bits.length; i++) {
+          const b = bits[i];
+          if (/^[A-ZÀ-Ú]/.test(b) && b.replace(/[^A-Za-zÀ-ú]/g, "").length >= 2) out.push(b);
+          else out[out.length - 1] = `${out[out.length - 1]}_${b}`;
+        }
+        return out;
+      });
+      return parts.map((p) => p.trim()).filter(Boolean);
+    }
+
+    function artistDedupeNames(names) {
+      const seen = new Set();
+      const out = [];
+      names.forEach((n) => {
+        const key = String(n || "").toLowerCase();
+        if (!key || seen.has(key)) return;
+        seen.add(key);
+        out.push(n);
+      });
+      return out;
+    }
+
+    // Nomes de cantor de um trecho (sem a parte de feat, que é extraída à
+    // parte). Devolve [] quando o trecho é lixo ou não tem nome válido.
+    function artistNamesFromSegment(seg) {
+      let s = String(seg || "");
+      s = s.replace(new RegExp("\\(\\s*" + ARTIST_FEAT_MARKER + "\\s*[^)]*\\)", "gi"), " ");
+      s = s.replace(new RegExp("(?:^|[\\s_])" + ARTIST_FEAT_MARKER + "\\s+[^([\\]]+", "gi"), " ");
+      s = s.replace(/\([^)]*\)/g, " ").replace(/\[[^\]]*\]/g, " ");
+      s = s.replace(/\s+/g, " ").trim();
+      if (!s || artistSegmentIsJunk(s)) return [];
+      return artistSplitCollab(s)
+        .map((n) => artistApplyAlias(artistCleanSegment(n)))
+        .filter((n) => n && !artistIsJunk(n));
+    }
+
+    // Extrai os feats de todos os segmentos de uma faixa.
+    function artistFeatNamesFromSegments(segs) {
+      const out = [];
+      segs.forEach((seg) => {
+        artistExtractFeat(seg).forEach((f) => {
+          artistSplitCollab(f).forEach((n) => {
+            const clean = artistApplyAlias(artistCleanSegment(n));
+            if (clean && !artistIsJunk(clean)) out.push(clean);
+          });
+        });
+      });
+      return artistDedupeNames(out);
+    }
+
+    // Passo 1 (só com o que está no nome do arquivo): { main, feats }.
+    function extractArtistsPass1(track) {
+      const file = (track && (track.file || "")) || "";
+      if (ARTIST_OVERRIDES[file]) {
+        // Correções pesquisadas: valem como estão (só limpa e aplica alias,
+        // sem o filtro de lixo — "Nini Music" tem "music" no nome).
+        const names = ARTIST_OVERRIDES[file]
+          .map((n) => artistApplyAlias(artistCleanSegment(n)))
+          .filter((n) => n);
+        return { main: names, feats: [] };
+      }
+      const segs = artistSplitSegments(file);
+      if (!segs.length) return { main: [], feats: [] };
+      const feats = artistFeatNamesFromSegments(segs);
+      // Um só trecho = sem " - " separando cantor e música: o nome é o
+      // título (ou beat/instrumental), não um cantor. Só os feats valem.
+      const main = segs.length === 1 ? [] : artistNamesFromSegment(segs[0]);
+      return { main, feats };
+    }
+
+    // Texto de um trecho antes da parte de feat (e sem parênteses): é o
+    // "título" do trecho — serve para decidir se ele traz cantores.
+    function artistPreFeatText(seg) {
+      let s = String(seg || "");
+      s = s.replace(new RegExp("\\(\\s*" + ARTIST_FEAT_MARKER + "\\s*[^)]*\\)", "gi"), " ");
+      s = s.replace(new RegExp("(?:^|[\\s_])" + ARTIST_FEAT_MARKER + "\\s+[^([\\]]+", "gi"), " ");
+      s = s.replace(/\([^)]*\)/g, " ").replace(/\[[^\]]*\]/g, " ").replace(/\s+/g, " ").trim();
+      return s;
+    }
+
+    // Passo 2: arquivos invertidos ("Música - Artista"). Um trecho posterior
+    // só vira o cantor quando traz um cantor forte (2+ músicas): se o texto
+    // antes do feat tem separador de colaboração, valem todos os nomes do
+    // trecho; senão, só os nomes fortes. Assim "50 Cent" não vira "P.I.M.P",
+    // "Rashid" não vira "Interior" e "L7NNON" não vira "INABALÁVEL".
+    function extractArtistsPass2(track, pass1, strong) {
+      const file = (track && (track.file || "")) || "";
+      if (ARTIST_OVERRIDES[file]) return artistDedupeNames([...pass1.main, ...pass1.feats]);
+      const segs = artistSplitSegments(file);
+      if (segs.length < 2) return artistDedupeNames([...pass1.main, ...pass1.feats]);
+      // Um main que já traz um cantor forte é artista de verdade: nunca
+      // troca pelo trecho final, que costuma ser o nome do canal
+      // ("... - MC Hariel" no fim não apaga "MC Hariel, MC Ryan SP, ...",
+      // nem "TheGust Mc's & Froid" vira "Um Barril de Rap"). Um main sem
+      // cantor forte pode ser título invertido e aí o resgate vale.
+      if (pass1.main.some((n) => strong.has(n.toLowerCase()))) return artistDedupeNames([...pass1.main, ...pass1.feats]);
+      for (let i = 1; i < segs.length; i++) {
+        const preFeat = artistPreFeatText(segs[i]);
+        if (!preFeat || artistSegmentIsJunk(preFeat)) continue;
+        const segNames = artistNamesFromSegment(segs[i]);
+        if (!segNames.length) continue;
+        const hasSep = /[,&]|\s+e\s+|\s+com\s+|\s+x\s+|\s*_\s*/i.test(preFeat);
+        const replacement = hasSep ? segNames : segNames.filter((n) => strong.has(n.toLowerCase()));
+        // Só resgata se trouxer um cantor forte NOVO (que ainda não está
+        // entre main+feats): senão "JAH Dartanhan ft. Nocivo Shomon -
+        // Nocivo Shomon" perderia o artista principal e ficaria só o feat.
+        const known = new Set([...pass1.main, ...pass1.feats].map((n) => n.toLowerCase()));
+        if (replacement.length && replacement.some((n) => strong.has(n.toLowerCase()) && !known.has(n.toLowerCase()))) {
+          const segFeats = artistFeatNamesFromSegments([segs[i]]);
+          return artistDedupeNames([...replacement, ...segFeats, ...pass1.feats]);
+        }
+      }
+      return artistDedupeNames([...pass1.main, ...pass1.feats]);
+    }
+
+    let artistStrongSet = new Set();
+
     function rebuildArtistIndex() {
       const counts = new Map();
-      allTracks.forEach((track) => {
-        const name = extractArtistV1(track);
+      const addCount = (name, casings) => {
         const key = name.toLowerCase();
-        if (!counts.has(key)) counts.set(key, { name, count: 0, casings: new Map() });
+        if (!counts.has(key)) counts.set(key, { name, count: 0, casings: casings || new Map() });
         const entry = counts.get(key);
         entry.count++;
         entry.casings.set(name, (entry.casings.get(name) || 0) + 1);
+      };
+      const pass1ByFile = new Map();
+      allTracks.forEach((track) => {
+        const r = extractArtistsPass1(track);
+        pass1ByFile.set(track.file, r);
+        artistDedupeNames([...r.main, ...r.feats]).forEach((n) => addCount(n));
       });
       const strong = new Set(
         [...counts.entries()].filter(([key, e]) => e.count >= 2 && key !== "outros").map(([key]) => key)
       );
-      const allKnown = new Set([...counts.keys()].filter((key) => key !== "outros"));
+      artistStrongSet = strong;
       const finalCounts = new Map();
       artistByFile = new Map();
       allTracks.forEach((track) => {
-        const segs = artistSplitSegments((track && (track.file || track.title)) || "")
-          .map((s) => artistApplyAlias(artistCleanSegment(s)))
-          .filter(Boolean);
-        let name = extractArtistV1(track);
-        if (segs.length >= 2) {
-          const firstKey = segs[0].toLowerCase();
-          const firstKnownCount = counts.get(firstKey) ? counts.get(firstKey).count : 0;
-          for (let i = 1; i < segs.length; i++) {
-            const key = segs[i].toLowerCase();
-            if (strong.has(key) || (firstKnownCount <= 1 && allKnown.has(key))) {
-              name = counts.get(key).name;
-              break;
-            }
-          }
-        }
-        if (name === "Outros") {
-          for (const seg of segs) {
-            const key = seg.toLowerCase();
-            if (strong.has(key)) { name = counts.get(key).name; break; }
-          }
-        }
-        const key = name.toLowerCase();
-        artistByFile.set(track.file, { name, key });
-        if (!finalCounts.has(key)) finalCounts.set(key, { name, count: 0, casings: new Map() });
-        const entry = finalCounts.get(key);
-        entry.count++;
-        entry.casings.set(name, (entry.casings.get(name) || 0) + 1);
+        const names = extractArtistsPass2(track, pass1ByFile.get(track.file) || { main: [], feats: [] }, strong);
+        const list = names.length ? names : ["Outros"];
+        artistByFile.set(track.file, { names: list, keys: list.map((n) => n.toLowerCase()) });
+        const seen = new Set();
+        list.forEach((name) => {
+          const key = name.toLowerCase();
+          if (seen.has(key)) return;
+          seen.add(key);
+          if (!finalCounts.has(key)) finalCounts.set(key, { name, count: 0, casings: new Map() });
+          const entry = finalCounts.get(key);
+          entry.count++;
+          entry.casings.set(name, (entry.casings.get(name) || 0) + 1);
+        });
       });
       const list = [...finalCounts.entries()].map(([key, e]) => {
         const display = [...e.casings.entries()].sort((a, b) => b[1] - a[1])[0][0];
@@ -2031,7 +2175,14 @@
 
     function updateArtistsUI() {
       const total = artistSingerCount;
-      artistsCountNumEl.textContent = allTracks.length ? String(total) : "–";
+      // O texto do botão É a contagem: "271 cantores" (só "Cantores" antes de carregar).
+      if (allTracks.length) {
+        artistsCountNumEl.textContent = String(total);
+        artistsCountWordEl.textContent = " cantores";
+      } else {
+        artistsCountNumEl.textContent = "Cantores";
+        artistsCountWordEl.textContent = "";
+      }
       artistsPanelTotal.textContent = allTracks.length
         ? `${total} ${total === 1 ? "cantor" : "cantores"} · ${allTracks.length} músicas`
         : "";
@@ -2222,8 +2373,8 @@
       if (artistFilterKey) {
         base = base.filter((t) => {
           const hit = artistByFile.get(t.file);
-          const key = hit ? hit.key : extractArtistV1(t).toLowerCase();
-          return key === artistFilterKey;
+          // Uma faixa pode ter vários cantores: vale se QUALQUER um deles for o filtro.
+          return hit ? hit.keys.includes(artistFilterKey) : artistFilterKey === "outros";
         });
       }
 
@@ -2354,16 +2505,9 @@
 
         infoArea.appendChild(titleSpan);
 
-        if (isCurrent) {
-          const badge = document.createElement("span");
-          badge.className = "now-badge";
-          badge.textContent = isThisPlaying ? "● Tocando" : "❚❚ Pausado";
-          infoArea.appendChild(badge);
-        }
-
-        const actions = document.createElement("div");
-        actions.className = "track-actions";
-
+        // UM SÓ botão tocar/pausar, no lugar onde ficava o selo "Pausado":
+        // mostra o estado e alterna ao clicar. O destaque verde da faixa
+        // atual continua no li.active.
         const playTrackBtn = document.createElement("button");
         playTrackBtn.type = "button";
         playTrackBtn.className = `play-track-btn${isThisPlaying ? " is-playing" : ""}`;
@@ -2374,6 +2518,10 @@
           e.stopPropagation();
           playTrackFromList(idx);
         });
+        infoArea.appendChild(playTrackBtn);
+
+        const actions = document.createElement("div");
+        actions.className = "track-actions";
 
         const isFav = favorites.has(track.file);
         const favBtn = document.createElement("button");
@@ -2402,7 +2550,7 @@
           toggleTrackInSelectedPlaylist(track.file);
         });
 
-        actions.append(playTrackBtn, favBtn, addPlBtn);
+        actions.append(favBtn, addPlBtn);
         li.append(infoArea, actions);
         playlistEl.appendChild(li);
       });
@@ -2682,6 +2830,118 @@
       }
     });
 
+    // ===== Equalizador da capa (Web Audio API) =====
+    // Barrinhas verticais RETAS dentro da capa, no lugar da bolinha
+    // girando. Cada coluna tem 15 segmentos empilhados: 5 verdes
+    // embaixo, 5 amarelos no meio, 5 vermelhos em cima. A quantidade de
+    // segmentos acesos segue a intensidade do som naquela frequência.
+    // O AudioContext é criado no primeiro play (gesto do usuário); se o
+    // navegador bloquear ou não tiver Web Audio, o player NÃO quebra —
+    // as barrinhas só ficam paradas (baixas) e o resto funciona.
+    const eqCanvas = document.getElementById("eq-canvas");
+    const eqCtx = eqCanvas ? eqCanvas.getContext("2d") : null;
+    const EQ_COLS = 10;
+    const EQ_SEGMENTS = 15; // 5 verdes + 5 amarelos + 5 vermelhos
+    let eqAudioCtx = null;
+    let eqAnalyser = null;
+    let eqFreqData = null;
+    let eqReady = false;
+    let eqRafId = 0;
+
+    function eqSizeCanvas() {
+      if (!eqCanvas || !coverEl) return;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const w = Math.max(1, Math.round(coverEl.clientWidth * dpr));
+      const h = Math.max(1, Math.round(coverEl.clientHeight * dpr));
+      if (eqCanvas.width !== w || eqCanvas.height !== h) {
+        eqCanvas.width = w;
+        eqCanvas.height = h;
+      }
+    }
+
+    function eqInitAudio() {
+      if (eqReady) return true;
+      try {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return false;
+        eqAudioCtx = new AC();
+        const source = eqAudioCtx.createMediaElementSource(audio);
+        eqAnalyser = eqAudioCtx.createAnalyser();
+        eqAnalyser.fftSize = 256;
+        eqAnalyser.smoothingTimeConstant = 0.75;
+        source.connect(eqAnalyser);
+        eqAnalyser.connect(eqAudioCtx.destination);
+        eqFreqData = new Uint8Array(eqAnalyser.frequencyBinCount);
+        eqReady = true;
+        return true;
+      } catch (_) {
+        eqAudioCtx = null;
+        eqAnalyser = null;
+        eqFreqData = null;
+        eqReady = false;
+        return false;
+      }
+    }
+
+    function eqDraw() {
+      if (!eqCtx || !eqCanvas) return;
+      const w = eqCanvas.width;
+      const h = eqCanvas.height;
+      eqCtx.clearRect(0, 0, w, h);
+      const pad = Math.max(2, Math.round(w * 0.06));
+      const gap = Math.max(1, Math.round(w * 0.02));
+      const innerW = w - pad * 2;
+      const colW = (innerW - gap * (EQ_COLS - 1)) / EQ_COLS;
+      const innerH = h - pad * 2;
+      const segH = innerH / EQ_SEGMENTS;
+      const segGap = Math.max(1, segH * 0.18);
+      // Pausado (ou sem áudio): sem dados — barrinhas baixas/paradas.
+      const live = !audio.paused && eqAnalyser && eqFreqData;
+      if (live) eqAnalyser.getByteFrequencyData(eqFreqData);
+      for (let c = 0; c < EQ_COLS; c++) {
+        let level = 0;
+        if (live) {
+          // Frequências baixas/médias, as mais presentes na música.
+          const bin = 1 + Math.floor((c / EQ_COLS) * (eqFreqData.length * 0.6));
+          level = eqFreqData[Math.min(bin, eqFreqData.length - 1)] / 255;
+        }
+        const lit = Math.round(level * EQ_SEGMENTS);
+        for (let s = 0; s < EQ_SEGMENTS; s++) {
+          eqCtx.fillStyle = s < 5 ? "#22c55e" : s < 10 ? "#eab308" : "#ef4444";
+          eqCtx.globalAlpha = s < lit ? 1 : 0.14;
+          const x = pad + c * (colW + gap);
+          const y = pad + innerH - (s + 1) * segH + segGap / 2;
+          eqCtx.fillRect(x, y, colW, Math.max(1, segH - segGap));
+        }
+      }
+      eqCtx.globalAlpha = 1;
+    }
+
+    function eqTick() {
+      eqRafId = 0;
+      if (audio.paused) { eqDraw(); return; } // parou: desenha parado e encerra
+      eqDraw();
+      eqRafId = requestAnimationFrame(eqTick);
+    }
+
+    function eqStart() {
+      if (!eqCtx) return;
+      eqSizeCanvas();
+      if (!eqInitAudio()) { eqDraw(); return; } // sem Web Audio: barrinhas paradas
+      if (eqAudioCtx && eqAudioCtx.state === "suspended") eqAudioCtx.resume().catch(() => {});
+      if (!eqRafId) eqRafId = requestAnimationFrame(eqTick);
+    }
+
+    function eqStop() {
+      if (eqRafId) { cancelAnimationFrame(eqRafId); eqRafId = 0; }
+      if (eqAudioCtx && eqAudioCtx.state === "running") eqAudioCtx.suspend().catch(() => {});
+      eqDraw(); // barrinhas baixas/paradas
+    }
+
+    window.addEventListener("resize", () => { eqSizeCanvas(); eqDraw(); });
+    eqSizeCanvas();
+    eqDraw();
+
     audio.addEventListener("loadedmetadata", () => {
       consecutiveErrorSkips = 0;
       durationEl.textContent = formatTime(audio.duration);
@@ -2697,12 +2957,14 @@
     audio.addEventListener("play", () => {
       consecutiveErrorSkips = 0;
       setPlayIcon(true);
+      eqStart();
       renderPlaylist();
       if ("mediaSession" in navigator) navigator.mediaSession.playbackState = "playing";
     });
 
     audio.addEventListener("pause", () => {
       setPlayIcon(false);
+      eqStop();
       renderPlaylist();
       if ("mediaSession" in navigator) navigator.mediaSession.playbackState = "paused";
     });
