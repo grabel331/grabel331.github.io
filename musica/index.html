@@ -1244,6 +1244,154 @@
     @media (max-width: 640px) {
       .std-bar a { font-size: 13px; padding: 3px 5px; margin: 0 6px; }
     }
+
+    /* ===== Botao Cantores (o texto "// musicas diversas · web player" virou botao) ===== */
+    button.topbar-brand {
+      background: transparent;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px 10px;
+      cursor: pointer;
+      font-family: inherit;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      -webkit-tap-highlight-color: transparent;
+    }
+    button.topbar-brand:hover,
+    button.topbar-brand:focus-visible {
+      border-color: var(--accent);
+      color: var(--accent);
+      outline: none;
+    }
+    button.topbar-brand[aria-expanded="true"] {
+      border-color: var(--accent);
+      color: var(--accent);
+      background: rgba(56, 189, 248, 0.09);
+    }
+    .topbar-brand .brand-short { display: none; }
+    .topbar-brand .artists-count {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 1px 8px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: var(--text);
+      white-space: nowrap;
+    }
+    button.topbar-brand:hover .artists-count,
+    button.topbar-brand[aria-expanded="true"] .artists-count {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    /* ===== Painel de cantores ===== */
+    .artists-panel {
+      position: fixed;
+      top: calc(50px + var(--topbar-h) + 8px);
+      right: 12px;
+      z-index: 200;
+      width: min(340px, calc(100vw - 24px));
+      max-height: min(70vh, 560px);
+      display: flex;
+      flex-direction: column;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      box-shadow: 0 18px 50px rgba(0, 0, 0, 0.5);
+      overflow: hidden;
+    }
+    .artists-panel[hidden] { display: none; }
+    .artists-panel-head {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+    .artists-panel-head strong { font-size: 0.95rem; }
+    .artists-panel-total { color: var(--muted); font-size: 0.8rem; }
+    .artists-panel-head .mini-btn { margin-left: auto; }
+    .artists-panel-tools {
+      display: flex;
+      gap: 8px;
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+    .artists-panel-tools .search-input { flex: 1; min-width: 0; }
+    .artists-list {
+      list-style: none;
+      margin: 0;
+      padding: 6px;
+      overflow-y: auto;
+      min-height: 0;
+    }
+    .artists-list li button {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      width: 100%;
+      background: none;
+      border: 1px solid transparent;
+      border-radius: 8px;
+      color: var(--text);
+      padding: 8px 10px;
+      font-size: 0.9rem;
+      text-align: left;
+      cursor: pointer;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .artists-list li button:hover { background: var(--panel-2); }
+    .artists-list li button.active {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+    .artists-list .artist-name {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .artists-list .artist-count {
+      color: var(--muted);
+      font-size: 0.78rem;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .artists-list .artists-empty {
+      padding: 14px 10px;
+      color: var(--muted);
+      font-size: 0.85rem;
+      text-align: center;
+    }
+
+    /* ===== Chip do filtro por cantor ===== */
+    .artist-filter-chip {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      background: var(--panel-2);
+      border: 1px solid var(--accent);
+      border-radius: 8px;
+      padding: 7px 10px;
+      font-size: 0.85rem;
+    }
+    .artist-filter-chip[hidden] { display: none; }
+    .artist-filter-chip strong { color: var(--accent); }
+
+    @media (max-width: 820px) {
+      .topbar-brand .brand-full { display: none; }
+      .topbar-brand .brand-short { display: inline; }
+    }
+    @media (max-width: 480px) {
+      button.topbar-brand { display: inline-flex; max-width: none; }
+      .topbar-brand .count-word { display: none; }
+      .artists-panel { top: calc(50px + var(--topbar-h) + 6px); right: 8px; width: calc(100vw - 16px); }
+    }
 </style>
 </head>
 <body>
@@ -1260,7 +1408,11 @@
   <header class="topbar">
     <div class="topbar-left"></div>
     <div class="topbar-right">
-      <span class="topbar-brand">// musicas diversas · web player</span>
+      <button id="artists-btn" class="topbar-brand" type="button" aria-haspopup="dialog" aria-expanded="false" title="Ver todos os cantores">
+        <span class="brand-full">// musicas diversas · web player</span>
+        <span class="brand-short">🎤 Cantores</span>
+        <span class="artists-count"><span id="artists-count-num">–</span><span class="count-word"> cantores</span></span>
+      </button>
       <label class="theme-picker" title="Escolher tema">
         <span aria-hidden="true">Tema</span>
         <select id="theme-select" aria-label="Escolher tema visual">
@@ -1281,6 +1433,19 @@
     </div>
   </header>
 
+  <div id="artists-panel" class="artists-panel" hidden role="dialog" aria-label="Cantores">
+    <div class="artists-panel-head">
+      <strong>Cantores</strong>
+      <span id="artists-panel-total" class="artists-panel-total"></span>
+      <button id="artists-panel-close" class="mini-btn" type="button" aria-label="Fechar lista de cantores">✕</button>
+    </div>
+    <div class="artists-panel-tools">
+      <input id="artists-filter-input" class="search-input" type="search" placeholder="Buscar cantor..." aria-label="Buscar cantor" autocomplete="off" />
+      <button id="artists-clear-filter" class="mini-btn" type="button" title="Mostrar todas as músicas">Ver todas</button>
+    </div>
+    <ul id="artists-list" class="artists-list"></ul>
+  </div>
+
   <main class="player-stage">
     <section class="tracks-panel" aria-label="Lista de faixas">
       <div class="library-tools">
@@ -1297,6 +1462,11 @@
             aria-label="Buscar música"
           />
           <button id="clear-search-btn" class="mini-btn" type="button" title="Limpar busca">Limpar</button>
+        </div>
+
+        <div id="artist-filter-chip" class="artist-filter-chip" hidden>
+          <span>Cantor: <strong id="artist-filter-name"></strong></span>
+          <button id="artist-filter-clear" class="mini-btn" type="button" title="Limpar filtro por cantor">Limpar ✕</button>
         </div>
 
         <div class="view-tabs-row">
@@ -1450,6 +1620,18 @@
     const exportM3uBtn = document.getElementById("export-m3u-btn");
     const importPlaylistsFile = document.getElementById("import-playlists-file");
 
+    const artistsBtn = document.getElementById("artists-btn");
+    const artistsCountNumEl = document.getElementById("artists-count-num");
+    const artistsPanel = document.getElementById("artists-panel");
+    const artistsPanelTotal = document.getElementById("artists-panel-total");
+    const artistsPanelClose = document.getElementById("artists-panel-close");
+    const artistsFilterInput = document.getElementById("artists-filter-input");
+    const artistsClearFilterBtn = document.getElementById("artists-clear-filter");
+    const artistsListEl = document.getElementById("artists-list");
+    const artistFilterChip = document.getElementById("artist-filter-chip");
+    const artistFilterName = document.getElementById("artist-filter-name");
+    const artistFilterClear = document.getElementById("artist-filter-clear");
+
     const playBtn = document.getElementById("play-btn");
     const playIcon = document.getElementById("play-icon");
     const prevBtn = document.getElementById("prev-btn");
@@ -1483,6 +1665,12 @@
     let currentView = "all";
     let sortMode = "default";
     let selectedPlaylistName = "";
+
+    let artistFilterKey = "";
+    let artistFilterNameText = "";
+    let artistIndex = []; // [{ key, name, count }] A-Z em pt-BR, "Outros" por ultimo
+    let artistSingerCount = 0;
+    let artistByFile = new Map(); // file -> { name, key } (extracao em cache, sem tocar em track.artist)
     let favorites = new Set();
     let playlists = Object.create(null);
 
@@ -1715,6 +1903,215 @@
         .trim();
     }
 
+    // ===== Extração de cantor a partir do nome do arquivo =====
+    // As faixas não têm metadado de artista (artist é sempre "Música"),
+    // então o cantor é inferido do nome do arquivo, que segue o padrão
+    // de título de YouTube: "Artista - Música ..." (com número de faixa
+    // opcional no início e sufixo de canal no fim). A extração roda sobre
+    // track.file (o nome cru); o título formatado não serve, porque
+    // formatTitleFromFilename troca "-" por espaço e apaga o separador.
+    const ARTIST_ALIASES = {
+      "racionais mc's": "Racionais",
+      "racionais mcs": "Racionais",
+      "racionais mc": "Racionais"
+    };
+    const ARTIST_SEP = /\s*[–—]\s*|\s+-\s*|\s*-\s+/;
+
+    function artistCleanSegment(raw) {
+      let x = String(raw || "").trim();
+      x = x.replace(/\(MP3_\d+K\)/gi, "").replace(/\[MP3_\d+K\]/gi, "");
+      x = x.replace(/\[[^\]]*\]/g, "");
+      x = x.replace(/_+/g, " ");
+      x = x.replace(/\s*\(\d+\)\s*$/, "");
+      x = x.replace(/\s+/g, " ").trim();
+      x = x.replace(/^[.\-–—_,\s]+/, "").replace(/[\-–—_,\s.]+$/, "");
+      x = x.replace(/^[^\p{L}\p{N}]+/u, "");
+      return x.trim();
+    }
+
+    function artistStripLead(base) {
+      let x = String(base || "").replace(/\.(mp3|ogg|wav|m4a|flac)$/i, "").trim();
+      x = x.replace(/^\s*\d{1,3}\s*[.\-–_]\s*/, "");
+      x = x.replace(/^\s*[-–—]+\s*/, "");
+      return x;
+    }
+
+    function artistIsJunk(name) {
+      if (!name) return true;
+      if (/^(free|type beat|beat|instrumental|official|video|clipe|lyrics?|dvd)$/i.test(name)) return true;
+      if (/type beat/i.test(name) && /free/i.test(name)) return true;
+      if (/video clipe/i.test(name) || /\bbpm\b/i.test(name) || /instrumental/i.test(name) || /\bbeat\b/i.test(name) || /playlist/i.test(name) || /medley/i.test(name)) return true;
+      return false;
+    }
+
+    function artistApplyAlias(name) {
+      const key = String(name || "").toLowerCase();
+      return ARTIST_ALIASES[key] || name;
+    }
+
+    function artistSplitSegments(filename) {
+      return artistStripLead(filename).split(ARTIST_SEP).map((s) => s.trim()).filter(Boolean);
+    }
+
+    // Passo 1: cantor = trecho antes do primeiro separador ("Artista - Música").
+    function extractArtistV1(track) {
+      const src = (track && (track.file || track.title)) || "";
+      const segs = artistSplitSegments(src);
+      if (!segs.length) return "Outros";
+      let first = segs[0];
+      if (segs.length === 1) {
+        if (first.includes(" _ ")) first = first.split(" _ ")[0].trim();
+        else return "Outros";
+      }
+      first = artistApplyAlias(artistCleanSegment(first));
+      return artistIsJunk(first) ? "Outros" : first || "Outros";
+    }
+
+    // Passo 2 (dentro de rebuildArtistIndex): corrige arquivos no formato
+    // invertido ("Música - Artista") e colaborações ("A e B - Música - A"),
+    // quando um trecho posterior casa com um cantor já conhecido.
+    function rebuildArtistIndex() {
+      const counts = new Map();
+      allTracks.forEach((track) => {
+        const name = extractArtistV1(track);
+        const key = name.toLowerCase();
+        if (!counts.has(key)) counts.set(key, { name, count: 0, casings: new Map() });
+        const entry = counts.get(key);
+        entry.count++;
+        entry.casings.set(name, (entry.casings.get(name) || 0) + 1);
+      });
+      const strong = new Set(
+        [...counts.entries()].filter(([key, e]) => e.count >= 2 && key !== "outros").map(([key]) => key)
+      );
+      const allKnown = new Set([...counts.keys()].filter((key) => key !== "outros"));
+      const finalCounts = new Map();
+      artistByFile = new Map();
+      allTracks.forEach((track) => {
+        const segs = artistSplitSegments((track && (track.file || track.title)) || "")
+          .map((s) => artistApplyAlias(artistCleanSegment(s)))
+          .filter(Boolean);
+        let name = extractArtistV1(track);
+        if (segs.length >= 2) {
+          const firstKey = segs[0].toLowerCase();
+          const firstKnownCount = counts.get(firstKey) ? counts.get(firstKey).count : 0;
+          for (let i = 1; i < segs.length; i++) {
+            const key = segs[i].toLowerCase();
+            if (strong.has(key) || (firstKnownCount <= 1 && allKnown.has(key))) {
+              name = counts.get(key).name;
+              break;
+            }
+          }
+        }
+        if (name === "Outros") {
+          for (const seg of segs) {
+            const key = seg.toLowerCase();
+            if (strong.has(key)) { name = counts.get(key).name; break; }
+          }
+        }
+        const key = name.toLowerCase();
+        artistByFile.set(track.file, { name, key });
+        if (!finalCounts.has(key)) finalCounts.set(key, { name, count: 0, casings: new Map() });
+        const entry = finalCounts.get(key);
+        entry.count++;
+        entry.casings.set(name, (entry.casings.get(name) || 0) + 1);
+      });
+      const list = [...finalCounts.entries()].map(([key, e]) => {
+        const display = [...e.casings.entries()].sort((a, b) => b[1] - a[1])[0][0];
+        return { key, name: display, count: e.count };
+      });
+      list.sort((a, b) => {
+        if (a.key === "outros") return 1;
+        if (b.key === "outros") return -1;
+        return a.name.localeCompare(b.name, "pt-BR", { sensitivity: "base" });
+      });
+      artistIndex = list;
+      artistSingerCount = list.filter((e) => e.key !== "outros").length;
+      updateArtistsUI();
+    }
+
+    function updateArtistsUI() {
+      const total = artistSingerCount;
+      artistsCountNumEl.textContent = allTracks.length ? String(total) : "–";
+      artistsPanelTotal.textContent = allTracks.length
+        ? `${total} ${total === 1 ? "cantor" : "cantores"} · ${allTracks.length} músicas`
+        : "";
+      artistsBtn.title = allTracks.length ? `Ver todos os cantores (${total})` : "Ver todos os cantores";
+      if (!artistsPanel.hidden) renderArtistsList();
+      updateArtistFilterChip();
+    }
+
+    function renderArtistsList() {
+      const q = (artistsFilterInput.value || "").trim().toLowerCase();
+      artistsListEl.innerHTML = "";
+      const rows = artistIndex.filter((e) => !q || e.name.toLowerCase().includes(q));
+      if (!rows.length) {
+        const li = document.createElement("li");
+        li.innerHTML = '<div class="artists-empty">Nenhum cantor encontrado.</div>';
+        artistsListEl.appendChild(li);
+        return;
+      }
+      rows.forEach((entry) => {
+        const li = document.createElement("li");
+        const btn = document.createElement("button");
+        btn.type = "button";
+        if (entry.key === artistFilterKey) btn.classList.add("active");
+        const nameSpan = document.createElement("span");
+        nameSpan.className = "artist-name";
+        nameSpan.textContent = entry.key === "outros" ? "Outros" : entry.name;
+        const countSpan = document.createElement("span");
+        countSpan.className = "artist-count";
+        countSpan.textContent = `${entry.count} ${entry.count === 1 ? "música" : "músicas"}`;
+        btn.append(nameSpan, countSpan);
+        btn.addEventListener("click", () => {
+          if (artistFilterKey === entry.key) clearArtistFilter();
+          else setArtistFilter(entry.key, entry.name);
+          closeArtistsPanel();
+        });
+        li.appendChild(btn);
+        artistsListEl.appendChild(li);
+      });
+    }
+
+    function setArtistFilter(key, name) {
+      artistFilterKey = key;
+      artistFilterNameText = name;
+      updateArtistFilterChip();
+      applyFilters(activePlayingFile || currentTrack()?.file || null, false);
+    }
+
+    function clearArtistFilter() {
+      if (!artistFilterKey) return;
+      artistFilterKey = "";
+      artistFilterNameText = "";
+      updateArtistFilterChip();
+      applyFilters(activePlayingFile || currentTrack()?.file || null, false);
+    }
+
+    function updateArtistFilterChip() {
+      if (!artistFilterKey) {
+        artistFilterChip.hidden = true;
+        return;
+      }
+      artistFilterChip.hidden = false;
+      artistFilterName.textContent = artistFilterKey === "outros" ? "Outros" : artistFilterNameText;
+    }
+
+    function openArtistsPanel() {
+      renderArtistsList();
+      artistsPanel.hidden = false;
+      artistsBtn.setAttribute("aria-expanded", "true");
+    }
+
+    function closeArtistsPanel() {
+      artistsPanel.hidden = true;
+      artistsBtn.setAttribute("aria-expanded", "false");
+    }
+
+    function toggleArtistsPanel() {
+      if (artistsPanel.hidden) openArtistsPanel();
+      else closeArtistsPanel();
+    }
+
     function resolveAudioSrc(track) {
       if (track && typeof track.src === "string" && isSafeMediaUrl(track.src)) {
         return track.src;
@@ -1820,6 +2217,14 @@
             (t.title || "").toLowerCase().includes(q) ||
             (t.file || "").toLowerCase().includes(q)
         );
+      }
+
+      if (artistFilterKey) {
+        base = base.filter((t) => {
+          const hit = artistByFile.get(t.file);
+          const key = hit ? hit.key : extractArtistV1(t).toLowerCase();
+          return key === artistFilterKey;
+        });
       }
 
       return sortTrackList(base, sortMode);
@@ -2132,6 +2537,32 @@
       applyFilters(activePlayingFile || currentTrack()?.file || null, false);
     });
 
+    artistsBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      toggleArtistsPanel();
+    });
+
+    artistsPanelClose.addEventListener("click", closeArtistsPanel);
+
+    artistsClearFilterBtn.addEventListener("click", () => {
+      clearArtistFilter();
+      renderArtistsList();
+    });
+
+    artistsFilterInput.addEventListener("input", renderArtistsList);
+
+    artistFilterClear.addEventListener("click", clearArtistFilter);
+
+    document.addEventListener("click", (e) => {
+      if (!artistsPanel.hidden && !artistsPanel.contains(e.target) && !artistsBtn.contains(e.target)) {
+        closeArtistsPanel();
+      }
+    });
+
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && !artistsPanel.hidden) closeArtistsPanel();
+    });
+
     sortSelect.addEventListener("change", () => {
       sortMode = sortSelect.value;
       applyFilters(activePlayingFile || currentTrack()?.file || null, false);
@@ -2389,6 +2820,7 @@
           .then((updated) => {
             if (updated.length && JSON.stringify(updated) !== JSON.stringify(allTracks)) {
               allTracks = updated;
+              rebuildArtistIndex();
               applyFilters(activePlayingFile || currentTrack()?.file || null, false);
             }
           })
@@ -2414,6 +2846,7 @@
         return;
       }
 
+      rebuildArtistIndex();
       visibleTracks = computeVisibleTracks();
       buildQueue();
       renderPlaylist();
