@@ -1333,8 +1333,9 @@
     .artist-filter-chip strong { color: var(--accent); }
 
     @media (max-width: 480px) {
-      /* No celular mostra só o número ("271"), sem a palavra "cantores". */
-      #artists-count-word { display: none; }
+      /* No celular mostra o número com a palavra ("271 cantores"): só o
+         número não diz o que é. A fileira de abas quebra de linha, então
+         o texto maior não estoura o layout. */
       .artists-panel { top: calc(50px + var(--topbar-h) + 6px); right: 8px; width: calc(100vw - 16px); }
     }
 </style>
