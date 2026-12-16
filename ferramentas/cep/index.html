@@ -167,6 +167,16 @@
                 padding: 10px;
             }
         }
+
+        /* Em telas estreitas (até ~760px) a caixa de pesquisa cobre quase toda
+           a largura e o botão "Página Inicial" ficava escondido atrás dela.
+           No celular ele desce para o canto inferior esquerdo, que está livre. */
+        @media (max-width: 760px) {
+            .top-left-controls {
+                top: auto;
+                bottom: 16px;
+            }
+        }
     </style>
 </head>
 <body>
