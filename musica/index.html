@@ -2623,6 +2623,7 @@
       renderPlaylist();
 
       if (autoPlay) {
+        eqStart(); // retoma o AudioContext antes de tocar
         audio.play().catch(() => {
           if (requestId === loadSequence) setStatus("Clique no botão Play para iniciar a reprodução.");
         });
@@ -2636,6 +2637,7 @@
         return;
       }
       if (audio.paused) {
+        eqStart(); // retoma o AudioContext dentro do clique (gesto do usuário)
         audio.play().catch(() => setStatus("Erro ao iniciar o áudio."));
       } else {
         audio.pause();
@@ -2934,7 +2936,10 @@
 
     function eqStop() {
       if (eqRafId) { cancelAnimationFrame(eqRafId); eqRafId = 0; }
-      if (eqAudioCtx && eqAudioCtx.state === "running") eqAudioCtx.suspend().catch(() => {});
+      // NÃO suspender o AudioContext: com o MediaElementSource ligado, um
+      // contexto suspenso deixa o áudio mudo mesmo com o player "tocando".
+      // O contexto, uma vez retomado, fica rodando (custo desprezível) e o
+      // som sempre passa. Só paramos a animação e desenhamos as barrinhas baixas.
       eqDraw(); // barrinhas baixas/paradas
     }
 
