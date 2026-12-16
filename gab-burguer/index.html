@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>Gab Burguer 3D - Gabriel Pereira</title>
+  <title>Gaburguer 3D - Gabriel Pereira</title>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r147/three.min.js"></script>
   <style>
     * { box-sizing: border-box; }
@@ -104,20 +104,39 @@
       font-size: 1.6rem; width: 64px; height: 56px;
       border-radius: 12px; border: 2px solid #0b2545; background: #fff;
     }
-    @media (pointer: coarse) { .touchpad { display: flex; } }
-    @media (max-width: 640px) {
-      .game { padding: 0.4rem; }
-      .stage { border-width: 6px; border-radius: 10px; }
-      #game { height: 420px; }
+    /* v5: no celular o jogo é FULL SCREEN (só deslizar o dedo, sem teclas na tela). */
+    @media (pointer: coarse) { .touchpad { display: none !important; } }
+    @media (max-width: 640px), (pointer: coarse) {
+      html, body { height: 100%; }
+      .game { max-width: 100vw; padding: 0; margin: 0; }
+      .stage { max-width: 100vw; border: none; border-radius: 0; box-shadow: none; margin: 0; }
+      #game { height: calc(100vh - 96px); height: calc(100dvh - 96px); }
       .hud { font-size: 0.8rem; }
-      .keys { font-size: 0.8rem; }
+      .keys { display: none; }
+      .touchpad { display: none !important; }
+      .below { margin-top: 0.4rem; }
+      .below button { padding: 0.4rem 0.8rem; }
     }
+    /* v5: bonequinho no vaso + cronômetro da tela do banheiro. */
+    .bath-art { width: 100%; max-width: 260px; height: auto; }
+    .bath-timer { width: 84px; height: 84px; }
+    .bath-timer .ring-bg { fill: none; stroke: rgba(255,255,255,0.25); stroke-width: 8; }
+    .bath-timer .ring-fg { fill: none; stroke: #ffb703; stroke-width: 8; stroke-linecap: round; transform: rotate(-90deg); transform-origin: 50% 50%; }
+    .bath-timer text { fill: #fff; font-size: 34px; font-weight: bold; text-anchor: middle; }
+    @keyframes poopFall { 0% { transform: translateY(0); opacity: 0; } 15% { opacity: 1; } 70% { transform: translateY(26px); opacity: 1; } 100% { transform: translateY(34px); opacity: 0; } }
+    @keyframes strainShake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-1.5px); } 75% { transform: translateX(1.5px); } }
+    @keyframes sweatDrop { 0% { transform: translateY(0); opacity: 0; } 30% { opacity: 1; } 100% { transform: translateY(14px); opacity: 0; } }
+    .poop { animation: poopFall 1.6s ease-in infinite; }
+    .strain { animation: strainShake 0.35s ease-in-out infinite; }
+    .sweat { animation: sweatDrop 1.6s ease-in infinite; }
+    .bath-title { font-size: clamp(2rem, 8vw, 3.2rem); font-weight: 900; letter-spacing: 0.08em; line-height: 1.1; }
+    .bath-sub { font-size: 1.4rem; font-weight: bold; }
   </style>
 </head>
 <body>
   <header class="topbar">
     <a class="home-btn" href="https://gabrielpereira.net.eu.org/">🏠 Página inicial</a>
-    <span class="topbar-brand">🍔 Gab Burguer</span>
+    <span class="topbar-brand">🍔 Gaburguer</span>
   </header>
 
   <div class="below">
@@ -134,22 +153,48 @@
         <span id="hudDist">0 m</span>
         <span id="hudHearts">❤️❤️❤️</span>
       </div>
-      <div class="fatlabel">😋 Gordura</div>
+      <div class="fatlabel" id="fatLabel">😋 Gordura</div>
       <div class="fatbar"><div id="fatFill"></div></div>
       <div id="floatLayer"></div>
 
       <div class="overlay" id="menuOv">
         <div class="big">🍔🏖️</div>
-        <h1>Gab Burguer 3D</h1>
+        <h1>Gaburguer 3D</h1>
         <p id="menuText">Corre, pega hambúrguer e desvia. Quanto mais come, mais rápido — e mais gordo — fica.</p>
         <p>← → pista • ↑ pula • ↓ desliza • 🚻 banheiro alivia a gordura</p>
         <button class="btn" id="startBtn">▶ Jogar</button>
       </div>
 
       <div class="overlay" id="bathOv" hidden>
-        <div class="big">🚻💩</div>
-        <h2>Alívio!</h2>
-        <p id="bathText">Parada no banheiro do checkpoint. Voltando em 5...</p>
+        <svg class="bath-art" viewBox="0 0 260 150" role="img" aria-label="Bonequinho sentado no vaso">
+          <!-- vaso -->
+          <rect x="95" y="18" width="70" height="46" rx="6" fill="#f8f9fa" stroke="#0b2545" stroke-width="3"/>
+          <rect x="103" y="26" width="54" height="10" rx="4" fill="#118ab2"/>
+          <ellipse cx="130" cy="78" rx="52" ry="12" fill="#f8f9fa" stroke="#0b2545" stroke-width="3"/>
+          <path d="M82 84 h96 v34 a10 10 0 0 1 -10 10 h-76 a10 10 0 0 1 -10 -10 z" fill="#f8f9fa" stroke="#0b2545" stroke-width="3"/>
+          <rect x="150" y="88" width="26" height="12" rx="4" fill="#118ab2"/>
+          <!-- bonequinho: regata vermelha, bermuda azul escuro, coque, descalço -->
+          <g class="strain">
+            <circle cx="118" cy="34" r="13" fill="#c98d5f"/>
+            <circle cx="118" cy="20" r="5" fill="#222222"/>
+            <path d="M110 34 q4 4 8 0" stroke="#222222" stroke-width="2" fill="none"/>
+            <path d="M106 30 l6 2 M124 32 l6 -2" stroke="#222222" stroke-width="2" fill="none"/>
+            <circle class="sweat" cx="132" cy="28" r="3" fill="#9fd8f7"/>
+          </g>
+          <rect x="106" y="48" width="26" height="26" rx="6" fill="#e63946"/>
+          <rect x="102" y="72" width="12" height="18" rx="5" fill="#c98d5f"/>
+          <rect x="126" y="72" width="12" height="18" rx="5" fill="#c98d5f"/>
+          <rect x="100" y="86" width="16" height="8" rx="3" fill="#1d3557"/>
+          <rect x="124" y="86" width="16" height="8" rx="3" fill="#1d3557"/>
+          <text class="poop" x="150" y="96" font-size="20">💩</text>
+        </svg>
+        <div class="bath-title">CHECK POINT</div>
+        <div class="bath-sub">cagando</div>
+        <svg class="bath-timer" viewBox="0 0 100 100" role="img" aria-label="Contagem regressiva">
+          <circle class="ring-bg" cx="50" cy="50" r="44"/>
+          <circle id="bathRing" class="ring-fg" cx="50" cy="50" r="44"/>
+          <text id="bathNum" x="50" y="62">5</text>
+        </svg>
       </div>
 
       <div class="overlay" id="overOv" hidden>
@@ -173,7 +218,7 @@
   </main>
 <script>
 'use strict';
-// ---------- Gab Burguer v4: corredor 3D nas ruas do centro histórico ----------
+// ---------- Gaburguer v5: corredor 3D nas ruas do centro histórico ----------
 // Cenário modelado nas ruas reais (casinhas coloniais, mar, morros). Sem mapa embaixo:
 // o cenário É o mapa. Sem nomes de cidade visíveis no jogo.
 // Código original, escrito do zero. Modelos feitos só com primitivas do
@@ -202,7 +247,8 @@ function newState() {
     speed: 16, baseSpeed: 16,
     objects: [], scenery: [], dashes: [], clouds: [],
     spawnT: 0, decorT: 0, bathT: 0, bathPending: false,
-    invulnT: 0, bathTimer: 0, runPhase: 0, milestone: 0,
+    invulnT: 0, bathTimer: 0, runPhase: 0, milestone: 0, bathLane: null, ambT: 0,
+    overFull: 0, missedBaths: 0, explodeT: 0, particles: [],
     muted: false, threeOK: false
   };
 }
@@ -226,6 +272,7 @@ function beep(freq, dur, type) {
 // ---------- Three.js: cena, luz, câmera ----------
 let scene, camera, renderer, player, playerParts = {};
 let hemi, sunLight;
+let seaTex = null; // v5: textura do mar com listras que se movem
 const clock = { last: 0 };
 
 function mat(color, opts) {
@@ -240,8 +287,8 @@ function initMaterials() {
   asphalt: mat(0x4a4a55), asphaltLight: mat(0x5a5a66),
   sand: mat(0xf2d8a7), sea: mat(0x1d8a99), seaLight: mat(0x2a9d8f),
   white: mat(0xffffff), yellow: mat(0xffd93d), red: mat(0xe63946),
-  skin: mat(0xc98d5f), hair: mat(0x222222), tank: mat(0xffffff),
-  shorts: mat(0xe63946), blue: mat(0x118ab2), dark: mat(0x222831),
+  skin: mat(0xc98d5f), hair: mat(0x222222), tank: mat(0xe63946), // v5: regata VERMELHA pra destacar
+  shorts: mat(0x1d3557), blue: mat(0x118ab2), dark: mat(0x222831), // v5: bermuda azul escuro (não vira bloco vermelho)
   green: mat(0x2e9e4f), greenDark: mat(0x1e7a38), trunk: mat(0x8a5a2b),
   bun: mat(0xe8a34c), patty: mat(0x6b3a1f), lettuce: mat(0x7bc043),
   trainRed: mat(0xd62828), trainSilver: mat(0xd9d9d9), glass: mat(0x9fd8f7),
@@ -259,7 +306,19 @@ function initMaterials() {
   churchY: mat(0xf2d38a), grass: mat(0x6a9a52), leafD: mat(0x2e6b34),
   boatW: mat(0xf7f7f2), boatB: mat(0x118ab2),
   shopPink: mat(0xe85d75), shopGreen: mat(0x06a77d), awnBlack: mat(0x222831),
-  hotelY: mat(0xefe3a8), signD: mat(0x222831), benchW: mat(0x8a6a45)
+  hotelY: mat(0xefe3a8), signD: mat(0x222831), benchW: mat(0x8a6a45),
+  // v5: novos obstáculos e detalhes
+  headlight: mat(0xffe066, { emissive: 0xcc9900 }),
+  dogBrown: mat(0x8a5a2b), dogTan: mat(0xd9a066), turtleG: mat(0x3f7d4e),
+  turtleShell: mat(0x2e6b34), gullW: mat(0xf7f7f2), gullGray: mat(0x9aa5b1),
+  capyBrown: mat(0x7a5230), busBlue: mat(0x118ab2), busGreen: mat(0x06a77d),
+  motoRed: mat(0xd62828), motoBlack: mat(0x222831), helmetY: mat(0xffb703),
+  skin2: mat(0xe8b48a), skin3: mat(0x8a5a33), shirtOrange: mat(0xf3722c),
+  shirtPurple: mat(0x7209b7), hatStraw: mat(0xe9c46a), packBlue: mat(0x118ab2),
+  chairRed: mat(0xe63946), surfCyan: mat(0x06d6a0), binGreen: mat(0x2e7d32),
+  signBlue: mat(0x1d3557), lightRed: mat(0xd62828), lightGreen: mat(0x06a77d),
+  potTerra: mat(0xc96f4a), awnRed: mat(0xe63946), awnBlue: mat(0x118ab2),
+  awnYellow: mat(0xffb703), awnGreen: mat(0x06a77d)
   };
 }
 const HOUSE_COLORS = [0xf7f3e8, 0xf5eeda, 0xf2d38a, 0xd9a441, 0xc96f4a]; // paredes das casinhas coloniais
@@ -288,6 +347,66 @@ function cone(r, h, material, x, y, z, seg) {
   m.position.set(x || 0, y || 0, z || 0);
   m.castShadow = true; m.receiveShadow = true;
   return m;
+}
+// v5: roda em grupo — o cilindro gira dentro do grupo em torno do eixo x.
+function wheel(r, w, x, y, z) {
+  const g = new THREE.Group();
+  const c = cyl(r, r, w, M.tire, 0, 0, 0, 12);
+  c.rotation.z = Math.PI / 2;
+  g.add(c);
+  const hub = cyl(r * 0.45, r * 0.45, w + 0.02, M.white, 0, 0, 0, 10);
+  hub.rotation.z = Math.PI / 2;
+  g.add(hub);
+  g.position.set(x || 0, y || 0, z || 0);
+  return g;
+}
+// v5: texturas de canvas (baratas, sem assets externos).
+function sandTexture() {
+  const cv = document.createElement('canvas');
+  cv.width = 256; cv.height = 256;
+  const c = cv.getContext('2d');
+  c.fillStyle = '#e8d6a4'; c.fillRect(0, 0, 256, 256);
+  for (let i = 0; i < 900; i++) {
+    c.fillStyle = Math.random() < 0.5 ? '#dcc489' : '#f2e2b8';
+    c.fillRect(Math.random() * 256, Math.random() * 256, 2, 2);
+  }
+  const tex = new THREE.CanvasTexture(cv);
+  tex.wrapS = THREE.RepeatWrapping; tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(10, 24);
+  return tex;
+}
+function cobbleTexture() {
+  const cv = document.createElement('canvas');
+  cv.width = 256; cv.height = 256;
+  const c = cv.getContext('2d');
+  c.fillStyle = '#a9a99e'; c.fillRect(0, 0, 256, 256);
+  for (let y = 0; y < 8; y++) {
+    for (let x = 0; x < 8; x++) {
+      const shade = 170 + Math.floor(Math.random() * 40);
+      c.fillStyle = 'rgb(' + shade + ',' + shade + ',' + (shade - 8) + ')';
+      c.beginPath();
+      c.ellipse(x * 32 + 16 + (y % 2 ? 16 : 0), y * 32 + 16, 14, 12, 0, 0, Math.PI * 2);
+      c.fill();
+    }
+  }
+  const tex = new THREE.CanvasTexture(cv);
+  tex.wrapS = THREE.RepeatWrapping; tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(2, 40);
+  return tex;
+}
+function seaTexture() {
+  const cv = document.createElement('canvas');
+  cv.width = 256; cv.height = 256;
+  const c = cv.getContext('2d');
+  c.fillStyle = '#7d9b8f'; c.fillRect(0, 0, 256, 256);
+  c.fillStyle = 'rgba(255,255,255,0.18)';
+  for (let i = 0; i < 14; i++) {
+    c.fillRect(0, Math.random() * 256, 256, 2 + Math.random() * 3);
+  }
+  const tex = new THREE.CanvasTexture(cv);
+  tex.wrapS = THREE.RepeatWrapping; tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(4, 10);
+  return tex;
 }
 
 let threeFallbackTried = false;
@@ -339,6 +458,9 @@ function initThree() {
   sunLight.shadow.camera.top = 30; sunLight.shadow.camera.bottom = -60;
   sunLight.shadow.camera.near = 1; sunLight.shadow.camera.far = 80;
   scene.add(sunLight);
+  const fill = new THREE.DirectionalLight(0xcfe8ff, 0.35);
+  fill.position.set(-8, 10, 12);
+  scene.add(fill);
 
   buildWorld();
   player = buildPlayer();
@@ -355,20 +477,25 @@ function initThree() {
 }
 
 function buildWorld() {
-  // Chão de areia à direita da pista e faixa de areia à esquerda.
-  const ground = new THREE.Mesh(new THREE.PlaneGeometry(76, 170), M.sandL);
+  // Chão de areia à direita da pista e faixa de areia à esquerda (v5: textura de areia).
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(76, 170),
+    new THREE.MeshLambertMaterial({ map: sandTexture() }));
   ground.rotation.x = -Math.PI / 2; ground.position.set(25, -0.02, -55);
   ground.receiveShadow = true; scene.add(ground);
-  // Mar calmo (cinza-esverdeado, sem ondas) à esquerda.
-  const sea = new THREE.Mesh(new THREE.PlaneGeometry(90, 170), M.seaCalm);
+  // Mar calmo (cinza-esverdeado, sem ondas) à esquerda (v5: listras que se movem).
+  seaTex = seaTexture();
+  const sea = new THREE.Mesh(new THREE.PlaneGeometry(90, 170),
+    new THREE.MeshLambertMaterial({ map: seaTex }));
   sea.rotation.x = -Math.PI / 2; sea.position.set(-58, 0.0, -55);
   sea.receiveShadow = true; scene.add(sea);
   const seaDeep = new THREE.Mesh(new THREE.PlaneGeometry(40, 170), M.seaDeep);
   seaDeep.rotation.x = -Math.PI / 2; seaDeep.position.set(-95, -0.01, -55);
   scene.add(seaDeep);
 
-  // Rua estreita de paralelepípedos (cinza claro) + calçadas + meio-fio amarelo.
-  const road = box(8.6, 0.12, 170, M.cobble, 0, 0.06, -60, false);
+  // Rua estreita de paralelepípedos (cinza claro) + calçadas + meio-fio amarelo (v5: textura de pedra).
+  const road = new THREE.Mesh(new THREE.BoxGeometry(8.6, 0.12, 170),
+    new THREE.MeshLambertMaterial({ map: cobbleTexture() }));
+  road.position.set(0, 0.06, -60);
   road.receiveShadow = true; scene.add(road);
   const walkR = box(1.6, 0.16, 170, M.sidewalk, 5.1, 0.08, -60, false);
   const walkL = box(1.6, 0.16, 170, M.sidewalk, -5.1, 0.08, -60, false);
@@ -420,8 +547,16 @@ function buildWorld() {
     isl.castShadow = false; isl.receiveShadow = false;
     scene.add(isl);
   }
+  // Espuma branca na beira da areia.
+  const foamMat = new THREE.MeshLambertMaterial({ color: 0xffffff, transparent: true, opacity: 0.55 });
+  for (const fz of [-20, -50, -80, -110]) {
+    const foam = new THREE.Mesh(new THREE.PlaneGeometry(1.4, 9), foamMat);
+    foam.rotation.x = -Math.PI / 2;
+    foam.position.set(-12.4, 0.02, fz);
+    scene.add(foam);
+  }
   // Nuvens baixas sobre os morros + navio vermelho longe no mar.
-  for (let i = 0; i < 6; i++) spawnCloud(true);
+  for (let i = 0; i < 8; i++) spawnCloud(true);
   const ship = new THREE.Group();
   ship.add(box(4.5, 1.0, 1.4, M.red, 0, 0.5, 0));
   ship.add(box(2.0, 0.9, 1.2, M.white, -0.5, 1.4, 0));
@@ -431,6 +566,10 @@ function buildWorld() {
   // Cenário inicial já espalhado pela rua.
   for (let z = -90; z < 8; z += 7) {
     if (Math.random() < 0.75) spawnScenery(z);
+  }
+  // Gente ambiente já andando nas calçadas.
+  for (let z = -80; z < 8; z += 18) {
+    if (Math.random() < 0.6) spawnAmbientPed(z);
   }
 }
 
@@ -536,17 +675,18 @@ function makeTrain() {
     g.add(box(0.06, 0.55, 0.9, M.glass, -1.02, 1.35, -2.8 + i * 1.9, false));
     g.add(box(0.06, 0.55, 0.9, M.glass, 1.02, 1.35, -2.8 + i * 1.9, false));
   }
-  // Para-brisa da frente + faróis.
+  // Para-brisa da frente + faróis acesos.
   g.add(box(1.7, 0.7, 0.08, M.glass, 0, 1.4, 4.02, false));
-  g.add(sph(0.12, M.yellow, -0.6, 0.5, 4.05, 10, 8));
-  g.add(sph(0.12, M.yellow, 0.6, 0.5, 4.05, 10, 8));
-  // Rodas / truques.
+  g.add(sph(0.12, M.headlight, -0.6, 0.5, 4.05, 10, 8));
+  g.add(sph(0.12, M.headlight, 0.6, 0.5, 4.05, 10, 8));
+  g.add(box(1.2, 0.25, 2.0, M.roof, 0, 2.15, -1.5)); // ar-condicionado do teto
+  // Rodas / truques (giram).
+  const wheels = [];
   for (const z of [-2.6, 2.6]) {
-    const wL = cyl(0.35, 0.35, 0.2, M.tire, -0.9, 0.35, z, 10);
-    wL.rotation.z = Math.PI / 2; g.add(wL);
-    const wR = cyl(0.35, 0.35, 0.2, M.tire, 0.9, 0.35, z, 10);
-    wR.rotation.z = Math.PI / 2; g.add(wR);
+    const wL = wheel(0.35, 0.2, -0.9, 0.35, z); g.add(wL); wheels.push(wL);
+    const wR = wheel(0.35, 0.2, 0.9, 0.35, z); g.add(wR); wheels.push(wR);
   }
+  g.userData.wheels = wheels;
   return g;
 }
 function makeCar() {
@@ -555,25 +695,40 @@ function makeCar() {
   g.add(box(1.7, 0.55, 3.0, color, 0, 0.5, 0)); // corpo
   g.add(box(1.5, 0.5, 1.5, M.glass, 0, 1.0, -0.2)); // cabine/vidros
   g.add(box(1.52, 0.12, 1.52, color, 0, 1.28, -0.2)); // teto
+  const wheels = [];
   for (const [x, z] of [[-0.85, 1.0], [0.85, 1.0], [-0.85, -1.0], [0.85, -1.0]]) {
-    const w = cyl(0.32, 0.32, 0.2, M.tire, x, 0.32, z, 12);
-    w.rotation.z = Math.PI / 2;
-    g.add(w);
+    const w = wheel(0.32, 0.2, x, 0.32, z);
+    g.add(w); wheels.push(w);
   }
+  g.userData.wheels = wheels;
   g.add(box(1.5, 0.15, 0.1, M.yellow, 0, 0.45, 1.52, false)); // farol
+  g.add(sph(0.09, M.headlight, -0.5, 0.45, 1.53, 8, 6)); // faróis acesos
+  g.add(sph(0.09, M.headlight, 0.5, 0.45, 1.53, 8, 6));
   return g;
 }
+// v5: pedestre é GENTE AMBIENTE da calçada (não é obstáculo): 3 variações.
 function makePedestrian() {
   const g = new THREE.Group();
-  const shirt = [M.blue, M.red, M.green, M.carYellow][Math.floor(Math.random() * 4)];
+  const variant = Math.floor(Math.random() * 3); // 0 comum, 1 chapéu, 2 mochila
+  const shirt = [M.blue, M.red, M.green, M.carYellow, M.shirtOrange, M.shirtPurple][Math.floor(Math.random() * 6)];
+  const skin = [M.skin, M.skin2, M.skin3][Math.floor(Math.random() * 3)];
+  const hairC = [M.hair, M.white, M.dogBrown][Math.floor(Math.random() * 3)];
   const legL = new THREE.Group(); legL.position.set(-0.11, 0.85, 0);
   legL.add(box(0.15, 0.85, 0.15, M.dark, 0, -0.42, 0));
   const legR = new THREE.Group(); legR.position.set(0.11, 0.85, 0);
   legR.add(box(0.15, 0.85, 0.15, M.dark, 0, -0.42, 0));
   g.add(legL); g.add(legR);
   g.add(box(0.5, 0.6, 0.28, shirt, 0, 1.15, 0));
-  g.add(sph(0.2, M.skin, 0, 1.68, 0, 14, 10));
-  g.add(sph(0.21, M.hair, 0, 1.72, -0.02, 14, 10));
+  g.add(sph(0.2, skin, 0, 1.68, 0, 14, 10));
+  g.add(sph(0.21, hairC, 0, 1.72, -0.02, 14, 10));
+  if (variant === 1) { // chapéu de palha
+    g.add(cyl(0.3, 0.3, 0.04, M.hatStraw, 0, 1.86, 0, 14));
+    g.add(cyl(0.16, 0.18, 0.14, M.hatStraw, 0, 1.94, 0, 12));
+  }
+  if (variant === 2) { // mochila nas costas (+z)
+    g.add(box(0.34, 0.45, 0.14, M.packBlue, 0, 1.18, 0.2));
+    g.add(box(0.36, 0.1, 0.15, M.packBlue, 0, 1.42, 0.2));
+  }
   g.userData.legL = legL; g.userData.legR = legR;
   return g;
 }
@@ -643,6 +798,156 @@ function makeBathroom() {
     new THREE.MeshLambertMaterial({ map: tex }));
   sign.position.set(0, 1.85, 0.96);
   g.add(sign);
+  // v5: seta grande apontando pra baixo + placa 🚻, balançando — pra achar o banheiro de longe.
+  const arrow = cone(0.5, 1.1, M.helmetY, 0, 3.9, 0, 12);
+  arrow.rotation.x = Math.PI; // ponta pra baixo
+  g.add(arrow);
+  const cvA = document.createElement('canvas');
+  cvA.width = 128; cvA.height = 128;
+  const cA = cvA.getContext('2d');
+  cA.fillStyle = '#ffffff'; cA.fillRect(0, 0, 128, 128);
+  cA.font = '90px sans-serif'; cA.textAlign = 'center'; cA.textBaseline = 'middle';
+  cA.fillText('🚻', 64, 70);
+  const texA = new THREE.CanvasTexture(cvA);
+  const signA = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 1.5),
+    new THREE.MeshLambertMaterial({ map: texA }));
+  signA.position.set(0, 3.0, 0.96);
+  g.add(signA);
+  g.userData.arrow = arrow; g.userData.arrowSign = signA;
+  return g;
+}
+
+
+// ---------- v5: novos obstáculos ----------
+function makeDog() {
+  const g = new THREE.Group();
+  g.add(box(0.34, 0.32, 0.75, M.dogBrown, 0, 0.48, 0)); // corpo
+  g.add(sph(0.2, M.dogBrown, 0, 0.72, -0.42, 12, 10)); // cabeça na frente (-z)
+  g.add(box(0.16, 0.12, 0.18, M.dogTan, 0, 0.64, -0.58)); // focinho
+  g.add(sph(0.04, M.dark, 0, 0.68, -0.68, 6, 4)); // nariz
+  for (const s of [-1, 1]) {
+    g.add(cone(0.07, 0.18, M.dogTan, s * 0.12, 0.88, -0.38, 6)); // orelha
+  }
+  const tail = box(0.07, 0.07, 0.4, M.dogTan, 0, 0.72, 0.5);
+  tail.rotation.x = -0.6; g.add(tail);
+  const legL = new THREE.Group(); legL.position.set(-0.12, 0.34, 0);
+  const legR = new THREE.Group(); legR.position.set(0.12, 0.34, 0);
+  for (const [lg, z] of [[legL, -0.26], [legL, 0.26], [legR, -0.26], [legR, 0.26]]) {
+    lg.add(box(0.09, 0.34, 0.09, M.dogBrown, 0, -0.17, z));
+  }
+  g.add(legL); g.add(legR);
+  g.userData.legL = legL; g.userData.legR = legR; g.userData.tail = tail;
+  return g;
+}
+function makeTurtle() {
+  const g = new THREE.Group();
+  const shell = sph(0.42, M.turtleShell, 0, 0.3, 0, 16, 12);
+  shell.scale.set(1, 0.55, 1.25);
+  g.add(shell);
+  g.add(sph(0.3, M.turtleG, 0, 0.22, 0, 12, 8));
+  g.add(sph(0.14, M.turtleG, 0, 0.38, -0.5, 10, 8)); // cabeça
+  g.add(sph(0.04, M.dark, -0.06, 0.42, -0.62, 6, 4));
+  g.add(sph(0.04, M.dark, 0.06, 0.42, -0.62, 6, 4));
+  for (const [x, z] of [[-0.3, -0.3], [0.3, -0.3], [-0.3, 0.3], [0.3, 0.3]]) {
+    g.add(cyl(0.07, 0.09, 0.16, M.turtleG, x, 0.08, z, 8));
+  }
+  return g;
+}
+function makeSeagull() {
+  const g = new THREE.Group();
+  const body = sph(0.22, M.gullW, 0, 0, 0, 12, 10);
+  body.scale.set(0.8, 0.8, 1.6);
+  g.add(body);
+  g.add(sph(0.13, M.gullW, 0, 0.08, -0.36, 10, 8)); // cabeça
+  const beak = cone(0.05, 0.18, M.carYellow, 0, 0.06, -0.52, 6);
+  beak.rotation.x = -Math.PI / 2; g.add(beak);
+  const wingL = new THREE.Group(); wingL.position.set(-0.14, 0.05, 0);
+  const wingR = new THREE.Group(); wingR.position.set(0.14, 0.05, 0);
+  wingL.add(box(0.85, 0.04, 0.4, M.gullGray, -0.45, 0, 0));
+  wingR.add(box(0.85, 0.04, 0.4, M.gullGray, 0.45, 0, 0));
+  g.add(wingL); g.add(wingR);
+  g.add(box(0.16, 0.04, 0.35, M.gullGray, 0, 0.02, 0.42)); // rabo
+  g.userData.wingL = wingL; g.userData.wingR = wingR;
+  return g;
+}
+function makeCapybara() {
+  const g = new THREE.Group();
+  const body = sph(0.5, M.capyBrown, 0, 0.62, 0, 16, 12);
+  body.scale.set(0.9, 0.85, 1.5);
+  g.add(body);
+  g.add(sph(0.3, M.capyBrown, 0, 0.95, -0.62, 14, 10)); // cabeça
+  g.add(box(0.22, 0.14, 0.16, M.capyBrown, 0, 0.82, -0.88)); // focinho
+  g.add(sph(0.035, M.dark, -0.1, 1.0, -0.9, 6, 4));
+  g.add(sph(0.035, M.dark, 0.1, 1.0, -0.9, 6, 4));
+  for (const s of [-1, 1]) {
+    g.add(sph(0.07, M.capyBrown, s * 0.14, 1.2, -0.62, 8, 6)); // orelha
+  }
+  for (const [x, z] of [[-0.28, -0.45], [0.28, -0.45], [-0.28, 0.45], [0.28, 0.45]]) {
+    g.add(cyl(0.11, 0.13, 0.4, M.capyBrown, x, 0.2, z, 8));
+  }
+  return g;
+}
+function makeMoto() {
+  const g = new THREE.Group();
+  const color = [M.motoRed, M.blue, M.carYellow][Math.floor(Math.random() * 3)];
+  g.add(box(0.5, 0.3, 1.9, color, 0, 0.55, 0)); // corpo
+  g.add(box(0.45, 0.12, 0.7, M.dark, 0, 0.78, 0.35)); // banco
+  g.add(box(0.08, 0.08, 0.6, M.dark, 0, 0.85, -0.75)); // guidão
+  g.add(box(0.5, 0.3, 0.15, M.glass, 0, 0.8, -0.85)); // para-brisa
+  g.add(sph(0.09, M.headlight, 0, 0.55, -1.0, 10, 8)); // farol aceso
+  g.add(box(0.42, 0.5, 0.3, M.dark, 0, 1.05, 0.1)); // piloto: tronco inclinado
+  g.add(sph(0.17, M.helmetY, 0, 1.4, -0.05, 12, 10)); // capacete
+  g.add(box(0.1, 0.35, 0.1, M.skin, -0.18, 1.0, -0.5)); // braço
+  g.add(box(0.1, 0.35, 0.1, M.skin, 0.18, 1.0, -0.5));
+  const wF = wheel(0.32, 0.12, 0, 0.32, -0.85);
+  const wB = wheel(0.32, 0.12, 0, 0.32, 0.85);
+  g.add(wF); g.add(wB);
+  g.userData.wheels = [wF, wB];
+  return g;
+}
+function makeBus() {
+  const g = new THREE.Group();
+  const color = [M.busBlue, M.busGreen, M.carYellow][Math.floor(Math.random() * 3)];
+  g.add(box(2.2, 1.9, 6.8, color, 0, 1.45, 0)); // corpo
+  g.add(box(2.25, 0.3, 6.85, M.roof, 0, 2.55, 0)); // teto
+  for (let i = 0; i < 3; i++) {
+    g.add(box(0.06, 0.6, 1.4, M.glass, -1.12, 1.8, -2.2 + i * 2.2, false));
+    g.add(box(0.06, 0.6, 1.4, M.glass, 1.12, 1.8, -2.2 + i * 2.2, false));
+  }
+  g.add(box(1.9, 0.9, 0.08, M.glass, 0, 1.7, 3.42, false)); // para-brisa
+  g.add(sph(0.13, M.headlight, -0.7, 0.7, 3.45, 10, 8)); // faróis acesos
+  g.add(sph(0.13, M.headlight, 0.7, 0.7, 3.45, 10, 8));
+  g.add(box(1.0, 0.5, 0.08, M.dark, 0, 1.0, 3.42, false)); // grade
+  const wheels = [];
+  for (const [x, z] of [[-1.0, 2.2], [1.0, 2.2], [-1.0, -2.2], [1.0, -2.2]]) {
+    const w = wheel(0.42, 0.22, x, 0.42, z);
+    g.add(w); wheels.push(w);
+  }
+  g.userData.wheels = wheels;
+  return g;
+}
+function makeCyclist() {
+  const g = new THREE.Group();
+  const color = [M.red, M.blue, M.green][Math.floor(Math.random() * 3)];
+  const wheels = [];
+  for (const z of [-0.55, 0.55]) {
+    const w = wheel(0.34, 0.08, 0, 0.34, z);
+    g.add(w); wheels.push(w);
+  }
+  g.add(box(0.06, 0.06, 1.0, M.dark, 0, 0.5, 0)); // quadro
+  g.add(box(0.06, 0.5, 0.06, M.dark, 0, 0.5, -0.45)); // garfo
+  g.add(box(0.5, 0.06, 0.06, M.dark, 0, 0.95, -0.5)); // guidão
+  g.add(box(0.3, 0.08, 0.2, M.dark, 0, 0.85, 0.35)); // selim
+  const torso = box(0.4, 0.55, 0.25, color, 0, 1.25, 0.05); // ciclista inclinado
+  torso.rotation.x = 0.5; g.add(torso);
+  g.add(sph(0.16, M.helmetY, 0, 1.62, -0.25, 12, 10)); // capacete
+  const legL = new THREE.Group(); legL.position.set(-0.14, 1.0, 0.1);
+  const legR = new THREE.Group(); legR.position.set(0.14, 1.0, 0.1);
+  legL.add(box(0.11, 0.5, 0.11, M.dark, 0, -0.25, 0));
+  legR.add(box(0.11, 0.5, 0.11, M.dark, 0, -0.25, 0));
+  g.add(legL); g.add(legR);
+  g.userData.legL = legL; g.userData.legR = legR;
+  g.userData.wheels = wheels; g.userData.phase = Math.random() * 6;
   return g;
 }
 
@@ -688,6 +993,11 @@ function makeHouse() {
     archedWindow(g, d, y, w / 4);
   }
   archedDoor(g, d, 0, Math.random() < 0.5 ? M.doorD : M.shutR);
+  if (Math.random() < 0.6) { // vaso de planta na porta
+    const pot = makePlantPot();
+    pot.position.set(-d / 2 - 0.5, 0, w / 2 - 0.6);
+    g.add(pot);
+  }
   return g;
 }
 // Casarão amarelo de 2 andares: 3 janelas em arco com veneziana vermelha em cima, 3 portas embaixo.
@@ -707,7 +1017,8 @@ function makeShop() {
   const g = makeHouse();
   const signColor = [M.shopPink, M.shopGreen, M.blue, M.carYellow][Math.floor(Math.random() * 4)];
   g.add(box(0.12, 0.55, 2.6, signColor, -1.55, 2.3, 0, false));
-  const awn = box(0.9, 0.06, 2.4, M.awnBlack, -1.7, 1.95, 0, false);
+  const awnColor = [M.awnRed, M.awnBlue, M.awnYellow, M.awnGreen][Math.floor(Math.random() * 4)];
+  const awn = box(0.9, 0.06, 2.4, awnColor, -1.7, 1.95, 0, false);
   awn.rotation.z = 0.25; g.add(awn);
   return g;
 }
@@ -875,13 +1186,113 @@ function makePier() {
 function makeLamp() {
   const g = new THREE.Group();
   g.add(cyl(0.05, 0.07, 3.2, M.dark, 0, 1.6, 0, 8));
-  g.add(sph(0.16, M.yellow, 0, 3.25, 0, 10, 8));
+  g.add(box(0.08, 0.08, 1.1, M.dark, 0, 3.2, -0.5)); // braço sobre a rua
+  g.add(box(0.3, 0.12, 0.5, M.dark, 0, 3.15, -1.0)); // luminária
+  g.add(sph(0.14, M.headlight, 0, 3.08, -1.0, 10, 8)); // luz acesa
   return g;
+}
+// ---------- v5: mais detalhes de cenário ----------
+function makeBeachChair() {
+  const g = new THREE.Group();
+  const fabric = mat([M.chairRed, M.surfCyan, M.awnYellow][Math.floor(Math.random() * 3)]);
+  g.add(box(0.6, 0.06, 0.55, fabric, 0, 0.35, 0));
+  const back = box(0.6, 0.7, 0.06, fabric, 0, 0.65, 0.3);
+  back.rotation.x = 0.5; g.add(back);
+  for (const s of [-1, 1]) {
+    g.add(cyl(0.03, 0.03, 0.7, M.dark, s * 0.28, 0.35, 0, 6));
+  }
+  return g;
+}
+function makeSurfboard() {
+  const g = new THREE.Group();
+  const color = mat([M.surfCyan, M.awnYellow, M.chairRed][Math.floor(Math.random() * 3)]);
+  g.add(box(0.55, 1.9, 0.06, color, 0, 0.95, 0));
+  g.add(box(0.56, 0.3, 0.07, M.white, 0, 1.3, 0, false));
+  g.rotation.z = 0.15;
+  return g;
+}
+function makeTrashBin() {
+  const g = new THREE.Group();
+  g.add(cyl(0.32, 0.28, 0.8, M.binGreen, 0, 0.4, 0, 12));
+  g.add(cyl(0.34, 0.34, 0.08, M.dark, 0, 0.84, 0, 12));
+  return g;
+}
+function makeStreetSign() {
+  const g = new THREE.Group();
+  g.add(cyl(0.04, 0.04, 2.4, M.dark, 0, 1.2, 0, 8));
+  g.add(box(0.7, 0.5, 0.06, M.signBlue, 0, 2.3, 0, false));
+  g.add(box(0.5, 0.1, 0.07, M.white, 0, 2.3, 0, false)); // faixa branca, sem texto
+  return g;
+}
+function makeTrafficLight() {
+  const g = new THREE.Group();
+  g.add(cyl(0.06, 0.08, 3.4, M.dark, 0, 1.7, 0, 8));
+  g.add(box(0.35, 0.95, 0.35, M.dark, 0, 3.3, 0));
+  g.add(sph(0.11, M.lightRed, 0, 3.6, 0.19, 10, 8));
+  g.add(sph(0.11, M.carYellow, 0, 3.3, 0.19, 10, 8));
+  g.add(sph(0.11, M.lightGreen, 0, 3.0, 0.19, 10, 8));
+  return g;
+}
+function makeCrosswalk() {
+  const g = new THREE.Group();
+  for (let i = 0; i < 6; i++) {
+    g.add(box(0.9, 0.03, 0.5, M.white, -3.75 + i * 1.5, 0.13, 0, false));
+  }
+  return g;
+}
+function makeBusStop() {
+  const g = new THREE.Group();
+  for (const [x, z] of [[-0.9, -1.1], [0.9, -1.1], [-0.9, 1.1], [0.9, 1.1]]) {
+    g.add(cyl(0.05, 0.05, 2.3, M.dark, x, 1.15, z, 8));
+  }
+  g.add(box(2.3, 0.08, 2.8, M.busBlue, 0, 2.35, 0)); // teto
+  g.add(box(1.7, 0.1, 0.45, M.benchW, 0, 0.55, 0.7)); // banco
+  g.add(cyl(0.04, 0.04, 2.0, M.dark, 1.05, 1.0, -1.2, 8));
+  g.add(box(0.5, 0.4, 0.05, M.signBlue, 1.05, 2.1, -1.2, false));
+  return g;
+}
+function makeBikeRack() {
+  const g = new THREE.Group();
+  for (let i = 0; i < 3; i++) {
+    const u = new THREE.Group();
+    u.add(cyl(0.03, 0.03, 0.7, M.dark, -0.25, 0.35, 0, 6));
+    u.add(cyl(0.03, 0.03, 0.7, M.dark, 0.25, 0.35, 0, 6));
+    const bar = cyl(0.03, 0.03, 0.56, M.dark, 0, 0.68, 0, 6);
+    bar.rotation.z = Math.PI / 2;
+    u.add(bar);
+    u.position.set(0, 0, -0.8 + i * 0.8);
+    g.add(u);
+  }
+  const bike = new THREE.Group(); // uma bicicleta encostada
+  const w1 = cyl(0.3, 0.3, 0.05, M.tire, 0, 0.3, -0.5, 10); w1.rotation.z = Math.PI / 2;
+  const w2 = cyl(0.3, 0.3, 0.05, M.tire, 0, 0.3, 0.5, 10); w2.rotation.z = Math.PI / 2;
+  bike.add(w1); bike.add(w2);
+  bike.add(box(0.05, 0.05, 0.9, M.red, 0, 0.45, 0));
+  bike.position.set(0.35, 0, 0.2); bike.rotation.y = 0.3;
+  g.add(bike);
+  return g;
+}
+function makePlantPot() {
+  const g = new THREE.Group();
+  g.add(cyl(0.22, 0.16, 0.35, M.potTerra, 0, 0.18, 0, 10));
+  g.add(sph(0.28, M.green, 0, 0.55, 0, 10, 8));
+  g.add(sph(0.18, M.greenDark, 0.12, 0.7, 0.05, 8, 6));
+  return g;
+}
+// v5: pedestre ambiente andando NA CALÇADA (não é obstáculo).
+function spawnAmbientPed(z) {
+  const mesh = makePedestrian();
+  const side = Math.random() < 0.5 ? -1 : 1;
+  const dir = Math.random() < 0.5 ? -1 : 1; // -1 anda junto com o jogador (-z), 1 vem na direção contrária
+  mesh.position.set(side * 5.1, 0, z == null ? SPAWN_Z : z);
+  mesh.rotation.y = dir < 0 ? 0 : Math.PI;
+  scene.add(mesh);
+  state.scenery.push({ mesh, z: mesh.position.z, drift: dir * (0.7 + Math.random() * 0.7), walk: true });
 }
 function spawnScenery(z) {
   const r = Math.random();
   let mesh, x;
-  if (r < 0.30) { // CASAS à direita — nunca prédios
+  if (r < 0.26) { // CASAS à direita — nunca prédios
     const rr = Math.random();
     if (rr < 0.08) mesh = makeYellowHouse();
     else if (rr < 0.16) mesh = makeShop();
@@ -891,15 +1302,24 @@ function spawnScenery(z) {
     else mesh = makeHouse();
     x = 7.5 + Math.random() * 3.5;
   }
-  else if (r < 0.42) { mesh = makeRoyalPalm(); x = Math.random() < 0.6 ? -(8.6 + Math.random() * 0.8) : (6.2 + Math.random() * 0.8); }
-  else if (r < 0.54) { mesh = makePole(); x = Math.random() < 0.5 ? -5.6 : 5.6; }
-  else if (r < 0.62) { mesh = makeUmbrella(); x = -(12 + Math.random() * 2); }
-  else if (r < 0.70) { mesh = makeWoodKiosk(); x = -(8.8 + Math.random() * 0.6); }
-  else if (r < 0.78) { mesh = makeBoat(); x = -(13 + Math.random() * 2.5); }
-  else if (r < 0.84) { mesh = makeBench(); x = -9.2; }
-  else if (r < 0.90) { mesh = makeMural(); x = -11.0; }
-  else if (r < 0.95) { mesh = makePier(); x = -14; }
-  else { mesh = makeLamp(); x = Math.random() < 0.5 ? -5.2 : 5.2; }
+  else if (r < 0.34) { mesh = makeRoyalPalm(); x = Math.random() < 0.6 ? -(8.6 + Math.random() * 0.8) : (6.2 + Math.random() * 0.8); }
+  else if (r < 0.42) { mesh = makePole(); x = Math.random() < 0.5 ? -5.6 : 5.6; }
+  else if (r < 0.48) { mesh = makeUmbrella(); x = -(12 + Math.random() * 2); }
+  else if (r < 0.54) { mesh = makeWoodKiosk(); x = -(8.8 + Math.random() * 0.6); }
+  else if (r < 0.60) { mesh = makeBoat(); x = -(13 + Math.random() * 2.5); }
+  else if (r < 0.64) { mesh = makeBench(); x = -9.2; }
+  else if (r < 0.68) { mesh = makeMural(); x = -11.0; }
+  else if (r < 0.71) { mesh = makePier(); x = -14; }
+  else if (r < 0.75) { mesh = makeLamp(); x = Math.random() < 0.5 ? -5.2 : 5.2; }
+  else if (r < 0.79) { mesh = makeBeachChair(); x = -(12.5 + Math.random() * 1.5); }
+  else if (r < 0.82) { mesh = makeSurfboard(); x = -(12 + Math.random() * 1.5); }
+  else if (r < 0.85) { mesh = makeTrashBin(); x = Math.random() < 0.5 ? -5.3 : 5.3; }
+  else if (r < 0.88) { mesh = makeStreetSign(); x = 5.4; }
+  else if (r < 0.91) { mesh = makeTrafficLight(); x = Math.random() < 0.5 ? -4.9 : 4.9; }
+  else if (r < 0.94) { mesh = makeBusStop(); x = 6.8; }
+  else if (r < 0.97) { mesh = makeBikeRack(); x = -9.4; }
+  else if (r < 0.985) { mesh = makePlantPot(); x = Math.random() < 0.5 ? -5.3 : 6.4; }
+  else { mesh = makeCrosswalk(); x = 0; }
   mesh.position.set(x, 0, z == null ? SPAWN_Z : z);
   scene.add(mesh);
   state.scenery.push({ mesh, z: mesh.position.z });
@@ -912,7 +1332,13 @@ function addObject(type, laneIdx, z, y) {
   if (type === 'burger') mesh = makeBurger();
   else if (type === 'train') mesh = makeTrain();
   else if (type === 'car') mesh = makeCar();
-  else if (type === 'ped') mesh = makePedestrian();
+  else if (type === 'dog') mesh = makeDog();
+  else if (type === 'turtle') mesh = makeTurtle();
+  else if (type === 'seagull') mesh = makeSeagull();
+  else if (type === 'capybara') mesh = makeCapybara();
+  else if (type === 'moto') mesh = makeMoto();
+  else if (type === 'bus') mesh = makeBus();
+  else if (type === 'cyclist') mesh = makeCyclist();
   else if (type === 'barrier') mesh = makeBarrier();
   else if (type === 'gate') mesh = makeGate();
   else if (type === 'crab') mesh = makeCrab();
@@ -920,6 +1346,7 @@ function addObject(type, laneIdx, z, y) {
   else mesh = makeBathroom();
   mesh.position.set(LANE_X[laneIdx], 0, z);
   if (type === 'burger') mesh.position.y = y || 0.6;
+  if (type === 'seagull') mesh.position.y = 1.6; // voa na altura da cabeça
   scene.add(mesh);
   const o = { type, lane: laneIdx - 1, laneIdx, z, y: y || 0, mesh, passed: false };
   state.objects.push(o);
@@ -929,18 +1356,27 @@ function spawnRow() {
   // No máximo 2 pistas bloqueadas: sempre sobra 1 livre.
   const lanes = [0, 1, 2].sort(() => Math.random() - 0.5);
   const nBlocked = Math.random() < 0.5 ? 1 : 2;
-  const blocked = lanes.slice(0, nBlocked);
+  // v5: banheiro vindo — a pista dele fica livre, sem obstáculo novo.
+  const avail = (state.bathPending && state.bathLane != null) ? lanes.filter(l => l !== state.bathLane) : lanes;
+  const blocked = avail.slice(0, Math.min(nBlocked, avail.length));
   for (const li of blocked) {
     const r = Math.random();
     let type = 'crab';
+    let y = 0;
     if (state.dist > 300 && r < 0.10) type = 'train';
-    else if (r < 0.32) type = 'crab';
-    else if (r < 0.52) type = 'car';
-    else if (r < 0.70) type = 'ped';
-    else if (r < 0.85) type = 'barrier';
-    else if (r < 0.93) type = 'gate';
+    else if (r < 0.28) type = 'crab';
+    else if (r < 0.38) type = 'dog';
+    else if (r < 0.44) type = 'turtle';
+    else if (r < 0.50) { type = 'seagull'; y = 1.6; }
+    else if (r < 0.56) type = 'capybara';
+    else if (r < 0.66) type = 'car';
+    else if (r < 0.73) type = 'moto';
+    else if (r < 0.79) type = 'bus';
+    else if (r < 0.85) type = 'cyclist';
+    else if (r < 0.91) type = 'barrier';
+    else if (r < 0.96) type = 'gate';
     else type = 'tent';
-    addObject(type, li, SPAWN_Z, 0);
+    addObject(type, li, SPAWN_Z, y);
   }
   // Hambúrgueres na pista livre: linha de 3, às vezes arco alto (y=2.3: só pega pulando).
   const free = [0, 1, 2].filter(l => blocked.indexOf(l) === -1);
@@ -953,7 +1389,18 @@ function spawnRow() {
   }
 }
 function spawnBathroom() {
-  addObject('bathroom', randLaneIdx(), SPAWN_Z, 0);
+  const laneIdx = randLaneIdx();
+  state.bathLane = laneIdx;
+  // Limpa a pista do banheiro: nenhum obstáculo perto dele na mesma pista,
+  // para ele estar sempre alcançável (nada de caranguejo bem antes do banheiro).
+  for (let i = state.objects.length - 1; i >= 0; i--) {
+    const o = state.objects[i];
+    if (o.type !== 'burger' && o.laneIdx === laneIdx && o.z >= SPAWN_Z - 5 && o.z <= SPAWN_Z + 30) {
+      scene.remove(o.mesh);
+      state.objects.splice(i, 1);
+    }
+  }
+  addObject('bathroom', laneIdx, SPAWN_Z, 0);
   state.bathPending = true;
 }
 
@@ -987,6 +1434,7 @@ function startGame() {
   if (!state.threeOK) return;
   // Limpa objetos da partida anterior.
   for (const o of state.objects) scene.remove(o.mesh);
+  for (const p of state.particles) scene.remove(p.mesh);
   resetStateKeepWorld();
   state.mode = 'playing';
   document.getElementById('menuOv').hidden = true;
@@ -1001,12 +1449,31 @@ function togglePause() {
   if (state.mode === 'playing') { state.mode = 'paused'; document.getElementById('playBtn').textContent = '▶ Continuar'; }
   else if (state.mode === 'paused') { state.mode = 'playing'; document.getElementById('playBtn').textContent = '⏸ Pausar'; lastT = performance.now(); }
 }
-function gameOver() {
+// v5: explodiu de tanto comer (gordura cheia + 5 hambúrgueres, ou 2 banheiros perdidos).
+function explode() {
+  if (state.mode !== 'playing') return;
+  state.mode = 'exploding';
+  state.explodeT = 1.2;
+  player.visible = false;
+  beep(70, 0.5, 'sawtooth'); setTimeout(() => beep(50, 0.6, 'square'), 80);
+  addFloat('💥 Explodiu!');
+  const colors = [M.red, M.carYellow, M.helmetY, M.lettuce, M.white];
+  for (let i = 0; i < 42; i++) {
+    const m = sph(0.12 + Math.random() * 0.16, colors[i % colors.length], state.x, 1.0, 0, 8, 6);
+    m.castShadow = false;
+    scene.add(m);
+    const a = Math.random() * Math.PI * 2;
+    const sp = 3 + Math.random() * 7;
+    state.particles.push({ mesh: m, vx: Math.cos(a) * sp, vy: 2 + Math.random() * 6, vz: Math.sin(a) * sp - 2, life: 1.2 });
+  }
+}
+function gameOver(reason) {
   state.mode = 'over';
   const pts = Math.floor(state.score);
   if (pts > best) { best = pts; try { localStorage.setItem('gab-burguer-best', String(best)); } catch (e) {} }
+  const stats = 'Você correu ' + Math.floor(state.dist) + ' m, pegou ' + state.burgers + ' hambúrgueres e fez ' + pts + ' pontos. Recorde: ' + best + ' pts.';
   document.getElementById('overText').textContent =
-    'Você correu ' + Math.floor(state.dist) + ' m, pegou ' + state.burgers + ' hambúrgueres e fez ' + pts + ' pontos. Recorde: ' + best + ' pts.';
+    (reason === 'explode' ? '💥 Explodiu de tanto comer! ' : '') + stats;
   document.getElementById('overOv').hidden = false;
   beep(180, 0.4, 'sawtooth');
 }
@@ -1016,18 +1483,47 @@ function enterBathroom() {
   state.fat = 20;
   state.burgersSinceBath = 0;
   state.bathPending = false;
+  state.bathLane = null;
+  state.overFull = 0;
+  state.missedBaths = 0;
   state.score += 300;
-  document.getElementById('bathText').textContent = 'Parada no banheiro do checkpoint. Voltando em 5...';
+  const ring = document.getElementById('bathRing');
+  ring.style.strokeDasharray = '276.5';
+  ring.style.strokeDashoffset = '0';
+  document.getElementById('bathNum').textContent = '5';
   document.getElementById('bathOv').hidden = false;
   beep(520, 0.15, 'sine'); setTimeout(() => beep(760, 0.2, 'sine'), 150);
 }
 
 // ---------- atualização ----------
 function update(dt) {
+  if (state.mode === 'exploding') {
+    state.explodeT -= dt;
+    for (let i = state.particles.length - 1; i >= 0; i--) {
+      const p = state.particles[i];
+      p.vy -= 14 * dt;
+      p.mesh.position.x += p.vx * dt;
+      p.mesh.position.y += p.vy * dt;
+      p.mesh.position.z += p.vz * dt;
+      p.life -= dt;
+      const s = Math.max(0.01, p.life / 1.2);
+      p.mesh.scale.set(s, s, s);
+      if (p.life <= 0) { scene.remove(p.mesh); state.particles.splice(i, 1); }
+    }
+    camera.position.x = state.x * 0.45 + (Math.random() - 0.5) * 0.3;
+    camera.position.y = 4.4 + (Math.random() - 0.5) * 0.3;
+    if (state.explodeT <= 0) {
+      for (const p of state.particles) scene.remove(p.mesh);
+      state.particles = [];
+      player.visible = true;
+      gameOver('explode');
+    }
+    return;
+  }
   if (state.mode === 'bathroom') {
     state.bathTimer -= dt;
-    document.getElementById('bathText').textContent =
-      'Parada no banheiro do checkpoint. Voltando em ' + Math.max(1, Math.ceil(state.bathTimer)) + '...';
+    document.getElementById('bathNum').textContent = Math.max(1, Math.ceil(state.bathTimer - 0.0001));
+    document.getElementById('bathRing').style.strokeDashoffset = (276.5 * (1 - state.bathTimer / 5)).toFixed(1);
     if (state.bathTimer <= 0) {
       document.getElementById('bathOv').hidden = true;
       state.mode = 'playing';
@@ -1075,6 +1571,14 @@ function update(dt) {
   }
   state.decorT -= dt;
   if (state.decorT <= 0) { spawnScenery(); state.decorT = 0.5 + Math.random() * 0.6; }
+  // v5: gente ambiente andando na calçada (não é obstáculo).
+  state.ambT -= dt;
+  if (state.ambT <= 0) {
+    const nPeds = state.scenery.filter(s => s.walk).length;
+    if (nPeds < 6) spawnAmbientPed();
+    state.ambT = 0.9 + Math.random() * 1.1;
+  }
+  if (seaTex) seaTex.offset.y += dt * 0.015; // mar com listras que se movem
 
   // Banheiro: quando encheu de hambúrguer, ele aparece.
   if (state.fat >= FAT_MAX && !state.bathPending) {
@@ -1088,16 +1592,40 @@ function update(dt) {
     o.z += dz;
     o.mesh.position.z = o.z;
     if (o.type === 'burger') { o.mesh.rotation.y += dt * 3; o.mesh.position.y = o.y + Math.sin(state.runPhase * 0.5 + o.z) * 0.05; }
-    if (o.type === 'ped') {
-      const w = Math.sin(state.runPhase * 0.8 + o.z) * 0.5;
-      o.mesh.userData.legL.rotation.x = w; o.mesh.userData.legR.rotation.x = -w;
-    }
     if (o.type === 'crab') o.mesh.position.y = Math.abs(Math.sin(state.runPhase + o.z)) * 0.06;
+    if (o.type === 'dog') {
+      const w = Math.sin(state.runPhase * 1.2 + o.z) * 0.6;
+      o.mesh.userData.legL.rotation.x = w; o.mesh.userData.legR.rotation.x = -w;
+      o.mesh.userData.tail.rotation.y = Math.sin(state.runPhase * 2 + o.z) * 0.5;
+    }
+    if (o.type === 'turtle') o.mesh.position.y = Math.abs(Math.sin(state.runPhase * 0.5 + o.z)) * 0.04;
+    if (o.type === 'seagull') {
+      const flap = Math.sin(state.runPhase * 1.6 + o.z) * 0.7;
+      o.mesh.userData.wingL.rotation.z = flap;
+      o.mesh.userData.wingR.rotation.z = -flap;
+      o.mesh.position.y = o.y + Math.sin(state.runPhase * 0.8 + o.z) * 0.12;
+    }
+    if (o.type === 'capybara') o.mesh.position.y = Math.abs(Math.sin(state.runPhase * 0.6 + o.z)) * 0.03;
+    if (o.type === 'cyclist') {
+      o.mesh.userData.phase = (o.mesh.userData.phase || 0) + dt * 9;
+      o.mesh.userData.legL.rotation.x = o.mesh.userData.phase;
+      o.mesh.userData.legR.rotation.x = o.mesh.userData.phase + Math.PI;
+    }
+    if (o.mesh.userData.wheels) {
+      for (const w of o.mesh.userData.wheels) w.rotation.x += dt * state.speed * 0.9;
+    }
+    if (o.type === 'bathroom') { // v5: seta balançando pra cima e pra baixo
+      const bob = Math.sin(state.runPhase * 2 + o.z) * 0.25;
+      if (o.mesh.userData.arrow) o.mesh.userData.arrow.position.y = 3.9 + bob;
+      if (o.mesh.userData.arrowSign) o.mesh.userData.arrowSign.position.y = 3.0 + bob;
+    }
   }
   // Se o banheiro passou sem o jogador entrar, libera outro depois.
   for (const o of state.objects) {
     if (o.type === 'bathroom' && o.z > KILL_Z && state.bathPending) {
-      state.bathPending = false; state.bathT = 4;
+      state.bathPending = false; state.bathLane = null; state.bathT = 4;
+      state.missedBaths++;
+      if (state.missedBaths >= 2) { explode(); return; }
     }
   }
   for (let i = state.objects.length - 1; i >= 0; i--) {
@@ -1105,7 +1633,12 @@ function update(dt) {
   }
   for (let i = state.scenery.length - 1; i >= 0; i--) {
     const s = state.scenery[i];
-    s.z += dz; s.mesh.position.z = s.z;
+    s.z += dz + (s.drift || 0) * dt;
+    s.mesh.position.z = s.z;
+    if (s.walk && s.mesh.userData.legL) {
+      const w = Math.sin(state.runPhase * 0.9 + s.z) * 0.5;
+      s.mesh.userData.legL.rotation.x = w; s.mesh.userData.legR.rotation.x = -w;
+    }
     if (s.z > 14) { scene.remove(s.mesh); state.scenery.splice(i, 1); }
   }
   for (const d of state.dashes) {
@@ -1120,9 +1653,10 @@ function update(dt) {
   }
 
   // Colisões / coletas na altura do jogador (z perto de 0).
+  const HALF_LEN = { train: 4.6, bus: 3.4, car: 1.5, moto: 1.2, cyclist: 1.1, capybara: 1.1 };
   for (let i = state.objects.length - 1; i >= 0; i--) {
     const o = state.objects[i];
-    const halfLen = o.type === 'train' ? 4.6 : 0.9;
+    const halfLen = HALF_LEN[o.type] || 0.9;
     // Quase! Passou raspando na pista do lado: bônus.
     if (!o.passed && o.z - halfLen > 0 && o.type !== 'burger' && o.type !== 'bathroom') {
       o.passed = true;
@@ -1140,16 +1674,20 @@ function update(dt) {
       if (o.y >= feet && o.y <= head) {
         scene.remove(o.mesh);
         state.objects.splice(i, 1);
+        state.burgers++;
+        state.burgersSinceBath++;
+        state.combo++;
+        state.comboT = 2.5;
+        const pts = 50 + state.combo * 10;
+        state.score += pts;
+        addFloat('+' + pts + ' 🍔' + (state.combo > 1 ? ' x' + state.combo : ''));
+        beep(880, 0.09, 'sine');
         if (state.fat < FAT_MAX) {
           state.fat = Math.min(FAT_MAX, state.fat + FAT_PER_BURGER);
-          state.burgers++;
-          state.burgersSinceBath++;
-          state.combo++;
-          state.comboT = 2.5;
-          const pts = 50 + state.combo * 10;
-          state.score += pts;
-          addFloat('+' + pts + ' 🍔' + (state.combo > 1 ? ' x' + state.combo : ''));
-          beep(880, 0.09, 'sine');
+        } else {
+          // v5: gordura já cheia e continua comendo — contagem pra explosão.
+          state.overFull++;
+          if (state.overFull >= 5) { explode(); return; }
         }
       }
       continue;
@@ -1164,8 +1702,11 @@ function update(dt) {
     if (state.invulnT > 0) continue;
     let safe = false;
     if (o.type === 'crab' && state.jumpY > 0.45) safe = true;
+    if (o.type === 'dog' && state.jumpY > 0.45) safe = true;
+    if (o.type === 'turtle' && state.jumpY > 0.35) safe = true;
     if (o.type === 'barrier' && state.jumpY > 0.9) safe = true;
-    if ((o.type === 'tent' || o.type === 'gate') && state.slideT > 0) safe = true;
+    if ((o.type === 'tent' || o.type === 'gate' || o.type === 'seagull') && state.slideT > 0) safe = true;
+    // v5: capivara, moto, ônibus, carro, trem e ciclista — só desviando de pista.
     if (safe) continue;
     scene.remove(o.mesh);
     state.objects.splice(i, 1);
@@ -1190,8 +1731,9 @@ function updatePlayerVisual(dt) {
   player.rotation.x = sliding ? 0.35 : (state.jumping ? 0.12 : -0.08); // inclina para -z (para frente)
   // Piscar durante invulnerabilidade.
   player.visible = !(state.invulnT > 0 && Math.floor(performance.now() / 120) % 2 === 0);
-  // Barriga cresce com a gordura (bem visível).
-  const bs = 1 + (state.fat / FAT_MAX) * 1.2;
+  // Barriga cresce com a gordura (bem visível) e PULSA quando cheia — aviso de explosão.
+  const pulse = state.fat >= FAT_MAX ? 1 + Math.sin(state.runPhase * 6) * 0.1 : 1;
+  const bs = (1 + (state.fat / FAT_MAX) * 1.2) * pulse;
   playerParts.belly.scale.set(bs, 0.9 * bs, 0.7 * bs);
   // Animação de corrida.
   const swing = Math.sin(state.runPhase) * (state.jumping ? 0.25 : 0.9);
@@ -1229,7 +1771,17 @@ function drawHUD() {
   document.getElementById('hudScore').textContent = '🍔 ' + state.burgers + '  •  ' + Math.floor(state.score) + ' pts' + combo;
   document.getElementById('hudDist').textContent = Math.floor(state.dist) + ' m';
   document.getElementById('hudHearts').textContent = '❤️'.repeat(Math.max(0, state.hearts)) + '🖤'.repeat(Math.max(0, 3 - state.hearts));
-  document.getElementById('fatFill').style.width = state.fat + '%';
+  const fatFill = document.getElementById('fatFill');
+  fatFill.style.width = state.fat + '%';
+  // v5: gordura cheia = aviso de explosão (barra piscando + texto de alerta).
+  const fatLabel = document.getElementById('fatLabel');
+  if (state.fat >= FAT_MAX) {
+    fatLabel.textContent = '⚠️ VAI EXPLODIR! Vai pro banheiro!';
+    fatFill.style.opacity = (Math.floor(performance.now() / 250) % 2 === 0) ? '1' : '0.35';
+  } else {
+    fatLabel.textContent = '😋 Gordura';
+    fatFill.style.opacity = '1';
+  }
 }
 function render() {
   if (renderer) renderer.render(scene, camera);
