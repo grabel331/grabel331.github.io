@@ -5,79 +5,63 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Sobre</title>
   <style>
-  /*  body {
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; }
+    body {
       font-family: sans-serif;
-      padding: 1rem;
-      max-width: 800px;
-      margin: 0 auto;
+      background: #f7f7f2;
+      color: #111;
       text-align: center;
-    }*/
-    nav {
-      margin-bottom: 1.5rem;
     }
-    nav a {
-      margin: 0 10px;
-      color: #0b2545;
-      text-decoration: none;
-      font-weight: bold;
+    .topbar {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 12px; padding: 8px 12px; background: #0b2545;
     }
-    nav a:hover {
-      text-decoration: underline;
+    .home-btn {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 6px 12px; border-radius: 8px;
+      background: #134074; color: #fff;
+      text-decoration: none; font-weight: 600; font-size: 0.9rem;
+      white-space: nowrap;
     }
-    a {
-      color: inherit;
+    .home-btn:hover { background: #1a4a86; }
+    .topbar a.sec {
+      color: #c9d6e8; text-decoration: none; font-weight: 600; font-size: 0.9rem;
+      padding: 6px 8px; white-space: nowrap;
     }
-    h2 {
-      margin-top: 1rem;
+    main {
+      max-width: 640px;
+      margin: 2rem auto;
+      padding: 0 1rem;
     }
-    p {
-      margin: 0.5rem 0;
+    .card {
+      background: #fff;
+      border: 2px solid #dfe4ea;
+      border-radius: 12px;
+      padding: 1.5rem 1.4rem;
+      text-align: left;
+      line-height: 1.7;
     }
+    .card h1 { margin: 0 0 0.8rem; color: #0b2545; font-size: 1.4rem; }
+    .card p { margin: 0.5rem 0; }
   </style>
 </head>
 <body>
 
-  <!-- Menu de Navegação -->
-  <nav>
-    <a href="https://gabrielpereira.net.eu.org/">Home</a>
-    
-	<a href="https://gabrielpereira.net.eu.org/sobre/seguranca">/s</a>
-	
-<!--
-	
-	<a href="https://gabrielpereira.net.eu.org/noticia">Segurança</a>
-    <a href="https://gabrielpereira.net.eu.org/radioglobal">Rádio Global</a>
--->
+  <div class="topbar">
+    <a class="home-btn" href="https://gabrielpereira.net.eu.org/">🏠 Página inicial</a>
+    <a class="sec" href="https://gabrielpereira.net.eu.org/sobre/seguranca">🔒 /s</a>
+  </div>
 
-  </nav>
-
-  <!-- Conteúdo Principal -->
-  <br>
   <main>
-    
-	
-	
-	
-	<br>
-   
- <!--  
-  <img img src="Least-Pygmy-Owl.jpg" width="100px" height="100px"> <br>
-  
-  
-
-	<br>Obs.<br><br>  -->
-Projeto pessoal, testes, aberto. Pode conter bugs/falhas <br>
-Todas as informações encontradas aqui são de fontes abertas <br>
-Este site não tem um publico alvo ou finalidade comercial <br>
-Este site nao esta indexado a buscadores<br>
-Este site nao dispoe meio de contato <br>
-
-
-
-
-	
-	
-  
+    <div class="card">
+      <h1>Sobre</h1>
+      <p>Projeto pessoal, testes, aberto. Pode conter bugs/falhas</p>
+      <p>Todas as informações encontradas aqui são de fontes abertas</p>
+      <p>Este site não tem um publico alvo ou finalidade comercial</p>
+      <p>Este site nao esta indexado a buscadores</p>
+      <p>Este site nao dispoe meio de contato</p>
+    </div>
   </main>
 
 </body>
