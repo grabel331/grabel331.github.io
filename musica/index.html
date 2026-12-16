@@ -64,19 +64,20 @@
       gap: 6px;
       padding: 6px 12px;
       border-radius: 8px;
-      background: var(--panel-2);
-      color: var(--text);
-      border: 1px solid var(--border);
+      background: #fff;
+      color: #0b2545;
+      border: 1px solid rgba(11, 37, 69, 0.35);
       text-decoration: none;
       font-size: 0.85rem;
-      font-weight: 500;
+      font-weight: 700;
       white-space: nowrap;
-      transition: border-color 0.15s ease, color 0.15s ease;
+      transition: border-color 0.15s ease, color 0.15s ease, background 0.15s ease;
     }
 
     .home-btn:hover {
-      border-color: var(--accent);
-      color: var(--accent);
+      border-color: #0b2545;
+      color: #0b2545;
+      background: #e8eef5;
     }
 
     .topbar-brand {
@@ -769,17 +770,19 @@
     .home-btn {
       padding: 9px 15px;
       border-radius: 12px;
-      background: linear-gradient(135deg, rgba(103, 232, 249, .13), rgba(167, 139, 250, .12));
-      border: 1px solid rgba(103, 232, 249, .28);
-      box-shadow: 0 8px 24px rgba(0,0,0,.18);
+      background: #fff;
+      border: 1px solid rgba(11, 37, 69, 0.35);
+      color: #0b2545;
+      font-weight: 700;
+      box-shadow: none;
       transition: transform .18s ease, border-color .18s ease, background .18s ease;
     }
 
     .home-btn:hover {
       transform: translateY(-1px);
-      border-color: var(--accent);
-      color: var(--text);
-      background: rgba(103, 232, 249, .18);
+      border-color: #0b2545;
+      color: #0b2545;
+      background: #e8eef5;
     }
 
     .topbar-brand {
