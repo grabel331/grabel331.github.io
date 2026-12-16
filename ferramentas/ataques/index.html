@@ -27,12 +27,29 @@
       gap: 6px;
       align-items: center;
       padding: 8px 12px;
-      background-color: #0b2545;
+      background-color: #fff;
+      border-bottom: 2px solid #0b2545;
       overflow-x: auto;
+      white-space: nowrap;
       flex-shrink: 0;
     }
     .tools-bar a {
       flex-shrink: 0;
+      white-space: nowrap;
+    }
+    /* Links da barrinha no estilo da barrinha padrão do site */
+    .tools-bar .btn-external {
+      background-color: transparent;
+      color: #0b2545;
+      border: none;
+      font-weight: 700;
+      padding: 6px 8px;
+      border-radius: 3px;
+    }
+    .tools-bar .btn-external:hover {
+      background-color: #e8eef5;
+      color: #0b2545;
+      border-color: transparent;
     }
 
     header {
