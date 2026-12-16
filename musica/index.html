@@ -37,6 +37,9 @@
     }
 
     .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 50;
       height: var(--topbar-h);
       width: 100%;
       padding: 0 20px;
@@ -1193,7 +1196,9 @@
 </head>
 <body>
   <header class="topbar">
-    <a class="home-btn" href="https://gabrielpereira.net.eu.org">🏠 Página inicial</a>
+    <a class="home-btn" href="https://gabrielpereira.net.eu.org">Home</a>
+    <a class="home-btn" href="https://gabrielpereira.net.eu.org/musica">Músicas</a>
+    <a class="home-btn" href="https://gabrielpereira.net.eu.org/radio">Rádio</a>
     <div class="topbar-right">
       <span class="topbar-brand">// musicas diversas · web player</span>
       <label class="theme-picker" title="Escolher tema">
