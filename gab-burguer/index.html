@@ -1,0 +1,620 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Gab Burguer - Gabriel Pereira</title>
+  <style>
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; }
+    body {
+      font-family: sans-serif;
+      background: #f7f7f2;
+      color: #111;
+      text-align: center;
+      overflow-x: hidden;
+    }
+    .topbar {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 12px; padding: 8px 12px; background: #0b2545;
+    }
+    .home-btn {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 6px 12px; border-radius: 8px;
+      background: #134074; color: #fff;
+      text-decoration: none; font-weight: 600; font-size: 0.9rem;
+      white-space: nowrap;
+    }
+    .home-btn:hover { background: #1a4a86; }
+    .topbar-brand { color: #fff; font-weight: 700; font-size: 1rem; }
+    .game { max-width: 960px; margin: 0 auto; padding: 0.8rem; }
+    .stage {
+      position: relative; width: 100%; max-width: 880px; margin: 0 auto;
+      border: 10px solid #0b2545; border-radius: 12px;
+      background: #0b2545; box-shadow: 0 6px 24px rgba(0,0,0,0.25);
+      overflow: hidden;
+    }
+    canvas { display: block; width: 100%; height: auto; touch-action: none; }
+    .hud {
+      position: absolute; top: 8px; left: 8px; right: 8px;
+      display: flex; flex-wrap: wrap; gap: 6px; justify-content: space-between;
+      pointer-events: none; font-weight: bold; font-size: 0.95rem;
+    }
+    .hud span {
+      background: rgba(255,255,255,0.88); color: #0b2545;
+      border-radius: 999px; padding: 4px 10px; white-space: nowrap;
+    }
+    .fatbar {
+      position: absolute; left: 8px; right: 8px; bottom: 8px;
+      height: 14px; background: rgba(0,0,0,0.35); border-radius: 999px;
+      overflow: hidden; pointer-events: none;
+    }
+    .fatbar > div {
+      height: 100%; width: 0%;
+      background: linear-gradient(90deg, #ffb703, #fb8500, #e63946);
+      border-radius: 999px; transition: width 0.2s;
+    }
+    .fatlabel {
+      position: absolute; bottom: 26px; left: 10px;
+      font-weight: bold; font-size: 0.85rem; color: #fff;
+      text-shadow: 0 1px 3px #000; pointer-events: none;
+    }
+    .overlay {
+      position: absolute; inset: 0; z-index: 5;
+      background: rgba(11,37,69,0.72); color: #fff;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      gap: 0.7rem; padding: 1rem; text-align: center;
+    }
+    .overlay[hidden] { display: none; }
+    .overlay h1 { margin: 0; font-size: clamp(1.8rem, 6vw, 3rem); }
+    .overlay h2 { margin: 0; font-size: clamp(1.3rem, 5vw, 2rem); }
+    .overlay p { margin: 0; max-width: 520px; line-height: 1.5; }
+    .overlay .big { font-size: 3rem; }
+    .btn {
+      font: inherit; font-weight: bold; padding: 0.6rem 1.4rem;
+      border-radius: 10px; border: 2px solid #fff;
+      background: #ffb703; color: #0b2545; cursor: pointer;
+    }
+    .btn:hover { background: #ffd166; }
+    .btn.ghost { background: transparent; color: #fff; }
+    .below { display: flex; flex-wrap: wrap; gap: 0.6rem; justify-content: center; margin-top: 0.8rem; }
+    .below button {
+      font: inherit; font-weight: bold; padding: 0.5rem 1rem;
+      border-radius: 8px; border: 2px solid #0b2545;
+      background: #fff; color: #0b2545; cursor: pointer;
+    }
+    .below button.primary { background: #0b2545; color: #fff; }
+    .keys { color: #555; font-size: 0.9rem; margin: 0.7rem 0 0; line-height: 1.6; }
+    .touchpad {
+      display: none; gap: 0.6rem; justify-content: center; margin-top: 0.8rem;
+    }
+    .touchpad button {
+      font-size: 1.6rem; width: 64px; height: 56px;
+      border-radius: 12px; border: 2px solid #0b2545; background: #fff;
+    }
+    @media (pointer: coarse) { .touchpad { display: flex; } }
+    @media (max-width: 640px) {
+      .game { padding: 0.4rem; }
+      .stage { border-width: 6px; border-radius: 10px; }
+      .hud { font-size: 0.8rem; }
+      .keys { font-size: 0.8rem; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <a class="home-btn" href="https://gabrielpereira.net.eu.org/">🏠 Página inicial</a>
+    <span class="topbar-brand">🍔 Gab Burguer</span>
+  </header>
+
+  <main class="game">
+    <div class="stage">
+      <canvas id="game" width="880" height="540"></canvas>
+      <div class="hud">
+        <span id="hudScore">🍔 0 &nbsp;•&nbsp; 0 pts</span>
+        <span id="hudCity">📍 Caraguatatuba</span>
+        <span id="hudDist">0 m</span>
+        <span id="hudHearts">❤️❤️❤️</span>
+      </div>
+      <div class="fatlabel">😋 Gordura</div>
+      <div class="fatbar"><div id="fatFill"></div></div>
+
+      <div class="overlay" id="menuOv">
+        <div class="big">🍔🏖️</div>
+        <h1>Gab Burguer</h1>
+        <p>Corre pela praia de <b>Caraguatatuba até Boracéia</b> e sobe a serra até <b>São Paulo</b>.
+        Pega hambúrguer, engorda e fica <b>mais rápido</b> — mas a gordura tem limite.
+        Quando encher, entra no <b>🚻 banheiro</b> do checkpoint pra aliviar e continuar.</p>
+        <p>🦀 Caranguejo: <b>pula</b> &nbsp;•&nbsp; 🚗 Carro e 🚶 pedestre: <b>desvia de pista</b> &nbsp;•&nbsp; 🏖️ Barraca: <b>desliza</b></p>
+        <p>Setas ← → trocam de pista • ↑ / Espaço pula • ↓ desliza • no celular, desliza o dedo</p>
+        <button class="btn" id="startBtn">▶ Jogar</button>
+      </div>
+
+      <div class="overlay" id="bathOv" hidden>
+        <div class="big">🚻💩</div>
+        <h2>Alívio!</h2>
+        <p>Parada no banheiro do checkpoint. Gordura zerada, bora correr de novo!</p>
+      </div>
+
+      <div class="overlay" id="overOv" hidden>
+        <div class="big">🏁</div>
+        <h2>Fim de jogo!</h2>
+        <p id="overText"></p>
+        <button class="btn" id="againBtn">↻ Jogar de novo</button>
+        <button class="btn ghost" id="menuBtn">Menu</button>
+      </div>
+    </div>
+
+    <div class="below">
+      <button id="playBtn" class="primary">▶ Jogar</button>
+      <button id="pauseBtn">⏸ Pausar</button>
+      <button id="restartBtn">↻ Reiniciar</button>
+    </div>
+
+    <div class="touchpad">
+      <button data-act="left" aria-label="Esquerda">◀</button>
+      <button data-act="jump" aria-label="Pular">⬆</button>
+      <button data-act="slide" aria-label="Deslizar">⬇</button>
+      <button data-act="right" aria-label="Direita">▶</button>
+    </div>
+
+    <p class="keys">Teclado: ← → pista • ↑ / Espaço pular • ↓ deslizar • P pausa<br>
+    Rota: Caraguatatuba → São Sebastião → Boracéia → Serra → São Paulo</p>
+  </main>
+
+<script>
+'use strict';
+// ---------- Gab Burguer: corredor 3D simples na praia ----------
+// Sem arquivos externos: tudo desenhado no canvas, sem copiar o Subway Surfers.
+const cv = document.getElementById('game');
+const ctx = cv.getContext('2d');
+const W = cv.width, H = cv.height;
+const HORIZON = 175, GROUND_Y = H - 18, CX = W / 2;
+const LANES = [-1, 0, 1];
+const CITIES = [
+  { at: 0, name: 'Caraguatatuba' },
+  { at: 800, name: 'São Sebastião' },
+  { at: 1600, name: 'Boracéia' },
+  { at: 2400, name: 'Serra do Mar' },
+  { at: 3200, name: 'São Paulo 🏁' }
+];
+const FAT_MAX = 100, FAT_PER_BURGER = 12, FAT_CAP_WIDTH = 1.6;
+const BURGERS_FOR_BATHROOM = 8;
+
+let state, raf = null, lastT = 0;
+let best = 0;
+try { best = parseInt(localStorage.getItem('gab-burguer-best') || '0', 10) || 0; } catch (e) { best = 0; }
+
+function newState() {
+  return {
+    mode: 'menu', // menu | playing | paused | bathroom | over
+    lane: 0, x: 0, // x = posição interpolada (-1..1)
+    jumpY: 0, jumpV: 0, jumping: false,
+    slideT: 0, slideCd: 0,
+    fat: 0, burgers: 0, burgersSinceBath: 0,
+    hearts: 3, score: 0, dist: 0,
+    speed: 13, baseSpeed: 13,
+    objects: [], decor: [],
+    spawnT: 0, decorT: 0, bathT: 0, bathPending: false,
+    invulnT: 0, bathTimer: 0, runPhase: 0,
+    reachedSP: false, muted: false
+  };
+}
+state = newState();
+
+// ---------- áudio simples (bipes), sem arquivos ----------
+let audioCtx = null;
+function beep(freq, dur, type) {
+  if (state.muted) return;
+  try {
+    audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+    const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+    o.type = type || 'sine'; o.frequency.value = freq;
+    g.gain.setValueAtTime(0.12, audioCtx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+    o.connect(g); g.connect(audioCtx.destination);
+    o.start(); o.stop(audioCtx.currentTime + dur);
+  } catch (e) { /* sem som, sem problema */ }
+}
+
+// ---------- projeção pseudo-3D ----------
+// z: 1 = longe (horizonte) ... 0 = no jogador. p = 1 - z vai de 0 (longe) a 1 (perto).
+function proj(lane, z) {
+  const p = Math.max(0, Math.min(1, 1 - z));
+  const scale = 0.18 + 0.82 * Math.pow(p, 1.4);
+  const y = HORIZON + (GROUND_Y - HORIZON) * Math.pow(p, 1.35);
+  const half = 26 + 250 * Math.pow(p, 1.25);
+  return { x: CX + lane * half, y, scale };
+}
+function laneX(laneFloat) {
+  return CX + laneFloat * 250;
+}
+
+// ---------- spawn ----------
+function randLane() { return LANES[Math.floor(Math.random() * 3)]; }
+function spawnRow() {
+  // Garante sempre pelo menos 1 pista livre.
+  const blocked = LANES.slice().sort(() => Math.random() - 0.5).slice(0, Math.random() < 0.5 ? 1 : 2);
+  for (const lane of blocked) {
+    const r = Math.random();
+    let type = 'crab';
+    if (r < 0.38) type = 'crab';
+    else if (r < 0.62) type = 'car';
+    else if (r < 0.82) type = 'ped';
+    else type = 'tent';
+    state.objects.push({ type, lane, z: 1.05, y: type === 'burger' ? 0 : 0 });
+  }
+  // Hambúrguer na pista livre, às vezes em sequência.
+  const free = LANES.filter(l => !blocked.includes(l));
+  const lane = free[Math.floor(Math.random() * free.length)];
+  const high = Math.random() < 0.3;
+  state.objects.push({ type: 'burger', lane, z: 1.05, y: high ? 0.75 : 0 });
+  if (Math.random() < 0.45) state.objects.push({ type: 'burger', lane, z: 1.2, y: high ? 0.75 : 0 });
+  if (Math.random() < 0.25) state.objects.push({ type: 'burger', lane, z: 1.35, y: 0 });
+}
+function spawnBathroom() {
+  const lane = randLane();
+  state.objects.push({ type: 'bathroom', lane, z: 1.05, y: 0 });
+  state.bathPending = true;
+}
+function spawnDecor() {
+  const side = Math.random() < 0.5 ? -1 : 1;
+  const kinds = ['palm', 'palm', 'umbrella', 'hut', 'surf'];
+  state.decor.push({ kind: kinds[Math.floor(Math.random() * kinds.length)], side, z: 1.05 });
+}
+
+// ---------- ações do jogador ----------
+function moveLane(d) {
+  if (state.mode !== 'playing') return;
+  state.lane = Math.max(-1, Math.min(1, state.lane + d));
+  beep(300, 0.05, 'triangle');
+}
+function jump() {
+  if (state.mode !== 'playing') return;
+  if (!state.jumping) { state.jumping = true; state.jumpV = 1.9; beep(420, 0.12, 'sine'); }
+}
+function slide() {
+  if (state.mode !== 'playing') return;
+  if (state.slideT <= 0) { state.slideT = 0.65; beep(220, 0.1, 'triangle'); }
+}
+function startGame() {
+  state = newState();
+  state.mode = 'playing';
+  document.getElementById('menuOv').hidden = true;
+  document.getElementById('overOv').hidden = true;
+  document.getElementById('bathOv').hidden = true;
+  document.getElementById('playBtn').textContent = '▶ Jogar';
+  lastT = performance.now();
+  if (raf) cancelAnimationFrame(raf);
+  raf = requestAnimationFrame(loop);
+}
+function togglePause() {
+  if (state.mode === 'playing') { state.mode = 'paused'; document.getElementById('playBtn').textContent = '▶ Continuar'; }
+  else if (state.mode === 'paused') { state.mode = 'playing'; document.getElementById('playBtn').textContent = '⏸ Pausar'; lastT = performance.now(); }
+}
+function gameOver() {
+  state.mode = 'over';
+  const pts = Math.floor(state.score);
+  if (pts > best) { best = pts; try { localStorage.setItem('gab-burguer-best', String(best)); } catch (e) {} }
+  document.getElementById('overText').textContent =
+    'Você correu ' + Math.floor(state.dist) + ' m, pegou ' + state.burgers + ' hambúrgueres e fez ' + pts + ' pontos. Recorde: ' + best + ' pts.';
+  document.getElementById('overOv').hidden = false;
+  beep(180, 0.4, 'sawtooth');
+}
+function enterBathroom() {
+  state.mode = 'bathroom';
+  state.bathTimer = 1.3;
+  state.fat = 20;
+  state.burgersSinceBath = 0;
+  state.bathPending = false;
+  state.score += 300;
+  document.getElementById('bathOv').hidden = false;
+  beep(520, 0.15, 'sine'); setTimeout(() => beep(760, 0.2, 'sine'), 150);
+}
+
+// ---------- atualização ----------
+function update(dt) {
+  if (state.mode === 'bathroom') {
+    state.bathTimer -= dt;
+    if (state.bathTimer <= 0) {
+      document.getElementById('bathOv').hidden = true;
+      state.mode = 'playing';
+      lastT = performance.now();
+    }
+    return;
+  }
+  if (state.mode !== 'playing') return;
+  // Velocidade: base + distância + gordura (com limite, pra não bugar).
+  state.speed = state.baseSpeed + Math.min(6, state.dist / 900) + (state.fat / FAT_MAX) * 5;
+  state.dist += state.speed * dt * 3.2;
+  state.score += state.speed * dt * 2 + dt * 5;
+  state.runPhase += dt * state.speed * 0.9;
+  // Cidade atual / chegada em SP.
+  const city = CITIES.slice().reverse().find(c => state.dist >= c.at) || CITIES[0];
+  if (city.name.indexOf('São Paulo') === 0 && !state.reachedSP) {
+    state.reachedSP = true;
+    state.score += 1000;
+  }
+  // Pulo / deslize.
+  if (state.jumping) {
+    state.jumpY += state.jumpV * dt * 3;
+    state.jumpV -= 5.2 * dt;
+    if (state.jumpY <= 0) { state.jumpY = 0; state.jumping = false; state.jumpV = 0; }
+  }
+  if (state.slideT > 0) state.slideT -= dt;
+  if (state.invulnT > 0) state.invulnT -= dt;
+  // Posição x suave.
+  state.x += (state.lane - state.x) * Math.min(1, dt * 12);
+  // Spawns.
+  state.spawnT -= dt;
+  if (state.spawnT <= 0) {
+    spawnRow();
+    state.spawnT = Math.max(0.55, 1.15 - state.dist / 4000);
+  }
+  state.decorT -= dt;
+  if (state.decorT <= 0) { spawnDecor(); state.decorT = 0.4 + Math.random() * 0.5; }
+  // Banheiro: quando encheu de hambúrguer, ele aparece.
+  if (state.fat >= FAT_MAX && !state.bathPending) {
+    state.bathT -= dt;
+    if (state.bathT <= 0) { spawnBathroom(); state.bathT = 6; }
+  }
+  // Move objetos.
+  const dz = (state.speed * dt) / 55;
+  for (const o of state.objects) o.z -= dz;
+  for (const d of state.decor) d.z -= dz;
+  // Se o banheiro passou sem o jogador entrar, libera outro depois.
+  for (const o of state.objects) {
+    if (o.type === 'bathroom' && o.z <= -0.15 && state.bathPending) {
+      state.bathPending = false; state.bathT = 4;
+    }
+  }
+  state.objects = state.objects.filter(o => o.z > -0.15);
+  state.decor = state.decor.filter(d => d.z > -0.15);
+  // Colisões / coletas na altura do jogador (z perto de 0).
+  for (let i = state.objects.length - 1; i >= 0; i--) {
+    const o = state.objects[i];
+    if (o.z > 0.14 || o.z < -0.05) continue;
+    if (o.lane !== state.lane) continue;
+    if (o.type === 'burger') {
+      const dy = Math.abs(state.jumpY - o.y);
+      if (dy < 0.7) {
+        state.objects.splice(i, 1);
+        if (state.fat < FAT_MAX) {
+          state.fat = Math.min(FAT_MAX, state.fat + FAT_PER_BURGER);
+          state.burgers++;
+          state.burgersSinceBath++;
+          state.score += 50;
+          beep(880, 0.09, 'sine');
+        }
+      }
+      continue;
+    }
+    if (o.type === 'bathroom') {
+      state.objects.splice(i, 1);
+      enterBathroom();
+      return;
+    }
+    // Obstáculos.
+    if (state.invulnT > 0) continue;
+    let safe = false;
+    if (o.type === 'crab' && state.jumpY > 0.45) safe = true;
+    if (o.type === 'tent' && state.slideT > 0) safe = true;
+    if (safe) continue;
+    state.objects.splice(i, 1);
+    state.hearts--;
+    state.invulnT = 1.6;
+    state.fat = Math.max(0, state.fat - 15);
+    state.speed = Math.max(8, state.speed - 4);
+    beep(140, 0.25, 'sawtooth');
+    if (state.hearts <= 0) { gameOver(); return; }
+  }
+}
+
+// ---------- desenho ----------
+function drawSky() {
+  const g = ctx.createLinearGradient(0, 0, 0, HORIZON);
+  g.addColorStop(0, '#7ec8f7'); g.addColorStop(1, '#dff3ff');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, HORIZON);
+  ctx.fillStyle = '#ffd93d';
+  ctx.beginPath(); ctx.arc(W - 90, 62, 34, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = 'rgba(255,255,255,0.9)';
+  ctx.beginPath(); ctx.ellipse(150, 60, 52, 16, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(430, 95, 62, 18, 0, 0, Math.PI * 2); ctx.fill();
+  // Mar ao fundo.
+  ctx.fillStyle = '#2a9d8f';
+  ctx.fillRect(0, HORIZON - 26, W, 26);
+  ctx.fillStyle = 'rgba(255,255,255,0.5)';
+  for (let i = 0; i < 5; i++) {
+    const x = ((i * 190 + state.dist * 2) % (W + 120)) - 60;
+    ctx.fillRect(x, HORIZON - 14, 46, 3);
+  }
+}
+function drawGround() {
+  // Areia.
+  ctx.fillStyle = '#f2d8a7';
+  ctx.fillRect(0, HORIZON, W, H - HORIZON);
+  // Pista (asfalto da orla) em perspectiva.
+  ctx.fillStyle = '#5a5a66';
+  ctx.beginPath();
+  ctx.moveTo(CX - 26, HORIZON); ctx.lineTo(CX + 26, HORIZON);
+  ctx.lineTo(CX + 330, GROUND_Y); ctx.lineTo(CX - 330, GROUND_Y);
+  ctx.closePath(); ctx.fill();
+  // Faixas da pista.
+  ctx.strokeStyle = 'rgba(255,255,255,0.85)'; ctx.lineWidth = 4;
+  for (const laneEdge of [-0.5, 0.5]) {
+    ctx.beginPath();
+    ctx.moveTo(CX + laneEdge * 52, HORIZON);
+    ctx.lineTo(CX + laneEdge * 660, GROUND_Y);
+    ctx.stroke();
+  }
+  // Linha central tracejada, andando com a distância.
+  ctx.strokeStyle = '#ffd93d'; ctx.lineWidth = 5;
+  const off = (state.dist * 0.9) % 90;
+  for (let y = HORIZON + 30; y < GROUND_Y; y += 90) {
+    const t = (y - HORIZON) / (GROUND_Y - HORIZON);
+    const yy = y + off * t;
+    if (yy > GROUND_Y) continue;
+    ctx.beginPath(); ctx.moveTo(CX, yy); ctx.lineTo(CX, Math.min(GROUND_Y, yy + 34 * t + 8)); ctx.stroke();
+  }
+}
+function drawEmoji(text, x, y, size) {
+  ctx.font = size + 'px sans-serif';
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(text, x, y);
+}
+function drawDecor() {
+  const sorted = state.decor.slice().sort((a, b) => b.z - a.z);
+  for (const d of sorted) {
+    const p = proj(d.side * 1.9, d.z);
+    if (p.scale < 0.15) continue;
+    const s = p.scale;
+    if (d.kind === 'palm') drawEmoji('🌴', p.x, p.y - 52 * s, 96 * s);
+    else if (d.kind === 'umbrella') drawEmoji('⛱️', p.x, p.y - 26 * s, 64 * s);
+    else if (d.kind === 'hut') drawEmoji('🛖', p.x, p.y - 30 * s, 72 * s);
+    else drawEmoji('🏄', p.x, p.y - 24 * s, 60 * s);
+  }
+}
+function drawObjects() {
+  const sorted = state.objects.slice().sort((a, b) => b.z - a.z);
+  for (const o of sorted) {
+    const p = proj(o.lane, o.z);
+    if (p.scale < 0.12) continue;
+    const y = p.y - (o.y || 0) * 90 * p.scale;
+    if (o.type === 'burger') drawEmoji('🍔', p.x, y - 26 * p.scale, 58 * p.scale);
+    else if (o.type === 'crab') drawEmoji('🦀', p.x, y - 18 * p.scale, 62 * p.scale);
+    else if (o.type === 'car') drawEmoji('🚗', p.x, y - 34 * p.scale, 96 * p.scale);
+    else if (o.type === 'ped') drawEmoji('🚶', p.x, y - 34 * p.scale, 84 * p.scale);
+    else if (o.type === 'tent') drawEmoji('🏖️', p.x, y - 26 * p.scale, 78 * p.scale);
+    else if (o.type === 'bathroom') {
+      drawEmoji('🚻', p.x, y - 52 * p.scale, 110 * p.scale);
+      ctx.font = 'bold ' + Math.max(12, 20 * p.scale) + 'px sans-serif';
+      ctx.fillStyle = '#0b2545'; ctx.textAlign = 'center';
+      ctx.fillText('BANHEIRO', p.x, y - 96 * p.scale);
+    }
+  }
+}
+function drawPlayer() {
+  const px = laneX(state.x);
+  const jumpPx = state.jumpY * 130;
+  const py = GROUND_Y - jumpPx;
+  const fatW = 1 + (state.fat / FAT_MAX) * (FAT_CAP_WIDTH - 1); // no máximo 1.6x
+  const sliding = state.slideT > 0;
+  const h = sliding ? 62 : 108;
+  const w = 46 * fatW * (sliding ? 1.25 : 1);
+  const legSwing = Math.sin(state.runPhase) * (state.jumping ? 0.2 : 1);
+  const blink = state.invulnT > 0 && Math.floor(performance.now() / 120) % 2 === 0;
+  ctx.save();
+  ctx.translate(px, py);
+  if (blink) ctx.globalAlpha = 0.35;
+  // Sombra.
+  ctx.fillStyle = 'rgba(0,0,0,0.25)';
+  ctx.beginPath(); ctx.ellipse(0, 4, w * 0.7, 8, 0, 0, Math.PI * 2); ctx.fill();
+  // Pernas (correndo, descalço).
+  ctx.strokeStyle = '#c98d5f'; ctx.lineWidth = 7; ctx.lineCap = 'round';
+  const legA = legSwing * 18, legB = -legSwing * 18;
+  ctx.beginPath(); ctx.moveTo(-6, -52); ctx.lineTo(-6 + legA, -4); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(6, -52); ctx.lineTo(6 + legB, -4); ctx.stroke();
+  // Bermuda.
+  ctx.fillStyle = '#e63946';
+  ctx.fillRect(-w / 2, -62, w, 16);
+  // Corpo magro -> barriga cresce com a gordura. Regata.
+  ctx.fillStyle = '#ffffff';
+  const belly = (fatW - 1) * 26;
+  ctx.beginPath();
+  ctx.ellipse(0, -86 + (sliding ? 14 : 0), w / 2 + belly, sliding ? 16 : 26, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#118ab2';
+  ctx.fillRect(-w / 2, -108, w, 10);
+  // Braços.
+  ctx.strokeStyle = '#c98d5f'; ctx.lineWidth = 6;
+  ctx.beginPath(); ctx.moveTo(-w / 2, -100); ctx.lineTo(-w / 2 - 14, -78 - legSwing * 8); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(w / 2, -100); ctx.lineTo(w / 2 + 14, -78 + legSwing * 8); ctx.stroke();
+  // Cabeça + cabelo amarrado (coque).
+  ctx.fillStyle = '#c98d5f';
+  ctx.beginPath(); ctx.arc(0, -128, 17, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#222';
+  ctx.beginPath(); ctx.arc(0, -132, 17, Math.PI, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.arc(0, -150, 7, 0, Math.PI * 2); ctx.fill(); // coque
+  ctx.fillStyle = '#222';
+  ctx.beginPath(); ctx.arc(6, -128, 2, 0, Math.PI * 2); ctx.fill(); // olho
+  ctx.restore();
+  // Seta de pista (só no começo).
+  if (state.dist < 60 && state.mode === 'playing') {
+    ctx.font = 'bold 18px sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = '#0b2545';
+    ctx.fillText('← → troca de pista • ↑ pula • ↓ desliza', CX, H - 44);
+  }
+}
+function drawHUD() {
+  const city = CITIES.slice().reverse().find(c => state.dist >= c.at) || CITIES[0];
+  document.getElementById('hudScore').textContent = '🍔 ' + state.burgers + '  •  ' + Math.floor(state.score) + ' pts';
+  document.getElementById('hudCity').textContent = '📍 ' + city.name;
+  document.getElementById('hudDist').textContent = Math.floor(state.dist) + ' m';
+  document.getElementById('hudHearts').textContent = '❤️'.repeat(Math.max(0, state.hearts)) + '🖤'.repeat(Math.max(0, 3 - state.hearts));
+  document.getElementById('fatFill').style.width = state.fat + '%';
+}
+function draw() {
+  drawSky();
+  drawGround();
+  drawDecor();
+  drawObjects();
+  if (state.mode !== 'menu') drawPlayer();
+  drawHUD();
+}
+function loop(t) {
+  const dt = Math.min(0.05, (t - lastT) / 1000 || 0.016);
+  lastT = t;
+  update(dt);
+  draw();
+  if (state.mode !== 'over') raf = requestAnimationFrame(loop);
+}
+
+// ---------- controles ----------
+document.addEventListener('keydown', (e) => {
+  if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', ' '].includes(e.key)) e.preventDefault();
+  if (state.mode === 'menu' && (e.key === 'Enter' || e.key === ' ')) { startGame(); return; }
+  if (e.key === 'p' || e.key === 'P') { togglePause(); return; }
+  if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') moveLane(-1);
+  else if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') moveLane(1);
+  else if (e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W' || e.key === ' ') jump();
+  else if (e.key === 'ArrowDown' || e.key === 's' || e.key === 'S') slide();
+});
+let tsX = 0, tsY = 0;
+cv.addEventListener('touchstart', (e) => {
+  const t = e.touches[0]; tsX = t.clientX; tsY = t.clientY;
+  e.preventDefault();
+}, { passive: false });
+cv.addEventListener('touchend', (e) => {
+  const t = e.changedTouches[0];
+  const dx = t.clientX - tsX, dy = t.clientY - tsY;
+  if (Math.abs(dx) < 18 && Math.abs(dy) < 18) { jump(); return; }
+  if (Math.abs(dx) > Math.abs(dy)) moveLane(dx > 0 ? 1 : -1);
+  else if (dy < 0) jump(); else slide();
+  e.preventDefault();
+}, { passive: false });
+document.querySelectorAll('.touchpad button').forEach(b => {
+  b.addEventListener('click', () => {
+    const a = b.dataset.act;
+    if (a === 'left') moveLane(-1);
+    else if (a === 'right') moveLane(1);
+    else if (a === 'jump') jump();
+    else if (a === 'slide') slide();
+  });
+});
+document.getElementById('startBtn').addEventListener('click', startGame);
+document.getElementById('againBtn').addEventListener('click', startGame);
+document.getElementById('menuBtn').addEventListener('click', () => {
+  state = newState();
+  document.getElementById('overOv').hidden = true;
+  document.getElementById('menuOv').hidden = false;
+  draw();
+});
+document.getElementById('playBtn').addEventListener('click', () => {
+  if (state.mode === 'menu' || state.mode === 'over') startGame();
+  else togglePause();
+});
+document.getElementById('pauseBtn').addEventListener('click', togglePause);
+document.getElementById('restartBtn').addEventListener('click', startGame);
+draw();
+</script>
+</body>
+</html>
