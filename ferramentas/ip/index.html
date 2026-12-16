@@ -16,10 +16,13 @@
     }
     .bar {
       position: fixed;
-      top: 12px;
-      left: 12px;
-      right: 12px;
+      top: 0;
+      left: 0;
+      right: 0;
       z-index: 1000;
+      background: #fff;
+      border-bottom: 2px solid #0b2545;
+      padding: 8px 12px;
       display: flex;
       justify-content: space-between;
       align-items: center;
@@ -68,20 +71,20 @@
     }
     .tools-nav a {
       flex-shrink: 0;
-      padding: 10px 12px;
-      border-radius: 10px;
-      border: 1px solid #334155;
-      background: #0f172a;
-      color: #f8fafc;
+      padding: 6px 8px;
+      border-radius: 3px;
+      border: none;
+      background: transparent;
+      color: #0b2545;
       text-decoration: none;
       font-size: 0.85rem;
-      font-weight: 600;
+      font-weight: 700;
       white-space: nowrap;
-      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+      box-shadow: none;
     }
     .tools-nav a:hover {
-      border-color: #38bdf8;
-      color: #38bdf8;
+      background: #e8eef5;
+      color: #0b2545;
     }
     #map {
       width: 100%;
