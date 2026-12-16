@@ -19,6 +19,22 @@
       height: 100vh;
       overflow: hidden;
     }
+    .tools-bar {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      display: flex;
+      gap: 6px;
+      align-items: center;
+      padding: 8px 12px;
+      background-color: #0b2545;
+      overflow-x: auto;
+      flex-shrink: 0;
+    }
+    .tools-bar a {
+      flex-shrink: 0;
+    }
+
     header {
       background-color: #131722;
       border-bottom: 1px solid #2a2e39;
@@ -82,6 +98,20 @@
   </style>
 </head>
 <body>
+
+  <!-- Barrinha de Ferramentas (fixa no topo) -->
+  <nav class="tools-bar">
+    <a href="https://gabrielpereira.net.eu.org/" class="btn-external">Home</a>
+    <a href="https://gabrielpereira.net.eu.org/ferramentas/wikimapa" class="btn-external">Wiki Maps</a>
+    <a href="https://gabrielpereira.net.eu.org/ferramentas/mapanoite" class="btn-external">Mapa noturno</a>
+    <a href="https://gabrielpereira.net.eu.org/ferramentas/mapabing" class="btn-external">Mapa Bing</a>
+    <a href="https://gabrielpereira.net.eu.org/terra" class="btn-external">Planeta Terra</a>
+    <a href="https://gabrielpereira.net.eu.org/sistemasolar" class="btn-external">Sistema Solar 3D</a>
+    <a href="https://gabrielpereira.net.eu.org/ferramentas/cep" class="btn-external">Pesquisa em mapa</a>
+    <a href="https://gabrielpereira.net.eu.org/ferramentas/ataques" class="btn-external">Ciberataque</a>
+    <a href="https://gabrielpereira.net.eu.org/radio/radio" class="btn-external">Rádio (APP)</a>
+    <a href="https://gabrielpereira.net.eu.org/ferramentas/ip" class="btn-external">findmy</a>
+  </nav>
 
   <header>
     <div class="btn-group">
