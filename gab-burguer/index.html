@@ -255,7 +255,11 @@ function mat(color, opts) {
   return new THREE.MeshLambertMaterial(Object.assign({ color: color }, opts || {}));
 }
 // Materiais compartilhados (reuso = performance).
-const M = {
+// Criados só dentro de initThree(), DEPOIS de confirmar que o Three.js
+// carregou — criar aqui em cima matava o script inteiro se o CDN falhasse.
+let M = null;
+function initMaterials() {
+  M = {
   asphalt: mat(0x4a4a55), asphaltLight: mat(0x5a5a66),
   sand: mat(0xf2d8a7), sea: mat(0x1d8a99), seaLight: mat(0x2a9d8f),
   white: mat(0xffffff), yellow: mat(0xffd93d), red: mat(0xe63946),
@@ -267,7 +271,8 @@ const M = {
   crab: mat(0xe63946), carBlue: mat(0x2a6fdb), carYellow: mat(0xffb703),
   bathWhite: mat(0xf8f9fa), bathBlue: mat(0x118ab2),
   windowDark: mat(0x2b3a4a), tire: mat(0x1a1a1a), roof: mat(0x8d99ae)
-};
+  };
+}
 const BUILDING_COLORS = [0xff8fa3, 0xffb703, 0x4cc9f0, 0x80b918, 0xf72585, 0x7209b7, 0xfb8500, 0x06d6a0];
 const UMBRELLA_COLORS = [0xe63946, 0xffb703, 0x118ab2, 0x06d6a0, 0xf72585];
 
@@ -296,14 +301,30 @@ function cone(r, h, material, x, y, z, seg) {
   return m;
 }
 
+let threeFallbackTried = false;
+function showThreeError(msg) {
+  document.getElementById('menuText').textContent = msg;
+  document.getElementById('startBtn').disabled = true;
+}
 function initThree() {
   if (typeof THREE === 'undefined') {
-    document.getElementById('menuText').textContent =
-      'Não foi possível carregar o 3D (Three.js). Verifique a internet e recarregue a página.';
-    document.getElementById('startBtn').disabled = true;
+    // CDN principal (cdnjs) falhou: tenta o reserva (unpkg) antes de desistir.
+    if (!threeFallbackTried) {
+      threeFallbackTried = true;
+      document.getElementById('menuText').textContent = 'Carregando o 3D (tentando outro servidor)...';
+      const s = document.createElement('script');
+      s.src = 'https://unpkg.com/three@0.147.0/build/three.min.js';
+      s.onload = () => { if (initThree()) { onResize(); render(); } };
+      s.onerror = () => showThreeError('Não foi possível carregar o 3D (Three.js). Verifique a internet e recarregue a página.');
+      document.head.appendChild(s);
+      return false;
+    }
+    showThreeError('Não foi possível carregar o 3D (Three.js). Verifique a internet e recarregue a página.');
     return false;
   }
-  scene = new THREE.Scene();
+  initMaterials();
+  try {
+    scene = new THREE.Scene();
   scene.background = new THREE.Color(0x87ceeb);
   scene.fog = new THREE.Fog(0x9fd8f7, 35, 105);
 
@@ -335,6 +356,10 @@ function initThree() {
   scene.add(player);
   state.threeOK = true;
   return true;
+  } catch (e) {
+    showThreeError('O 3D não abriu neste navegador (WebGL indisponível). Tente outro navegador ou recarregue a página.');
+    return false;
+  }
 }
 
 function buildWorld() {
@@ -1085,7 +1110,7 @@ document.querySelectorAll('.touchpad button').forEach(b => {
 document.getElementById('startBtn').addEventListener('click', startGame);
 document.getElementById('againBtn').addEventListener('click', startGame);
 document.getElementById('menuBtn').addEventListener('click', () => {
-  for (const o of state.objects) scene.remove(o.mesh);
+  if (scene) for (const o of state.objects) scene.remove(o.mesh);
   resetStateKeepWorld();
   document.getElementById('overOv').hidden = true;
   document.getElementById('menuOv').hidden = false;
@@ -1107,8 +1132,8 @@ function onResize() {
   renderer.setSize(w, h);
 }
 window.addEventListener('resize', onResize);
-initMap();
-if (initThree()) { onResize(); render(); }
+try { initMap(); } catch (e) { /* sem mapa, o jogo continua */ }
+try { if (initThree()) { onResize(); render(); } } catch (e) { showThreeError('O 3D não abriu neste navegador. Tente outro navegador ou recarregue a página.'); }
 </script>
 </body>
 </html>
