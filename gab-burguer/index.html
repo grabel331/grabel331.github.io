@@ -137,10 +137,10 @@
     .bath-timer .ring-fg { fill: none; stroke: #ffb703; stroke-width: 8; stroke-linecap: round; transform: rotate(-90deg); transform-origin: 50% 50%; }
     .bath-timer text { fill: #fff; font-size: 34px; font-weight: bold; text-anchor: middle; }
     @keyframes poopFall { 0% { transform: translateY(0); opacity: 0; } 15% { opacity: 1; } 70% { transform: translateY(26px); opacity: 1; } 100% { transform: translateY(34px); opacity: 0; } }
-    @keyframes strainShake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-1.5px); } 75% { transform: translateX(1.5px); } }
+    @keyframes reliefBob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(1.5px); } }
     @keyframes sweatDrop { 0% { transform: translateY(0); opacity: 0; } 30% { opacity: 1; } 100% { transform: translateY(14px); opacity: 0; } }
     .poop { animation: poopFall 1.6s ease-in infinite; }
-    .strain { animation: strainShake 0.35s ease-in-out infinite; }
+    .relief { animation: reliefBob 1.6s ease-in-out infinite; }
     .sweat { animation: sweatDrop 1.6s ease-in infinite; }
     .bath-title { font-size: clamp(2rem, 8vw, 3.2rem); font-weight: 900; letter-spacing: 0.08em; line-height: 1.1; }
     .bath-sub { font-size: 1.4rem; font-weight: bold; }
@@ -200,12 +200,20 @@
           <ellipse cx="130" cy="78" rx="52" ry="12" fill="#f8f9fa" stroke="#0b2545" stroke-width="3"/>
           <path d="M82 84 h96 v34 a10 10 0 0 1 -10 10 h-76 a10 10 0 0 1 -10 -10 z" fill="#f8f9fa" stroke="#0b2545" stroke-width="3"/>
           <rect x="150" y="88" width="26" height="12" rx="4" fill="#118ab2"/>
-          <!-- bonequinho: regata vermelha, bermuda azul escuro, coque, descalço -->
-          <g class="strain">
+          <!-- bonequinho: igual ao corredor (coque, regata vermelha, bermuda azul), cara de sem graça e aliviado -->
+          <g class="relief">
             <circle cx="118" cy="34" r="13" fill="#c98d5f"/>
-            <circle cx="118" cy="20" r="5" fill="#222222"/>
-            <path d="M110 34 q4 4 8 0" stroke="#222222" stroke-width="2" fill="none"/>
-            <path d="M106 30 l6 2 M124 32 l6 -2" stroke="#222222" stroke-width="2" fill="none"/>
+            <!-- coque igual ao do corredor -->
+            <circle cx="118" cy="19" r="6" fill="#222222"/>
+            <rect x="113" y="23" width="10" height="2.5" rx="1" fill="#e63946"/>
+            <!-- olhos fechados, relaxados (alivio) -->
+            <path d="M105 30 q3.5 3.5 7 0" stroke="#222222" stroke-width="2" fill="none" stroke-linecap="round"/>
+            <path d="M121 30 q3.5 3.5 7 0" stroke="#222222" stroke-width="2" fill="none" stroke-linecap="round"/>
+            <!-- blush (sem graça) -->
+            <circle cx="108" cy="36" r="3" fill="#f4a7a7" opacity="0.85"/>
+            <circle cx="128" cy="36" r="3" fill="#f4a7a7" opacity="0.85"/>
+            <!-- boca: suspiro de alivio -->
+            <ellipse cx="118" cy="39" rx="2.5" ry="3.5" fill="#7a3b2e"/>
             <circle class="sweat" cx="132" cy="28" r="3" fill="#9fd8f7"/>
           </g>
           <rect x="106" y="48" width="26" height="26" rx="6" fill="#e63946"/>
