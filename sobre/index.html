@@ -15,21 +15,25 @@
     }
     .topbar {
       display: flex; align-items: center; justify-content: space-between;
-      gap: 12px; padding: 8px 12px; background: #0b2545;
+      gap: 12px; padding: 8px 12px; background: #fff;
+      border-bottom: 2px solid #0b2545;
       position: sticky; top: 0; z-index: 100;
+      overflow-x: auto; white-space: nowrap;
     }
     .home-btn {
       display: inline-flex; align-items: center; gap: 6px;
       padding: 6px 12px; border-radius: 8px;
-      background: #134074; color: #fff;
-      text-decoration: none; font-weight: 600; font-size: 0.9rem;
-      white-space: nowrap;
+      background: transparent; color: #0b2545;
+      text-decoration: none; font-weight: 700; font-size: 0.9rem;
+      white-space: nowrap; flex-shrink: 0;
     }
-    .home-btn:hover { background: #1a4a86; }
+    .home-btn:hover { background: #e8eef5; }
     .topbar a.sec {
-      color: #c9d6e8; text-decoration: none; font-weight: 600; font-size: 0.9rem;
-      padding: 6px 8px; white-space: nowrap;
+      color: #0b2545; text-decoration: none; font-weight: 700; font-size: 0.9rem;
+      padding: 6px 8px; white-space: nowrap; flex-shrink: 0;
+      border-radius: 3px;
     }
+    .topbar a.sec:hover { background: #e8eef5; }
     main {
       max-width: 640px;
       margin: 2rem auto;
