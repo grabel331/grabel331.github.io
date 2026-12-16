@@ -204,8 +204,14 @@ function makeSnake(opts) {
     alive: true, score: 0, boost: false,
     segments: [], targetSegs: opts.segs || 12,
     dropTimer: 0, aiTimer: 0, aiWander: 0,
-    deathCause: ''
+    deathCause: '',
+    // estado da IA contra órbita/fuga oscilante
+    fleeUntil: 0, fleeAngle: 0,
+    straightUntil: 0, straightAngle: 0,
+    stuckTime: 0, stuckTurn: 0, stuckPath: 0,
+    stuckX: opts.x, stuckY: opts.y, prevAngle: 0, prevX: opts.x, prevY: opts.y
   };
+  s.prevAngle = s.angle;
   // corpo inicial atrás da cabeça, ao longo do ângulo
   for (let i = 0; i < s.targetSegs; i++) {
     s.segments.push({ x: s.x - Math.cos(s.angle) * SPACING * i, y: s.y - Math.sin(s.angle) * SPACING * i });
@@ -325,6 +331,29 @@ function checkCollisions(g) {
 
 // ---------- IA ----------
 function aiThink(g, s, dt) {
+  // --- rede de segurança contra órbita (roda a cada tick) ---
+  // Se a cobra andou bastante mas quase não saiu do lugar girando sem parar,
+  // está em órbita: para de virar e segue reto na direção atual para sair do loop.
+  // (Deslocamento absoluto não basta: numa órbita de ~33 px de raio a cabeça pode
+  // terminar do lado oposto do círculo, com deslocamento de até ~66 px em 2 s.)
+  const movedStep = Math.hypot(s.x - s.prevX, s.y - s.prevY);
+  s.prevX = s.x; s.prevY = s.y;
+  s.stuckTime += dt;
+  s.stuckPath += movedStep;
+  s.stuckTurn += Math.abs(angDiff(s.angle, s.prevAngle));
+  s.prevAngle = s.angle;
+  if (s.stuckTime >= 1.5) {
+    const moved = Math.hypot(s.x - s.stuckX, s.y - s.stuckY);
+    const circling = (moved < 50 || (s.stuckPath > 0 && moved < 0.35 * s.stuckPath))
+      && s.stuckTurn > Math.PI * 2;
+    if (circling) {
+      s.straightAngle = s.angle; // segue reto para onde já está olhando (para de virar)
+      s.straightUntil = g.time + 1.2;
+      s.targetAngle = s.straightAngle;
+    }
+    s.stuckTime = 0; s.stuckTurn = 0; s.stuckPath = 0; s.stuckX = s.x; s.stuckY = s.y;
+  }
+
   s.aiTimer -= dt;
   if (s.aiTimer > 0) return;
   s.aiTimer = 0.18;
@@ -336,32 +365,86 @@ function aiThink(g, s, dt) {
     return;
   }
 
+  // fuga com compromisso: mantém a direção de fuga por 0,5 s em vez de
+  // recalcular (com jitter) a cada ciclo, o que fazia a cobra oscilar.
+  if (g.time < s.fleeUntil) {
+    s.targetAngle = s.fleeAngle;
+    return;
+  }
+
   // desvia de corpo à frente: sonda um ponto adiante
   const px = s.x + Math.cos(s.angle) * 150;
   const py = s.y + Math.sin(s.angle) * 150;
+  let threat = false;
   for (const o of g.snakes) {
     if (o === s || !o.alive) continue;
     for (let i = 0; i < o.segments.length; i += 2) {
       const seg = o.segments[i];
       const rr = o.radius + 55;
-      if (dist2(px, py, seg.x, seg.y) < rr * rr) {
-        // vira para longe da ameaça
-        s.targetAngle = Math.atan2(s.y - seg.y, s.x - seg.x) + rand(-0.4, 0.4);
-        return;
-      }
+      if (dist2(px, py, seg.x, seg.y) < rr * rr) { threat = true; break; }
     }
+    if (threat) break;
+  }
+  if (threat) {
+    // desvia para o LADO (não dá meia-volta para longe da ameaça: isso exigia
+    // viradas de até 180° e, somadas às perseguições, fazia a cobra girar em
+    // falso). Sonda os dois lados e vai para o mais livre, por 0,5 s.
+    let bestSide = 1, bestClear = -1;
+    for (const side of [1, -1]) {
+      const a = s.angle + side * 1.1;
+      const qx = s.x + Math.cos(a) * 130, qy = s.y + Math.sin(a) * 130;
+      let clear = Infinity;
+      for (const o of g.snakes) {
+        if (o === s || !o.alive) continue;
+        for (let i = 0; i < o.segments.length; i += 4) {
+          const seg = o.segments[i];
+          const rr = o.radius + 45;
+          const d = dist2(qx, qy, seg.x, seg.y);
+          if (d < rr * rr) { clear = d; break; }
+          if (d < clear) clear = d;
+        }
+      }
+      if (clear > bestClear) { bestClear = clear; bestSide = side; }
+    }
+    s.fleeAngle = s.angle + bestSide * 1.1;
+    s.fleeUntil = g.time + 0.5;
+    s.targetAngle = s.fleeAngle;
+    return;
   }
 
-  // procura a bolinha mais próxima num raio de 500
+  // segue reto após quebra de órbita (borda e fuga têm prioridade)
+  if (g.time < s.straightUntil) {
+    s.targetAngle = s.straightAngle;
+    return;
+  }
+
+  // procura bolinha num raio de 500. Prefere a mais próxima DENTRO de um cone
+  // à frente (~69°): perseguir a bolinha mais próxima a qualquer custo fazia a
+  // cobra virar 150°+ para trás, o que, somado às fugas, virava um giro em falso.
+  // Fora do cone, só persegue se não estiver na zona morta (perto demais e de
+  // lado: exige curva mais fechada que o raio mínimo da cobra, ≈ 33 px, e vira
+  // uma órbita sem fim — medido: bolinha a <45 px e ~90° de lado nunca é comida).
+  const CONE = 1.2;
   let best = null, bestD = 500 * 500;
+  let bestAny = null, bestAnyD = 500 * 500, anyNear = false;
   for (const p of g.pellets) {
     const d = dist2(s.x, s.y, p.x, p.y);
-    if (d < bestD) { bestD = d; best = p; }
+    if (d >= 500 * 500) continue;
+    anyNear = true;
+    const angTo = Math.atan2(p.y - s.y, p.x - s.x);
+    const off = Math.abs(angDiff(angTo, s.angle));
+    if (off <= CONE && d < bestD) { bestD = d; best = p; }
+    if (d < bestAnyD && !(Math.sqrt(d) < 70 && off > 1.1)) { bestAnyD = d; bestAny = p; }
   }
   if (best) {
     s.targetAngle = Math.atan2(best.y - s.y, best.x - s.x);
+  } else if (bestAny) {
+    s.targetAngle = Math.atan2(bestAny.y - s.y, bestAny.x - s.x);
+  } else if (anyNear) {
+    // só há bolinha na zona morta por perto: segue reto na direção atual
+    s.targetAngle = s.angle;
   } else {
-    // vagueia
+    // sem bolinha por perto: vagueia
     s.aiWander -= dt;
     if (s.aiWander <= 0) {
       s.aiWander = rand(0.5, 1.6);
