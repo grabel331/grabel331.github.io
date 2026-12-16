@@ -450,7 +450,7 @@ function cloneState(state) { return JSON.parse(JSON.stringify(state)); }
 // ---------- Interface (DOM) ----------
 if (typeof document !== 'undefined') {
   var state = newGame(1);
-  var history = [];          // pilha de desfazer (snapshots)
+  var undoStack = [];          // pilha de desfazer (snapshots)
   var selected = null;       // {kind, pile, index}
   var seconds = 0, timerId = null, started = false;
   var lastTap = { key: '', t: 0 };
@@ -480,7 +480,7 @@ if (typeof document !== 'undefined') {
   }
   function stopTimer() { if (timerId) { clearInterval(timerId); timerId = null; } }
 
-  function snapshot() { history.push(cloneState(state)); if (history.length > 300) history.shift(); }
+  function snapshot() { undoStack.push(cloneState(state)); if (undoStack.length > 300) undoStack.shift(); }
   function setStatus(msg) { statusEl.textContent = msg; }
 
   function cardEl(card, faceUp, opts) {
@@ -612,7 +612,7 @@ if (typeof document !== 'undefined') {
     movesEl.textContent = String(state.moves);
     scoreEl.textContent = String(state.score);
     timeEl.textContent = fmtTime(seconds);
-    undoBtn.disabled = !history.length;
+    undoBtn.disabled = !undoStack.length;
     if (state.won) showWin();
   }
 
@@ -632,13 +632,13 @@ if (typeof document !== 'undefined') {
       if (state.won) setStatus('Você venceu! 🎉');
       return true;
     }
-    history.pop();
+    undoStack.pop();
     return false;
   }
   function doDraw() {
     snapshot();
     var r = drawStock(state);
-    if (r === 'none') { history.pop(); setStatus('Não há mais cartas no monte.'); return; }
+    if (r === 'none') { undoStack.pop(); setStatus('Não há mais cartas no monte.'); return; }
     startTimer();
     selected = null; clearHints();
     render();
@@ -653,7 +653,7 @@ if (typeof document !== 'undefined') {
       if (state.won) setStatus('Você venceu! 🎉');
       return true;
     }
-    history.pop();
+    undoStack.pop();
     return false;
   }
 
@@ -777,7 +777,7 @@ if (typeof document !== 'undefined') {
   document.getElementById('newBtn').addEventListener('click', function () {
     var dc = parseInt(document.getElementById('drawSel').value, 10);
     state = newGame(dc);
-    history = []; selected = null; seconds = 0; started = false; stopTimer();
+    undoStack = []; selected = null; seconds = 0; started = false; stopTimer();
     winOverlay.classList.remove('show');
     clearHints(); render();
     setStatus('Novo jogo — toque no monte para virar uma carta.');
@@ -789,8 +789,8 @@ if (typeof document !== 'undefined') {
     document.getElementById('newBtn').click();
   });
   undoBtn.addEventListener('click', function () {
-    if (!history.length) return;
-    state = history.pop();
+    if (!undoStack.length) return;
+    state = undoStack.pop();
     selected = null; clearHints();
     winOverlay.classList.remove('show');
     render();
