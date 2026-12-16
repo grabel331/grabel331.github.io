@@ -45,14 +45,16 @@
         .header-left {
             display: flex;
             align-items: center;
-            gap: 8px;
+            justify-content: flex-start;
+            justify-content: safe center;
+            gap: 0;
             flex-wrap: nowrap;
             overflow-x: auto;
             white-space: nowrap;
             background: #fff;
             border-bottom: 2px solid #0b2545;
-            margin: -6px -8px 4px;
-            padding: 6px 8px;
+            margin: -6px -8px 0;
+            padding: 8px 0;
         }
 
         .header-title {
@@ -71,18 +73,20 @@
 
         .btn-home {
             background: transparent;
-            border: 1px solid rgba(11, 37, 69, 0.35);
+            border: none;
             color: #0b2545;
-            font-size: 0.68rem;
+            font-family: sans-serif;
+            font-size: 16px;
             font-weight: 700;
-            padding: 2px 6px;
-            border-radius: 4px;
+            padding: 4px 6px;
+            border-radius: 3px;
             text-decoration: none;
             display: flex;
             align-items: center;
             gap: 4px;
             white-space: nowrap;
             flex-shrink: 0;
+            margin: 0 10px;
             transition: background 0.2s;
         }
         .btn-home:hover {
@@ -254,8 +258,8 @@
                 font-size: 0.62rem;
             }
             .btn-home {
-                font-size: 0.6rem;
-                padding: 2px 4px;
+                font-size: 16px;
+                padding: 4px 6px;
             }
         }
     </style>
