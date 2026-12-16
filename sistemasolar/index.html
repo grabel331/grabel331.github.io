@@ -22,22 +22,26 @@ html, body {
 
 iframe {
   position: fixed;
-  inset: 0;
+  top: 48px;
+  left: 0;
   width: 100%;
-  height: 100%;
+  height: calc(100% - 48px);
   border: none;
 }
 
 /* Botões de Navegação (Posicionados à esquerda e responsivos para celular) */
 .continent-selector {
   position: fixed;
-  top: 12px;
-  left: 12px;
+  top: 0;
+  left: 0;
+  right: 0;
   z-index: 9999;
   display: flex;
   gap: 8px;
-  max-width: calc(100vw - 24px);
-  flex-wrap: wrap;
+  padding: 6px 8px;
+  background: rgba(0, 0, 0, 0.75);
+  overflow-x: auto;
+  flex-wrap: nowrap;
 }
 
 .continent-btn {
@@ -51,6 +55,7 @@ iframe {
   font-family: sans-serif;
   font-size: 13px;
   white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .continent-btn:hover {
@@ -113,9 +118,16 @@ iframe {
 <!-- Botões de Navegação -->
 <div class="continent-selector">
   <!-- <a href="https://play.google.com/store/apps/details?id=air.com.eu.inove.sss2" target="_blank" class="continent-btn"> Baixar APP</a> -->
-  <a href="https://www.gabrielpereira.net.eu.org" class="continent-btn">Home</a>
-  <a href="https://gabrielpereira.net.eu.org/tempo" class="continent-btn">Tempo</a>
+  <a href="https://gabrielpereira.net.eu.org/" class="continent-btn">Home</a>
+  <a href="https://gabrielpereira.net.eu.org/ferramentas/wikimapa" class="continent-btn">Wiki Maps</a>
+  <a href="https://gabrielpereira.net.eu.org/ferramentas/mapanoite" class="continent-btn">Mapa noturno</a>
+  <a href="https://gabrielpereira.net.eu.org/ferramentas/mapabing" class="continent-btn">Mapa Bing</a>
+  <a href="https://gabrielpereira.net.eu.org/terra" class="continent-btn">Planeta Terra</a>
   <a href="https://gabrielpereira.net.eu.org/sistemasolar" class="continent-btn">Sistema Solar 3D</a>
+  <a href="https://gabrielpereira.net.eu.org/ferramentas/cep" class="continent-btn">Pesquisa em mapa</a>
+  <a href="https://gabrielpereira.net.eu.org/ferramentas/ataques" class="continent-btn">Ciberataque</a>
+  <a href="https://gabrielpereira.net.eu.org/radio/radio" class="continent-btn">Rádio (APP)</a>
+  <a href="https://gabrielpereira.net.eu.org/ferramentas/ip" class="continent-btn">findmy</a>
 </div>
 
 <!-- Aviso educativo centralizado para usuários de celular -->
