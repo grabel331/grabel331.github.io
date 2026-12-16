@@ -45,12 +45,27 @@
             gap: 6px;
             align-items: center;
             padding: 5px 8px;
-            background: rgba(15, 23, 42, 0.95);
-            border-bottom: 1px solid rgba(255,255,255,0.15);
+            background: #fff;
+            border-bottom: 2px solid #0b2545;
             overflow-x: auto;
             white-space: nowrap;
         }
-        .tools-bar .ui-btn { flex-shrink: 0; }
+        .tools-bar .ui-btn {
+            flex-shrink: 0;
+            background: transparent;
+            color: #0b2545;
+            border: none;
+            font-weight: 700;
+            border-radius: 3px;
+            box-shadow: none;
+            backdrop-filter: none;
+            white-space: nowrap;
+        }
+        .tools-bar .ui-btn:hover {
+            background: #e8eef5;
+            color: #0b2545;
+            border-color: transparent;
+        }
 
         /* Desce o zoom do Leaflet para baixo da barrinha */
         #map .leaflet-top { top: 52px; }
