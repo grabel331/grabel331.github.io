@@ -16,9 +16,14 @@
       overflow-x: hidden;
     }
     .topbar {
-      display: flex; align-items: center; justify-content: space-between;
-      gap: 12px; padding: 8px 12px; background: #0b2545;
+      display: flex; align-items: center; justify-content: center; flex-wrap: wrap;
+      gap: 4px 16px; padding: 8px 12px; background: #0b2545;
     }
+    .topbar a {
+      color: #fff; text-decoration: none; font-weight: 600; font-size: 0.9rem;
+      white-space: nowrap;
+    }
+    .topbar a:hover { text-decoration: underline; }
     .home-btn {
       display: inline-flex; align-items: center; gap: 6px;
       padding: 6px 12px; border-radius: 8px;
@@ -137,8 +142,13 @@
 </head>
 <body>
   <header class="topbar">
-    <a class="home-btn" href="https://gabrielpereira.net.eu.org/">🏠 Página inicial</a>
-    <span class="topbar-brand">🍔 Gaburguer</span>
+    <a href="https://gabrielpereira.net.eu.org/">Home</a>
+    <a href="https://gabrielpereira.net.eu.org/jogos">Jogos</a>
+    <a href="https://gabrielpereira.net.eu.org/mapas">Mapas e céu</a>
+    <a href="https://gabrielpereira.net.eu.org/audio">Música e áudio</a>
+    <a href="https://gabrielpereira.net.eu.org/noticia">Notícias</a>
+    <a href="https://gabrielpereira.net.eu.org/ferramentas">Ferramentas</a>
+    <a href="https://gabrielpereira.net.eu.org/sobre">Sobre</a>
   </header>
 
   <div class="below">
