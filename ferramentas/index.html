@@ -5,89 +5,118 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Ferramentas</title>
   <style>
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; }
     body {
       font-family: sans-serif;
-      padding: 1rem;
-      max-width: 800px;
-      margin: 0 auto;
+      background: #f7f7f2;
+      color: #111;
       text-align: center;
     }
-    nav {
-      margin-bottom: 1.5rem;
+    .topbar {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 12px; padding: 8px 12px; background: #0b2545;
     }
-    nav a {
-      margin: 0 10px;
-      color: #0b2545;
+    .home-btn {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 6px 12px; border-radius: 8px;
+      background: #134074; color: #fff;
+      text-decoration: none; font-weight: 600; font-size: 0.9rem;
+      white-space: nowrap;
+    }
+    .home-btn:hover { background: #1a4a86; }
+    .topbar-brand { color: #fff; font-weight: 700; font-size: 1rem; }
+    main {
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 1rem 1rem 2rem;
+      text-align: left;
+    }
+    main h1 { color: #0b2545; font-size: 1.3rem; margin: 0.6rem 0 0.2rem; }
+    main p.sub { color: #555; margin: 0 0 1rem; }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 0.8rem;
+    }
+    .card {
+      display: block;
+      background: #fff;
+      border: 2px solid #dfe4ea;
+      border-radius: 12px;
+      padding: 1rem 1.1rem;
       text-decoration: none;
-      font-weight: bold;
-    }
-    nav a:hover {
-      text-decoration: underline;
-    }
-    a {
       color: inherit;
     }
-    h2 {
-      margin-top: 1rem;
+    .card:hover { border-color: #0b2545; }
+    .card .icon { font-size: 2rem; }
+    .card h3 { margin: 0.4rem 0 0.2rem; font-size: 1.05rem; color: #0b2545; }
+    .card p { margin: 0; font-size: 0.9rem; color: #555; line-height: 1.45; }
+    @media (max-width: 700px) {
+      .grid { grid-template-columns: 1fr; }
     }
-    p {
-      margin: 0.5rem 0;
+    @media (min-width: 701px) and (max-width: 900px) {
+      .grid { grid-template-columns: repeat(2, 1fr); }
     }
   </style>
 </head>
 <body>
 
-  <!-- Menu de Navegação -->
-  <nav>
-    <a href="https://gabrielpereira.net.eu.org/">Home</a>
-	<a href="https://gabrielpereira.net.eu.org/ferramentas/wikimapa">Wiki Maps </a>
-	<a href="https://gabrielpereira.net.eu.org/ferramentas/mapanoite">Mapa noturno</a>
-	<a href="https://gabrielpereira.net.eu.org/ferramentas/mapabing">Mapa Bing</a>
-   	<a href="https://gabrielpereira.net.eu.org/terra">Planeta Terra satellite NOAA </a>
-	<a href="https://gabrielpereira.net.eu.org/sistemasolar">Sistema solar 3D</a> 
-  
-	 <!-- <a href="https://gabrielpereira.net.eu.org/">Rádio </a>
-	<a href="https://gabrielpereira.net.eu.org/musica">Musicas</a> -->
-	<a href="https://gabrielpereira.net.eu.org/ferramentas/cep">Pesquisa em mapa(br) </a>
-  <a href="https://gabrielpereira.net.eu.org/ferramentas/ataques">Ciberataque em empo real</a>
-  <a href="https://gabrielpereira.net.eu.org/radio/radio">Rádio(APP)</a> 
-     <a href="https://gabrielpereira.net.eu.org/ferramentas/ip">findmy📍</a>
-	 
-	</nav>
-	
-	<br>
-  <!--
-   <div style="display: flex; justify-content: center; align-items: center; height: auto;">
-  
-  <img img src="https://www.fumssar.com.br/wp-content/uploads/2016/10/output_zvmmKf.gif" alt="Página não encontrada" style="max-width: 100%; height: auto;"> <br>
-  
-  
-</div>-->
-<br>
+  <div class="topbar">
+    <a class="home-btn" href="https://gabrielpereira.net.eu.org/">🏠 Página inicial</a>
+    <span class="topbar-brand">Ferramentas</span>
+  </div>
 
-<main>
-
-
-</main>
-
-	<!--
-<h4>Você pode testar as outras paginas acima. </h4>
-	
-	
-	
-
-	
-	<a href="https://gabrielpereira.net.eu.org/noticia">Segurança</a>
-    <a href="https://gabrielpereira.net.eu.org/radioglobal">Rádio Global</a>
-	
-  
-
- 
-  <main>   <center> tambem contruindo.... </center>
-  
-
-    <h2>Conteúdo Principal</h2>
-    <p>Coloque aqui seus textos, imagens, tabelas, etc.</p>-->
+  <main>
+    <h1>🧰 Ferramentas</h1>
+    <p class="sub">Escolha uma ferramenta:</p>
+    <div class="grid">
+      <a class="card" href="https://gabrielpereira.net.eu.org/ferramentas/wikimapa">
+        <div class="icon">🗺️</div>
+        <h3>Wiki Maps</h3>
+        <p>Mapa com informações da Wikipédia.</p>
+      </a>
+      <a class="card" href="https://gabrielpereira.net.eu.org/ferramentas/mapanoite">
+        <div class="icon">🌙</div>
+        <h3>Mapa noturno</h3>
+        <p>Mapa da Terra à noite.</p>
+      </a>
+      <a class="card" href="https://gabrielpereira.net.eu.org/ferramentas/mapabing">
+        <div class="icon">🗺️</div>
+        <h3>Mapa Bing</h3>
+        <p>Mapa do Bing.</p>
+      </a>
+      <a class="card" href="https://gabrielpereira.net.eu.org/terra">
+        <div class="icon">🛰️</div>
+        <h3>Planeta Terra satélite NOAA</h3>
+        <p>Imagens de satélite da Terra (NOAA).</p>
+      </a>
+      <a class="card" href="https://gabrielpereira.net.eu.org/sistemasolar">
+        <div class="icon">🪐</div>
+        <h3>Sistema solar 3D</h3>
+        <p>Explora o sistema solar em 3D.</p>
+      </a>
+      <a class="card" href="https://gabrielpereira.net.eu.org/ferramentas/cep">
+        <div class="icon">🔍</div>
+        <h3>Pesquisa em mapa (BR)</h3>
+        <p>Pesquisa de endereços no mapa do Brasil.</p>
+      </a>
+      <a class="card" href="https://gabrielpereira.net.eu.org/ferramentas/ataques">
+        <div class="icon">🛡️</div>
+        <h3>Ciberataque em tempo real</h3>
+        <p>Mapa de ciberataques acontecendo agora.</p>
+      </a>
+      <a class="card" href="https://gabrielpereira.net.eu.org/radio/radio">
+        <div class="icon">📻</div>
+        <h3>Rádio (APP)</h3>
+        <p>Abre o rádio em modo aplicativo.</p>
+      </a>
+      <a class="card" href="https://gabrielpereira.net.eu.org/ferramentas/ip">
+        <div class="icon">📍</div>
+        <h3>findmy📍</h3>
+        <p>Localização por IP.</p>
+      </a>
+    </div>
   </main>
 
 </body>
