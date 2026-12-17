@@ -186,8 +186,8 @@
     'html[data-tema]:not(.gp-somente-barra) { background-color: var(--gp-bg) !important; color: var(--gp-text) !important; }',
     'html[data-tema]:not(.gp-somente-barra) body { background-color: var(--gp-bg) !important; background-image: var(--gp-pattern) !important; background-size: var(--gp-pattern-size) !important; background-repeat: repeat !important; color: var(--gp-text) !important; }',
     'html[data-tema] nav, html[data-tema] .topbar, html[data-tema] .std-bar { background: var(--gp-navbg) !important; border-bottom-color: var(--gp-navborder) !important; backdrop-filter: blur(8px) !important; -webkit-backdrop-filter: blur(8px) !important; }',
-    'html[data-tema] nav a, html[data-tema] .topbar a, html[data-tema] .std-bar a { color: var(--gp-navlink) !important; }',
-    'html[data-tema] nav a:hover, html[data-tema] .topbar a:hover, html[data-tema] .std-bar a:hover { background: var(--gp-navhover) !important; }',
+    'html[data-tema] nav a, html[data-tema] .topbar a, html[data-tema] .std-bar a, html[data-tema] .header-left a { color: var(--gp-navlink) !important; }',
+    'html[data-tema] nav a:hover, html[data-tema] .topbar a:hover, html[data-tema] .std-bar a:hover, html[data-tema] .header-left a:hover { background: var(--gp-navhover) !important; }',
     'html[data-tema]:not(.gp-somente-barra) h1, html[data-tema]:not(.gp-somente-barra) h2, html[data-tema]:not(.gp-somente-barra) h3, html[data-tema]:not(.gp-somente-barra) h4, html[data-tema]:not(.gp-somente-barra) h5, html[data-tema]:not(.gp-somente-barra) h6 { color: var(--gp-heading) !important; }',
     'html[data-tema]:not(.gp-somente-barra) a { color: var(--gp-link) !important; }',
     'html[data-tema]:not(.gp-somente-barra) a.top-btn { color: #0b2545 !important; }',
@@ -356,7 +356,10 @@
   }
 
   function injectGear() {
-    var nav = document.querySelector('nav') || document.querySelector('.topbar') || document.querySelector('.std-bar');
+    /* A barra pode ser <nav>, .topbar, .std-bar (rádio) ou .header-left
+       (Tempo: a barra é <header class="tempo-head"><div class="header-left">).
+       Sem o .header-left, o Tempo ficava sem engrenagem. */
+    var nav = document.querySelector('nav') || document.querySelector('.topbar') || document.querySelector('.std-bar') || document.querySelector('.header-left');
     if (!nav) return;
     if (nav.querySelector('.gp-tema-btn')) return;
     var sobre = null;
