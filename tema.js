@@ -7,11 +7,15 @@
    - O tema muda o fundo, o texto, a barra de navegação, os títulos, os links
      e os cartões do site. Páginas muito customizadas (player de Músicas,
      jogos) mantêm o estilo próprio dos seus conteúdos.
-   - Paletas baseadas em psicologia das cores (calma, harmonia, bem-estar):
-     tons suaves de natureza, mar e terra; os temas escuros reaproveitam as
-     cores da pasta Lab (/sobre/seguranca/l, inspirada no Invisible Things
-     Lab): Neon (verde-limão #b5e853 + azul-céu #63c0f5), Grafite, Azul e Roxo.
-     Onde a cor é forte, usa transparência (rgba) para suavizar.
+   - Os temas escuros são os temas do Lab (/sobre/seguranca/l, inspirado no
+     Invisible Things Lab), copiados de verdade: fundo escuro + PADRÃO VISÍVEL
+     feito com gradientes e rgba transparente (pontilhado neon verde-limão
+     #b5e853 + azul-céu #63c0f5, grade quadriculada, xadrez, listras
+     diagonais, brilho), nunca cor sólida chapada. As superfícies (barra,
+     cartões, painéis) são translúcidas (rgba com opacidade ~0.72) com
+     backdrop-filter: blur, para o padrão aparecer através delas — nada
+     opaco. As cores seguem a psicologia das cores (calma, harmonia,
+     bem-estar): tons suaves de natureza, mar e terra.
    - Rádio (r1): a página pode marcar <body data-gp-tema="barra"> para o
      tema valer SÓ na barra de navegação; o app da rádio embaixo mantém o
      visual próprio (sempre verde/escuro) e não muda com o tema.
@@ -32,90 +36,99 @@
       pattern: 'none', patternSize: 'auto'
     },
     preto: {
-      /* Preto total — Lab "Neon" (Invisible Things Lab): fundo quase preto,
-         verde-limão de destaque e azul-céu nos links. Alto contraste, foco. */
-      nome: 'Preto total', bg: '#050508', text: '#eaeaea', navbg: 'rgba(10,10,15,0.92)',
-      navlink: '#b5e853', navborder: 'rgba(181,232,83,0.35)', navhover: 'rgba(181,232,83,0.12)',
+      /* Preto total — Lab "Neon": fundo #0d0f12 com pontilhado neon de DUAS
+         cores bem visíveis (bolinhas verde-limão #b5e853 e azul #63c0f5),
+         maiores e mais fortes que o original do Lab para dar para ver. */
+      nome: 'Preto total', bg: '#0d0f12', text: '#eaeaea', navbg: 'rgba(13,15,18,0.72)',
+      navlink: '#b5e853', navborder: 'rgba(181,232,83,0.40)', navhover: 'rgba(181,232,83,0.14)',
       heading: '#ffffff', link: '#63c0f5', muted: '#a8b0a8',
-      card: 'rgba(13,15,18,0.88)', cardborder: 'rgba(181,232,83,0.30)', accent: '#b5e853', scheme: 'dark',
-      pattern: 'radial-gradient(rgba(181,232,83,0.10) 1px, transparent 1px), radial-gradient(rgba(104,182,255,0.07) 1px, transparent 1px)',
+      card: 'rgba(13,15,18,0.72)', cardborder: 'rgba(181,232,83,0.35)', accent: '#b5e853', scheme: 'dark',
+      pattern: 'radial-gradient(circle at 6px 6px, rgba(181,232,83,0.28) 2px, transparent 2.5px), radial-gradient(circle at 19px 19px, rgba(104,182,255,0.22) 2px, transparent 2.5px)',
       patternSize: '25px 25px'
     },
     'cinza-escuro': {
-      /* Cinza escuro — Lab "Grafite": cinza neutro, sem estímulo de cor.
-         Equilíbrio e calma; bom para leitura longa. */
-      nome: 'Cinza escuro', bg: '#0a0a0f', text: '#e8e8e8', navbg: 'rgba(16,16,22,0.92)',
-      navlink: '#ffffff', navborder: 'rgba(255,255,255,0.14)', navhover: 'rgba(255,255,255,0.08)',
+      /* Cinza escuro — Lab "Grafite": listras diagonais cruzadas (losango /
+         quadriculado diagonal), bem mais visíveis que o original do Lab. */
+      nome: 'Cinza escuro', bg: '#0a0a0f', text: '#e8e8e8', navbg: 'rgba(16,16,22,0.72)',
+      navlink: '#ffffff', navborder: 'rgba(255,255,255,0.16)', navhover: 'rgba(255,255,255,0.10)',
       heading: '#ffffff', link: '#b0b0b0', muted: '#9a9a9a',
-      card: 'rgba(20,20,26,0.88)', cardborder: 'rgba(255,255,255,0.12)', accent: '#ffffff', scheme: 'dark',
-      pattern: 'repeating-linear-gradient(45deg, rgba(255,255,255,0.025) 0, rgba(255,255,255,0.025) 1px, transparent 0, transparent 20px)',
-      patternSize: '30px 30px'
+      card: 'rgba(20,20,26,0.72)', cardborder: 'rgba(255,255,255,0.14)', accent: '#ffffff', scheme: 'dark',
+      pattern: 'repeating-linear-gradient(45deg, rgba(255,255,255,0.06) 0, rgba(255,255,255,0.06) 1px, transparent 1px, transparent 16px), repeating-linear-gradient(-45deg, rgba(255,255,255,0.06) 0, rgba(255,255,255,0.06) 1px, transparent 1px, transparent 16px)',
+      patternSize: 'auto'
     },
     cinza: {
-      /* Cinza — cinza quente (tom de pedra): mais acolhedor que o cinza frio,
-         passa estabilidade sem pesar. */
-      nome: 'Cinza', bg: '#57534e', text: '#f5f2ec', navbg: 'rgba(68,64,58,0.92)',
-      navlink: '#ffffff', navborder: 'rgba(255,255,255,0.18)', navhover: 'rgba(255,255,255,0.10)',
+      /* Cinza — cinza quente (tom de pedra) com xadrez: quadrados claros
+         e escuros alternados (conic-gradient), visível sem pesar. */
+      nome: 'Cinza', bg: '#57534e', text: '#f5f2ec', navbg: 'rgba(68,64,58,0.72)',
+      navlink: '#ffffff', navborder: 'rgba(255,255,255,0.20)', navhover: 'rgba(255,255,255,0.12)',
       heading: '#ffffff', link: '#d6e4ff', muted: '#d8d2c4',
-      card: 'rgba(88,84,76,0.88)', cardborder: 'rgba(255,255,255,0.16)', accent: '#f5f2ec', scheme: 'dark',
-      pattern: 'none', patternSize: 'auto'
+      card: 'rgba(88,84,76,0.72)', cardborder: 'rgba(255,255,255,0.18)', accent: '#f5f2ec', scheme: 'dark',
+      pattern: 'conic-gradient(rgba(255,255,255,0.09) 25%, transparent 0 50%, rgba(255,255,255,0.09) 0 75%, transparent 0)',
+      patternSize: '36px 36px'
     },
     bege: {
       /* Amarelo bege — creme quente, cor de sol suave: conforto, otimismo e
-         aconchego. Suavizado com transparência para não ficar forte demais. */
-      nome: 'Amarelo bege', bg: '#f7ead0', text: '#4a3f28', navbg: 'rgba(249,238,203,0.92)',
-      navlink: '#5a4310', navborder: 'rgba(201,169,79,0.50)', navhover: 'rgba(201,169,79,0.15)',
+         aconchego. Pontilhado bem suave em tom quente. */
+      nome: 'Amarelo bege', bg: '#f7ead0', text: '#4a3f28', navbg: 'rgba(249,238,203,0.72)',
+      navlink: '#5a4310', navborder: 'rgba(201,169,79,0.55)', navhover: 'rgba(201,169,79,0.16)',
       heading: '#3a2f14', link: '#7a5c00', muted: '#6b5d3a',
-      card: 'rgba(255,243,196,0.88)', cardborder: 'rgba(217,194,122,0.60)', accent: '#7a5c00', scheme: 'light',
-      pattern: 'none', patternSize: 'auto'
+      card: 'rgba(255,243,196,0.75)', cardborder: 'rgba(217,194,122,0.65)', accent: '#7a5c00', scheme: 'light',
+      pattern: 'radial-gradient(circle at 7px 7px, rgba(160,120,60,0.12) 1.5px, transparent 2px)',
+      patternSize: '26px 26px'
     },
     areia: {
       /* Areia — tons terrosos de areia e pêssego: calor da terra, sensação
-         de estar no chão, acolhimento natural. */
-      nome: 'Areia', bg: '#f6e8d8', text: '#4a3428', navbg: 'rgba(250,235,214,0.92)',
-      navlink: '#8a5a2e', navborder: 'rgba(194,144,90,0.45)', navhover: 'rgba(194,144,90,0.14)',
+         de estar no chão, acolhimento natural. Pontilhado de duas cores. */
+      nome: 'Areia', bg: '#f6e8d8', text: '#4a3428', navbg: 'rgba(250,235,214,0.72)',
+      navlink: '#8a5a2e', navborder: 'rgba(194,144,90,0.50)', navhover: 'rgba(194,144,90,0.16)',
       heading: '#3a2a1c', link: '#a0522d', muted: '#6b5744',
-      card: 'rgba(255,244,230,0.88)', cardborder: 'rgba(194,144,90,0.50)', accent: '#c2703d', scheme: 'light',
-      pattern: 'none', patternSize: 'auto'
+      card: 'rgba(255,244,230,0.75)', cardborder: 'rgba(194,144,90,0.55)', accent: '#c2703d', scheme: 'light',
+      pattern: 'radial-gradient(circle at 7px 7px, rgba(194,112,61,0.14) 1.5px, transparent 2px), radial-gradient(circle at 20px 20px, rgba(160,120,60,0.10) 1.5px, transparent 2px)',
+      patternSize: '26px 26px'
     },
     azul: {
-      /* Azul escuro — Lab "Azul": azul profundo de noite, com azul-céu.
+      /* Azul escuro — Lab "Azul": grade quadriculada do Lab (dois
+         gradientes perpendiculares que formam quadrados), com opacidade
+         bem maior que o original para o quadriculado aparecer de verdade.
          Calma, confiança e profundidade; o azul é a cor mais relaxante. */
-      nome: 'Azul escuro', bg: '#030712', text: '#dbeafe', navbg: 'rgba(8,20,38,0.92)',
-      navlink: '#63c0f5', navborder: 'rgba(99,192,245,0.35)', navhover: 'rgba(99,192,245,0.12)',
+      nome: 'Azul escuro', bg: '#030712', text: '#dbeafe', navbg: 'rgba(8,20,38,0.72)',
+      navlink: '#63c0f5', navborder: 'rgba(99,192,245,0.40)', navhover: 'rgba(99,192,245,0.14)',
       heading: '#ffffff', link: '#b5e853', muted: '#93c5fd',
-      card: 'rgba(10,25,47,0.88)', cardborder: 'rgba(99,192,245,0.30)', accent: '#63c0f5', scheme: 'dark',
-      pattern: 'linear-gradient(0deg, rgba(99,192,245,0.05) 50%, transparent 50%), linear-gradient(90deg, rgba(99,192,245,0.05) 50%, transparent 50%)',
+      card: 'rgba(10,25,47,0.72)', cardborder: 'rgba(99,192,245,0.35)', accent: '#63c0f5', scheme: 'dark',
+      pattern: 'linear-gradient(0deg, rgba(99,192,245,0.16) 50%, transparent 50%), linear-gradient(90deg, rgba(99,192,245,0.16) 50%, transparent 50%)',
       patternSize: '30px 30px'
     },
     mar: {
-      /* Mar — verde-azulado do oceano: tranquilidade do mar, mistura a calma
-         do azul com o equilíbrio do verde. */
-      nome: 'Mar', bg: '#0b2e2e', text: '#e0f2f1', navbg: 'rgba(14,52,52,0.92)',
-      navlink: '#5eead4', navborder: 'rgba(94,234,212,0.30)', navhover: 'rgba(94,234,212,0.10)',
+      /* Mar — verde-azulado do oceano com grade quadriculada: tranquilidade
+         do mar, mistura a calma do azul com o equilíbrio do verde. */
+      nome: 'Mar', bg: '#0b2e2e', text: '#e0f2f1', navbg: 'rgba(14,52,52,0.72)',
+      navlink: '#5eead4', navborder: 'rgba(94,234,212,0.35)', navhover: 'rgba(94,234,212,0.12)',
       heading: '#ffffff', link: '#7dd3fc', muted: '#a7d8d3',
-      card: 'rgba(17,62,62,0.88)', cardborder: 'rgba(94,234,212,0.28)', accent: '#5eead4', scheme: 'dark',
-      pattern: 'none', patternSize: 'auto'
+      card: 'rgba(17,62,62,0.72)', cardborder: 'rgba(94,234,212,0.32)', accent: '#5eead4', scheme: 'dark',
+      pattern: 'linear-gradient(0deg, rgba(94,234,212,0.15) 50%, transparent 50%), linear-gradient(90deg, rgba(94,234,212,0.15) 50%, transparent 50%)',
+      patternSize: '32px 32px'
     },
     verde: {
-      /* Verde escuro — verde-sálvia da mata: natureza, restauração e
-         equilíbrio. O verde é a cor do descanso dos olhos. */
-      nome: 'Verde escuro', bg: '#14261c', text: '#e6f2e8', navbg: 'rgba(26,45,32,0.92)',
-      navlink: '#c8e6c9', navborder: 'rgba(167,196,160,0.35)', navhover: 'rgba(167,196,160,0.12)',
+      /* Verde escuro — Lab "Verde": grade quadriculada do Lab em verde-limão
+         sobre verde-sálvia da mata. Natureza, restauração e equilíbrio;
+         o verde é a cor do descanso dos olhos. */
+      nome: 'Verde escuro', bg: '#14261c', text: '#e6f2e8', navbg: 'rgba(26,45,32,0.72)',
+      navlink: '#c8e6c9', navborder: 'rgba(167,196,160,0.40)', navhover: 'rgba(167,196,160,0.14)',
       heading: '#ffffff', link: '#b5e853', muted: '#b8d0b8',
-      card: 'rgba(29,58,38,0.88)', cardborder: 'rgba(167,196,160,0.30)', accent: '#a7c4a0', scheme: 'dark',
-      pattern: 'radial-gradient(rgba(167,196,160,0.08) 1px, transparent 1px)',
-      patternSize: '25px 25px'
+      card: 'rgba(29,58,38,0.72)', cardborder: 'rgba(167,196,160,0.35)', accent: '#a7c4a0', scheme: 'dark',
+      pattern: 'linear-gradient(0deg, rgba(181,232,83,0.18) 50%, transparent 50%), linear-gradient(90deg, rgba(181,232,83,0.18) 50%, transparent 50%)',
+      patternSize: '40px 40px'
     },
     roxo: {
-      /* Roxo — Lab "Roxo": violeta suave com brilho lilás e rosa.
-         Criatividade e calma; tons de lavanda reduzem o estresse. */
-      nome: 'Roxo', bg: '#12081c', text: '#f3e8ff', navbg: 'rgba(28,16,40,0.92)',
-      navlink: '#c084fc', navborder: 'rgba(192,132,252,0.35)', navhover: 'rgba(192,132,252,0.12)',
+      /* Roxo — Lab "Roxo": brilho lilás do Lab + pontilhado violeta, para
+         o tema ter padrão visível e não só o brilho. Criatividade e calma;
+         tons de lavanda reduzem o estresse. */
+      nome: 'Roxo', bg: '#12081c', text: '#f3e8ff', navbg: 'rgba(28,16,40,0.72)',
+      navlink: '#c084fc', navborder: 'rgba(192,132,252,0.40)', navhover: 'rgba(192,132,252,0.14)',
       heading: '#ffffff', link: '#f472b6', muted: '#d8c8ee',
-      card: 'rgba(38,26,58,0.88)', cardborder: 'rgba(192,132,252,0.30)', accent: '#c084fc', scheme: 'dark',
-      pattern: 'radial-gradient(circle at 50% 20%, rgba(168,85,247,0.25) 0%, transparent 60%)',
-      patternSize: '100% 100%'
+      card: 'rgba(38,26,58,0.72)', cardborder: 'rgba(192,132,252,0.35)', accent: '#c084fc', scheme: 'dark',
+      pattern: 'radial-gradient(circle at 50% 20%, rgba(168,85,247,0.30) 0%, transparent 60%), radial-gradient(circle at 7px 7px, rgba(192,132,252,0.18) 1.5px, transparent 2px)',
+      patternSize: '100% 100%, 28px 28px'
     }
   };
 
@@ -123,20 +136,21 @@
 
   var CSS = [
     '/* Tema do site (injetado por tema.js): vale quando <html> tem data-tema */',
-    'html[data-tema]:not(.gp-somente-barra), html[data-tema]:not(.gp-somente-barra) body { background: var(--gp-bg) !important; color: var(--gp-text) !important; }',
-    'html[data-tema]:not(.gp-somente-barra) body { background-image: var(--gp-pattern) !important; background-size: var(--gp-pattern-size) !important; }',
-    'html[data-tema] nav, html[data-tema] .topbar, html[data-tema] .std-bar { background: var(--gp-navbg) !important; border-bottom-color: var(--gp-navborder) !important; }',
+    '/* O fundo é cor + padrão separados (background-color, nunca o atalho background, para o atalho não apagar o padrão) */',
+    'html[data-tema]:not(.gp-somente-barra) { background-color: var(--gp-bg) !important; color: var(--gp-text) !important; }',
+    'html[data-tema]:not(.gp-somente-barra) body { background-color: var(--gp-bg) !important; background-image: var(--gp-pattern) !important; background-size: var(--gp-pattern-size) !important; background-repeat: repeat !important; color: var(--gp-text) !important; }',
+    'html[data-tema] nav, html[data-tema] .topbar, html[data-tema] .std-bar { background: var(--gp-navbg) !important; border-bottom-color: var(--gp-navborder) !important; backdrop-filter: blur(8px) !important; -webkit-backdrop-filter: blur(8px) !important; }',
     'html[data-tema] nav a, html[data-tema] .topbar a, html[data-tema] .std-bar a { color: var(--gp-navlink) !important; }',
     'html[data-tema] nav a:hover, html[data-tema] .topbar a:hover, html[data-tema] .std-bar a:hover { background: var(--gp-navhover) !important; }',
     'html[data-tema]:not(.gp-somente-barra) h1, html[data-tema]:not(.gp-somente-barra) h2, html[data-tema]:not(.gp-somente-barra) h3, html[data-tema]:not(.gp-somente-barra) h4, html[data-tema]:not(.gp-somente-barra) h5, html[data-tema]:not(.gp-somente-barra) h6 { color: var(--gp-heading) !important; }',
     'html[data-tema]:not(.gp-somente-barra) a { color: var(--gp-link) !important; }',
     'html[data-tema]:not(.gp-somente-barra) a.top-btn { color: #0b2545 !important; }',
-    'html[data-tema]:not(.gp-somente-barra) .card { background: var(--gp-card) !important; border-color: var(--gp-cardborder) !important; color: var(--gp-text) !important; }',
+    'html[data-tema]:not(.gp-somente-barra) .card { background: var(--gp-card) !important; border-color: var(--gp-cardborder) !important; color: var(--gp-text) !important; backdrop-filter: blur(6px) !important; -webkit-backdrop-filter: blur(6px) !important; }',
     'html[data-tema]:not(.gp-somente-barra) .card h3, html[data-tema]:not(.gp-somente-barra) .card p { color: var(--gp-text) !important; }',
     'html[data-tema]:not(.gp-somente-barra) select, html[data-tema]:not(.gp-somente-barra) input, html[data-tema]:not(.gp-somente-barra) textarea { background: var(--gp-card) !important; color: var(--gp-text) !important; border-color: var(--gp-cardborder) !important; }',
     '',
     '/* Contraste nos jogos: o painel claro vira cartão do tema (fundo e texto juntos, nunca texto claro sobre painel branco) */',
-    'html[data-tema]:not(.gp-somente-barra) aside.panel { background: var(--gp-card) !important; border-color: var(--gp-cardborder) !important; color: var(--gp-text) !important; }',
+    'html[data-tema]:not(.gp-somente-barra) aside.panel { background: var(--gp-card) !important; border-color: var(--gp-cardborder) !important; color: var(--gp-text) !important; backdrop-filter: blur(6px) !important; -webkit-backdrop-filter: blur(6px) !important; }',
     'html[data-tema]:not(.gp-somente-barra) aside.panel h2 { color: var(--gp-heading) !important; }',
     'html[data-tema]:not(.gp-somente-barra) aside.panel .captured small { color: var(--gp-muted) !important; }',
     '/* Telas de menu e fim de jogo sobre fundo escuro: o título fica sempre claro */',
@@ -161,7 +175,7 @@
     '/* Painel de temas */',
     '.gp-tema-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.55); z-index: 10000; display: flex; align-items: center; justify-content: center; padding: 16px; }',
     '.gp-tema-overlay[hidden] { display: none; }',
-    '.gp-tema-panel { background: var(--gp-card); color: var(--gp-text); border: 1px solid var(--gp-cardborder); border-radius: 14px; width: 100%; max-width: 360px; max-height: 85vh; overflow-y: auto; padding: 16px 16px 12px; box-shadow: 0 12px 40px rgba(0,0,0,0.4); font-family: "Segoe UI", Arial, sans-serif; }',
+    '.gp-tema-panel { background: var(--gp-card); color: var(--gp-text); border: 1px solid var(--gp-cardborder); border-radius: 14px; width: 100%; max-width: 360px; max-height: 85vh; overflow-y: auto; padding: 16px 16px 12px; box-shadow: 0 12px 40px rgba(0,0,0,0.4); font-family: "Segoe UI", Arial, sans-serif; backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }',
     '.gp-tema-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }',
     '.gp-tema-head strong { font-size: 17px; }',
     '.gp-tema-close { border: 1px solid var(--gp-cardborder); background: transparent; color: var(--gp-text); border-radius: 8px; width: 32px; height: 32px; font-size: 16px; cursor: pointer; flex-shrink: 0; }',
@@ -266,7 +280,10 @@
       opt.setAttribute('data-tema-nome', key);
       var sw = document.createElement('span');
       sw.className = 'gp-tema-swatch';
-      sw.style.background = t.bg;
+      /* A prévia mostra o padrão de verdade (fundo + arte), não só a cor sólida */
+      sw.style.backgroundColor = t.bg;
+      sw.style.backgroundImage = t.pattern;
+      sw.style.backgroundSize = t.patternSize;
       var nm = document.createElement('span');
       nm.className = 'gp-tema-nome';
       nm.textContent = t.nome;
