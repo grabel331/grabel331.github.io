@@ -67,7 +67,7 @@
       nav a { font-size: 13px; padding: 3px 5px; margin: 0 6px; }
     }
 
-    /* Novidades (feed na home, abaixo de "Em construção.") */
+    /* Novidades (desativado - para reativar, descomente este bloco e a secao abaixo)
     #novidades { text-align: left; max-width: 640px; margin: 2rem auto 0; }
     #novidades h2 { text-align: center; }
     .post { border: 1px solid #dfe4ea; border-radius: 10px; padding: 1rem; margin: 1rem 0; background: #fff; }
@@ -76,6 +76,7 @@
     .post-video { position: relative; padding-bottom: 56.25%; height: 0; overflow: hidden; border-radius: 8px; }
     .post-video iframe { position: absolute; top: 0; left: 0; width: 100%; height: 100%; border: 0; }
     .post-link { font-weight: 600; color: #0b2545; word-break: break-all; }
+    */
 </style>
 
 
@@ -133,6 +134,7 @@
 
 <h4>Em construção.</h4>
 
+<!-- Novidades desativado - para reativar, remova este comentario
   <section id="novidades">
     <h2>Novidades</h2>
     <div id="feed"><p>Carregando...</p></div>
@@ -174,6 +176,7 @@
       .catch(function () { feed.innerHTML = "<p>Não foi possível carregar as novidades.</p>"; });
   })();
   </script>
+-->
 
 
 
