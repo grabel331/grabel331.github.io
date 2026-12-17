@@ -199,8 +199,8 @@
       <div class="overlay" id="menuOv">
         <div class="big">🍔🏖️</div>
         <h1>🍔 Gaburgue 2 <span style="font-size:0.55em;vertical-align:middle">GB2</span></h1>
-        <p id="menuText">Corre, pega hambúrguer e moeda. Power-ups ajudam: ímã, escudo, câmera lenta e estrela 2x. Quanto mais come, mais rápido — e mais gordo — fica.</p>
-        <p>← → pista • ↑ pula • ↓ desliza • 🚻 banheiro alivia a gordura<br>🧲 ímã • 🛡️ escudo • ⏱️ câmera lenta • ⭐ 2x • 🪙 moeda não engorda</p>
+        <p id="menuText">Corre, pega hambúrguer, moeda e garrafa d'água. Power-ups ajudam: ímã, escudo, câmera lenta e estrela 2x. Quanto mais come, mais rápido — e mais gordo — fica.</p>
+        <p>← → pista • ↑ pula • ↓ desliza • 🚻 banheiro alivia a gordura<br>🧲 ímã • 🛡️ escudo • ⏱️ câmera lenta • ⭐ 2x • 🪙 moeda não engorda • 💧 garrafa não engorda</p>
         <button class="btn" id="startBtn">▶ Jogar</button>
       </div>
 
@@ -293,7 +293,7 @@ function newState() {
     slideT: 0,
     fat: 0, burgers: 0, burgersSinceBath: 0,
     combo: 0, comboT: 0, maxCombo: 0,
-    coins: 0, level: 1,
+    coins: 0, bottles: 0, level: 1,
     hearts: 3, score: 0, dist: 0,
     magnetT: 0, shieldT: 0, slowT: 0, multT: 0, feverT: 0,
     dustT: 0, streakT: 0, leafT: 0, birdT: 0,
@@ -365,7 +365,7 @@ function initMaterials() {
   // v5: novos obstáculos e detalhes
   headlight: mat(0xffe066, { emissive: 0xcc9900 }),
   dogBrown: mat(0x8a5a2b), dogTan: mat(0xd9a066), turtleG: mat(0x3f7d4e),
-  turtleShell: mat(0x2e6b34), gullW: mat(0xf7f7f2), gullGray: mat(0x9aa5b1),
+  turtleShell: mat(0x2e6b34), gullW: mat(0xf7f7f2), gullGray: mat(0x5c6b7a), // gaivota: asa/cinza escuro (antes 0x9aa5b1 sumia no céu e no chão claro)
   capyBrown: mat(0x7a5230), busBlue: mat(0x118ab2), busGreen: mat(0x06a77d),
   motoRed: mat(0xd62828), motoBlack: mat(0x222831), helmetY: mat(0xffb703),
   skin2: mat(0xe8b48a), skin3: mat(0x8a5a33), shirtOrange: mat(0xf3722c),
@@ -387,9 +387,14 @@ function initMaterials() {
   barrelBrown: mat(0x8a5a2b), barrelBand: mat(0x555555),
   ballRed: mat(0xe63946), ballBlue: mat(0x118ab2), ballYel: mat(0xffb703),
   kitePink: mat(0xf72585), kiteOrange: mat(0xf3722c),
-  catGray: mat(0x6c757d), catWhite: mat(0xf8f9fa),
+  catGray: mat(0xe07b39), catWhite: mat(0xf8f9fa), // gato: laranja (antes cinza 0x6c757d sumia no chão cinza)
   truckGreen: mat(0x06a77d), truckCream: mat(0xf5eeda),
-  puddleB: mat(0x4cc9f0, { transparent: true, opacity: 0.75 }),
+  puddleB: mat(0x0077b6, { transparent: true, opacity: 0.95 }), // poça: azul profundo e quase opaco (antes azul-claro 0x4cc9f0 sumia no chão claro)
+  puddleRingW: mat(0xffffff), puddleRingD: mat(0x023e8a),
+  puddleHi: mat(0xffffff, { transparent: true, opacity: 0.85 }),
+  bottleB: mat(0x48cae4, { transparent: true, opacity: 0.85, emissive: 0x0a4a6b }), // garrafa: azul vivo translúcido com brilho
+  bottleCap: mat(0xffb703), bottleLabel: mat(0xffffff),
+  bottleHi: mat(0xffffff, { transparent: true, opacity: 0.9 }),
   dustC: mat(0xd8c9a3, { transparent: true, opacity: 0.55 }),
   leafG: mat(0x2e9e4f), birdD: mat(0x222831),
   lighthouseW: mat(0xf8f9fa), lighthouseR: mat(0xd62828),
@@ -441,9 +446,9 @@ function sandTexture() {
   const cv = document.createElement('canvas');
   cv.width = 256; cv.height = 256;
   const c = cv.getContext('2d');
-  c.fillStyle = '#e8d6a4'; c.fillRect(0, 0, 256, 256);
+  c.fillStyle = '#d9bd7f'; c.fillRect(0, 0, 256, 256);
   for (let i = 0; i < 900; i++) {
-    c.fillStyle = Math.random() < 0.5 ? '#dcc489' : '#f2e2b8';
+    c.fillStyle = Math.random() < 0.5 ? '#c9a869' : '#e8d09a';
     c.fillRect(Math.random() * 256, Math.random() * 256, 2, 2);
   }
   const tex = new THREE.CanvasTexture(cv);
@@ -455,10 +460,10 @@ function cobbleTexture() {
   const cv = document.createElement('canvas');
   cv.width = 256; cv.height = 256;
   const c = cv.getContext('2d');
-  c.fillStyle = '#a9a99e'; c.fillRect(0, 0, 256, 256);
+  c.fillStyle = '#6e6e68'; c.fillRect(0, 0, 256, 256);
   for (let y = 0; y < 8; y++) {
     for (let x = 0; x < 8; x++) {
-      const shade = 170 + Math.floor(Math.random() * 40);
+      const shade = 96 + Math.floor(Math.random() * 30);
       c.fillStyle = 'rgb(' + shade + ',' + shade + ',' + (shade - 8) + ')';
       c.beginPath();
       c.ellipse(x * 32 + 16 + (y % 2 ? 16 : 0), y * 32 + 16, 14, 12, 0, 0, Math.PI * 2);
@@ -1112,6 +1117,20 @@ function makeCoin() {
   g.userData.spin = true;
   return g;
 }
+// GB2: garrafa d'água — vale pontos e NÃO engorda (igual à moeda).
+// Em pé e alta, com tampa amarela, rótulo branco e brilho: não confunde
+// com a poça (que é plana no chão, azul profundo com anéis).
+function makeBottle() {
+  const g = new THREE.Group();
+  g.add(cyl(0.16, 0.18, 0.5, M.bottleB, 0, 0, 0, 14)); // corpo
+  g.add(cyl(0.17, 0.17, 0.05, M.bottleB, 0, 0.28, 0, 14)); // ombro
+  g.add(cyl(0.07, 0.07, 0.1, M.bottleB, 0, 0.35, 0, 10)); // gargalo
+  g.add(cyl(0.09, 0.09, 0.08, M.bottleCap, 0, 0.43, 0, 10)); // tampa amarela
+  g.add(cyl(0.185, 0.185, 0.2, M.bottleLabel, 0, -0.05, 0, 14)); // rótulo branco
+  g.add(box(0.03, 0.4, 0.02, M.bottleHi, -0.1, 0.05, 0.17, false)); // brilho
+  g.userData.spin = true;
+  return g;
+}
 // Power-up ÍMÃ: atrai hambúrgueres por 8 s.
 function makeMagnet() {
   const g = new THREE.Group();
@@ -1280,10 +1299,17 @@ function makeFlock() {
 // GB2: poça d'água — pula por cima (se passar por dentro, escorrega).
 function makePuddle() {
   const g = new THREE.Group();
+  const ringD = new THREE.Mesh(new THREE.RingGeometry(1.0, 1.16, 24), M.puddleRingD);
+  ringD.rotation.x = -Math.PI / 2; ringD.position.y = 0.13; g.add(ringD);
+  const ringW = new THREE.Mesh(new THREE.RingGeometry(0.85, 1.0, 24), M.puddleRingW);
+  ringW.rotation.x = -Math.PI / 2; ringW.position.y = 0.14; g.add(ringW);
   const p = new THREE.Mesh(new THREE.CircleGeometry(0.85, 18), M.puddleB);
   p.rotation.x = -Math.PI / 2;
   p.position.y = 0.15;
   g.add(p);
+  const hi = new THREE.Mesh(new THREE.CircleGeometry(0.3, 14), M.puddleHi);
+  hi.rotation.x = -Math.PI / 2; hi.position.set(-0.25, 0.17, -0.15);
+  hi.scale.set(1.6, 0.6, 1); g.add(hi);
   const p2 = new THREE.Mesh(new THREE.CircleGeometry(0.5, 14), M.puddleB);
   p2.rotation.x = -Math.PI / 2;
   p2.position.set(0.5, 0.15, 0.5);
@@ -1742,6 +1768,7 @@ function addObject(type, laneIdx, z, y) {
   let mesh;
   if (type === 'burger') mesh = makeBurger();
   else if (type === 'coin') mesh = makeCoin();
+  else if (type === 'bottle') mesh = makeBottle();
   else if (type === 'power-magnet') mesh = makeMagnet();
   else if (type === 'power-shield') mesh = makeShield();
   else if (type === 'power-slow') mesh = makeSlowmo();
@@ -1771,6 +1798,7 @@ function addObject(type, laneIdx, z, y) {
   mesh.position.set(LANE_X[laneIdx], 0, z);
   if (type === 'burger') mesh.position.y = y || 0.6;
   if (type === 'coin') mesh.position.y = y || 0.6;
+  if (type === 'bottle') mesh.position.y = y || 0.6;
   if (type.indexOf('power-') === 0) mesh.position.y = 1.0; // power-up flutua no meio
   if (type === 'seagull') mesh.position.y = 1.6; // voa na altura da cabeça
   if (type === 'kite') mesh.position.y = 1.6; // pipa voa baixo
@@ -1824,6 +1852,16 @@ function spawnRow() {
       const high = Math.random() < 0.25;
       for (let i = 0; i < 3; i++) {
         addObject('coin', li, SPAWN_Z - 6 - i * 2.2, high ? 2.3 : 0.6);
+      }
+    }
+  }
+  // GB2: garrafas d'água numa pista livre (linha de 3) — valem pontos e não engordam.
+  if (Math.random() < 0.3) {
+    const freeLanes = [0, 1, 2].filter(l => blocked.indexOf(l) === -1);
+    if (freeLanes.length > 0) {
+      const li = freeLanes[Math.floor(Math.random() * freeLanes.length)];
+      for (let i = 0; i < 3; i++) {
+        addObject('bottle', li, SPAWN_Z - 13 - i * 2.2, 0.6);
       }
     }
   }
@@ -1974,7 +2012,7 @@ function gameOver(reason) {
   const pts = Math.floor(state.score);
   if (pts > best) { best = pts; try { localStorage.setItem('gab-burguer-v2-best', String(best)); } catch (e) {} }
   const isNewBest = pts >= best;
-  const stats = 'Você correu <b>' + Math.floor(state.dist) + ' m</b><br>🍔 ' + state.burgers + ' hambúrgueres<br>🪙 ' + state.coins + ' moedas<br>🔥 Combo máximo: x' + state.maxCombo + '<br>⭐ <b>' + pts + ' pontos</b><br>🏆 Recorde: ' + best + ' pts' + (isNewBest ? '<br>🎉 <b> NOVO RECORDE!</b>' : '');
+  const stats = 'Você correu <b>' + Math.floor(state.dist) + ' m</b><br>🍔 ' + state.burgers + ' hambúrgueres<br>🪙 ' + state.coins + ' moedas<br>💧 ' + state.bottles + ' garrafas de água<br>🔥 Combo máximo: x' + state.maxCombo + '<br>⭐ <b>' + pts + ' pontos</b><br>🏆 Recorde: ' + best + ' pts' + (isNewBest ? '<br>🎉 <b> NOVO RECORDE!</b>' : '');
   document.getElementById('overText').innerHTML = stats;
   document.getElementById('overOv').hidden = false;
   syncPlayBtn();
@@ -2235,14 +2273,14 @@ function update(dt) {
   for (const o of state.objects) {
     o.z += dz;
     o.mesh.position.z = o.z;
-    // GB2: ímã atrai hambúrguer e moeda de qualquer pista.
-    if (state.magnetT > 0 && (o.type === 'burger' || o.type === 'coin') && Math.abs(o.z) < 10) {
+    // GB2: ímã atrai hambúrguer, moeda e garrafa de qualquer pista.
+    if (state.magnetT > 0 && (o.type === 'burger' || o.type === 'coin' || o.type === 'bottle') && Math.abs(o.z) < 10) {
       o.mesh.position.x += (state.x - o.mesh.position.x) * Math.min(1, dt * 6);
       o.z += dz * 0.8;
       o.mesh.position.z = o.z;
     }
     if (o.type === 'burger') { o.mesh.rotation.y += dt * 3; o.mesh.position.y = o.y + Math.sin(state.runPhase * 0.5 + o.z) * 0.05; }
-    if (o.type === 'coin') { o.mesh.rotation.y += dt * 4; o.mesh.position.y = o.y + Math.sin(state.runPhase * 0.7 + o.z) * 0.08; }
+    if (o.type === 'coin' || o.type === 'bottle') { o.mesh.rotation.y += dt * 4; o.mesh.position.y = o.y + Math.sin(state.runPhase * 0.7 + o.z) * 0.08; }
     if (o.type.indexOf('power-') === 0) { o.mesh.rotation.y += dt * 2.5; o.mesh.position.y = 1.0 + Math.sin(state.runPhase * 0.8 + o.z) * 0.15; }
     if (o.type === 'skate') { // GB2: skatista troca de pista
       o.mesh.userData.moveT -= dt;
@@ -2362,7 +2400,7 @@ function update(dt) {
     const o = state.objects[i];
     const halfLen = HALF_LEN[o.type] || 0.9;
     // Quase! Passou raspando na pista do lado: bônus.
-    if (!o.passed && o.z - halfLen > 0 && o.type !== 'burger' && o.type !== 'coin' && o.type.indexOf('power-') !== 0 && o.type !== 'bathroom') {
+    if (!o.passed && o.z - halfLen > 0 && o.type !== 'burger' && o.type !== 'coin' && o.type !== 'bottle' && o.type.indexOf('power-') !== 0 && o.type !== 'bathroom') {
       o.passed = true;
       if (Math.abs(o.lane - state.lane) === 1 && state.invulnT <= 0) {
         addScore(25);
@@ -2414,6 +2452,20 @@ function update(dt) {
         state.coins++;
         addScore(25);
         addFloat('+25 🪙');
+        spawnSparkle(o.mesh.position.x, o.y + 0.3, 0, M.starY);
+        beep(1200, 0.08, 'sine');
+      }
+      continue;
+    }
+    if (o.type === 'bottle') {
+      // GB2: garrafa d'água vale pontos e não engorda (igual à moeda).
+      const feet = state.jumpY - 0.4, head = state.jumpY + 1.9;
+      if (o.y >= feet && o.y <= head) {
+        scene.remove(o.mesh);
+        state.objects.splice(i, 1);
+        state.bottles++;
+        addScore(25);
+        addFloat('+25 💧');
         spawnSparkle(o.mesh.position.x, o.y + 0.3, 0, M.starY);
         beep(1200, 0.08, 'sine');
       }
@@ -2549,7 +2601,8 @@ function addFloat(text) {
 function drawHUD() {
   const combo = state.combo > 1 ? ' • x' + state.combo : '';
   const coinTxt = state.coins > 0 ? ' • 🪙 ' + state.coins : '';
-  document.getElementById('hudScore').textContent = '🍔 ' + state.burgers + '  •  ' + Math.floor(state.score) + ' pts' + combo + coinTxt;
+  const bottleTxt = state.bottles > 0 ? ' • 💧 ' + state.bottles : '';
+  document.getElementById('hudScore').textContent = '🍔 ' + state.burgers + '  •  ' + Math.floor(state.score) + ' pts' + combo + coinTxt + bottleTxt;
   document.getElementById('hudDist').textContent = Math.floor(state.dist) + ' m';
   document.getElementById('hudLevel').textContent = 'Nv ' + state.level;
   document.getElementById('hudHearts').textContent = '❤️'.repeat(Math.max(0, state.hearts)) + '🖤'.repeat(Math.max(0, 3 - state.hearts));
