@@ -36,43 +36,36 @@
     @media (max-width: 640px) {
       .topbar a { font-size: 13px; padding: 3px 5px; margin: 0 6px; }
     }
-    h1 { font-size: 1.4rem; margin: 1rem 0 0.4rem; }
-    .wrap { max-width: 600px; margin: 0 auto; padding: 0 1rem 2rem; }
-    .controls {
-      display: flex; flex-direction: column; gap: 0.6rem;
-      margin: 0.8rem 0; text-align: left;
+    h1 { font-size: 1.15rem; margin: 0.5rem 0 0.2rem; }
+    .wrap { max-width: 720px; margin: 0 auto; padding: 0 0.5rem 1rem; }
+    /* barra fina: tema + botoes + placar, tudo numa linha discreta */
+    .toolbar {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: center;
+      gap: 0.25rem 0.65rem; margin: 0.2rem 0 0.35rem;
+      font-size: 0.78rem; color: #333; line-height: 1.4;
     }
-    .controls .row { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
-    .controls label { font-weight: bold; font-size: 0.95rem; flex: 1 1 45%; }
-    .controls label select { width: 100%; margin-top: 0.2rem; }
-    .controls .row button { flex: 1 1 30%; }
-    select, button {
-      font: inherit; padding: 0.45rem 0.8rem;
-      border-radius: 8px; border: 2px solid #0b2545;
+    .toolbar label { display: inline-flex; align-items: center; gap: 0.25rem; }
+    .toolbar select, .toolbar button {
+      font: inherit; font-size: 0.78rem; padding: 0.15rem 0.45rem;
+      border-radius: 6px; border: 1px solid #0b2545;
       background: #fff; color: #0b2545; cursor: pointer;
     }
-    button { font-weight: bold; }
-    button:hover, select:hover { background: #e8eef7; }
-    button.primary { background: #0b2545; color: #fff; }
-    #hud {
-      display: flex; flex-wrap: wrap; gap: 0.4rem 1rem; justify-content: center;
-      margin: 0.6rem 0 0.2rem; font-size: 1rem;
-      background: #fff; border: 2px solid #dfe4ea; border-radius: 12px;
-      padding: 0.6rem 0.5rem; line-height: 1.6;
-    }
-    #hud b { font-size: 1.1rem; }
-    #record { font-size: 0.92rem; color: #444; margin: 0.3rem 0 0.2rem; min-height: 1.3em; }
+    .toolbar button { font-weight: bold; }
+    .toolbar button.primary { background: #0b2545; color: #fff; }
+    .toolbar button:hover, .toolbar select:hover { background: #e8eef7; }
+    .toolbar .hud { white-space: nowrap; }
+    .toolbar .hud b { font-size: 0.85rem; }
     #status {
-      font-weight: bold; font-size: 1.05rem;
-      min-height: 1.6em; margin: 0.3rem 0 0.6rem; text-align: center;
+      font-size: 0.8rem; min-height: 1.2em;
+      margin: 0.05rem 0 0.4rem; text-align: center;
     }
-    #status.win { color: #1b6e2e; }
+    #status.win { color: #1b6e2e; font-weight: bold; }
     #board {
       display: grid;
       grid-template-columns: repeat(9, 1fr);
-      gap: 5px;
-      width: 100%;
-      max-width: 560px;
+      gap: clamp(3px, 0.7vw, 6px);
+      width: min(94vw, calc(100vh - 185px), 680px);
+      width: min(94vw, calc(100dvh - 185px), 680px);
       margin: 0 auto;
     }
     .card {
@@ -97,14 +90,14 @@
       display: flex; align-items: center; justify-content: center;
       backface-visibility: hidden; -webkit-backface-visibility: hidden;
       border-radius: 8px;
-      font-size: clamp(16px, 4.6vw, 30px);
+      font-size: clamp(18px, 5.5vw, 42px);
       line-height: 1;
       user-select: none; -webkit-user-select: none;
     }
     .card-cover {
       background: #0b2545; color: #fff;
       font-weight: bold;
-      font-size: clamp(16px, 4.6vw, 26px);
+      font-size: clamp(18px, 5vw, 36px);
     }
     .card-face {
       background: #fff; border: 2px solid #0b2545;
@@ -133,30 +126,21 @@
   <div class="wrap">
     <h1>🧠 Jogo da Memória</h1>
 
-    <div class="controls">
-      <div class="row">
-        <label>Tema
-          <select id="theme">
-            <option value="rostos" selected>Rostos</option>
-            <option value="animais">Animais</option>
-            <option value="comidas">Comidas</option>
-            <option value="esportes">Esportes</option>
-          </select>
-        </label>
-      </div>
-      <div class="row">
-        <button type="button" class="primary" id="new-game">Novo jogo</button>
-        <button type="button" id="clear-record">Limpar recorde</button>
-      </div>
+    <div class="toolbar">
+      <label>Tema <select id="theme">
+        <option value="rostos" selected>Rostos</option>
+        <option value="animais">Animais</option>
+        <option value="comidas">Comidas</option>
+        <option value="esportes">Esportes</option>
+      </select></label>
+      <button type="button" class="primary" id="new-game">Novo jogo</button>
+      <button type="button" id="clear-record">Limpar recorde</button>
+      <span class="hud">Pares: <b id="pairs">0/40</b></span>
+      <span class="hud">Tentativas: <b id="attempts">0</b></span>
+      <span class="hud">Tempo: <b id="time">00:00</b></span>
+      <span class="hud">Pontos: <b id="points">0</b></span>
+      <span class="hud" id="record">Recorde: —</span>
     </div>
-
-    <div id="hud">
-      <span>Pares: <b id="pairs">0/40</b></span>
-      <span>Tentativas: <b id="attempts">0</b></span>
-      <span>Tempo: <b id="time">00:00</b></span>
-      <span>Pontos: <b id="points">0</b></span>
-    </div>
-    <div id="record">Recorde: —</div>
     <div id="status">Vire duas cartas para encontrar os pares.</div>
 
     <div id="board" role="grid" aria-label="Tabuleiro do jogo da memória 9 por 9"></div>
