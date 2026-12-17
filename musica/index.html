@@ -534,6 +534,22 @@
       border-color: rgba(244, 63, 94, 0.35);
     }
 
+    .player-fav-btn svg {
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 2;
+    }
+
+    .player-fav-btn.is-fav {
+      color: #f43f5e;
+      border-color: rgba(244, 63, 94, 0.35);
+    }
+
+    .player-fav-btn.is-fav svg {
+      fill: #f43f5e;
+      stroke: #f43f5e;
+    }
+
     .add-pl-btn {
       background: var(--panel-2);
       color: var(--muted);
@@ -1508,6 +1524,12 @@
           </svg>
         </button>
 
+        <button id="player-fav-btn" class="icon-btn player-fav-btn" type="button" title="Favoritar" aria-label="Favoritar">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.53L12 21.35z"/>
+          </svg>
+        </button>
+
         <button id="repeat-btn" class="icon-btn" type="button" title="Repetir" aria-label="Repetir">
           <svg id="repeat-icon" viewBox="0 0 24 24" aria-hidden="true">
             <path d="M7 7h10v3l4-4-4-4v3H5v6h2V7zm10 10H7v-3l-4 4 4 4v-3h12v-6h-2v4z"/>
@@ -1587,6 +1609,7 @@
     const playIcon = document.getElementById("play-icon");
     const prevBtn = document.getElementById("prev-btn");
     const nextBtn = document.getElementById("next-btn");
+    const playerFavBtn = document.getElementById("player-fav-btn");
     const shuffleBtn = document.getElementById("shuffle-btn");
     const repeatBtn = document.getElementById("repeat-btn");
     const repeatIcon = document.getElementById("repeat-icon");
@@ -2470,6 +2493,16 @@
       registerMediaAction("nexttrack", () => playNext(false));
     }
 
+    function updatePlayerFavBtn() {
+      if (!playerFavBtn) return;
+      const file = activePlayingFile || currentTrack()?.file || null;
+      const isFav = !!file && favorites.has(file);
+      playerFavBtn.classList.toggle("is-fav", isFav);
+      playerFavBtn.title = isFav ? "Remover dos favoritos" : "Favoritar";
+      playerFavBtn.setAttribute("aria-label", isFav ? "Remover dos favoritos" : "Favoritar");
+      playerFavBtn.disabled = !file;
+    }
+
     function toggleFavorite(filename) {
       if (favorites.has(filename)) {
         favorites.delete(filename);
@@ -2477,6 +2510,7 @@
         favorites.add(filename);
       }
       saveFavorites();
+      updatePlayerFavBtn();
       applyFilters(activePlayingFile || currentTrack()?.file || null, false);
     }
 
@@ -2662,6 +2696,7 @@
 
       updateMediaSession(track);
       renderPlaylist();
+      updatePlayerFavBtn();
 
       if (autoPlay) {
         eqStart(); // retoma o AudioContext antes de tocar
@@ -2847,6 +2882,10 @@
     playBtn.addEventListener("click", togglePlay);
     nextBtn.addEventListener("click", () => playNext(false));
     prevBtn.addEventListener("click", playPrev);
+    playerFavBtn.addEventListener("click", () => {
+      const file = activePlayingFile || currentTrack()?.file || null;
+      if (file) toggleFavorite(file);
+    });
 
     shuffleBtn.addEventListener("click", () => {
       const activeFile = activePlayingFile || currentTrack()?.file || null;
