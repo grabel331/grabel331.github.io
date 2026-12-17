@@ -49,18 +49,12 @@
             user-select: none; touch-action: manipulation;
             position: relative;
         }
-        .globe-cluster::after {
-            content: ''; position: absolute; inset: -10px; border-radius: 50%;
-        }
         .globe-dot {
-            width: 16px; height: 16px; border-radius: 50%;
+            width: 20px; height: 20px; border-radius: 50%;
             background: #10b981; border: 2px solid #fff;
             box-shadow: 0 0 8px rgba(16,185,129,0.85);
             user-select: none; touch-action: manipulation;
             position: relative;
-        }
-        .globe-dot::after {
-            content: ''; position: absolute; inset: -16px; border-radius: 50%;
         }
         .globe-dot.is-favorite {
             background: #f59e0b;
@@ -718,6 +712,7 @@
             for (const c of cells.values()) {
                 items.push({ lat: c.latSum / c.count, lng: c.lngSum / c.count, count: c.count, stations: c.stations });
             }
+            items.sort((a, b) => (a.count > 1 ? 1 : 0) - (b.count > 1 ? 1 : 0));
             return items;
         }
         function attachTap(el, fn) {
