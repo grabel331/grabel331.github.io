@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Jogo da Velha - Gabriel Pereira</title>
+  <style>
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; }
+    body {
+      font-family: sans-serif;
+      background: #f7f7f2;
+      color: #111;
+      text-align: center;
+      overflow-x: hidden;
+    }
+    .topbar {
+      display: flex; align-items: center; justify-content: flex-start;
+      justify-content: safe center; flex-wrap: nowrap;
+      gap: 0; padding: 8px 0; background: #fff;
+      border-bottom: 2px solid #0b2545;
+      position: sticky; top: 0; z-index: 100;
+      overflow-x: auto; white-space: nowrap;
+    }
+    .topbar a {
+      color: #0b2545; text-decoration: none; font-family: 'Segoe UI', Arial, sans-serif; font-weight: 600;
+      line-height: 24px; font-size: 16px;
+      white-space: nowrap; flex-shrink: 0; margin: 0 10px;
+      padding: 4px 6px; border-radius: 3px;
+    }
+    .topbar a:hover { background-color: #e8eef5; }
+    /* revisao6: esconder a barra de rolagem visivel da barrinha (a rolagem lateral continua funcionando) */
+    .topbar { scrollbar-width: none; -ms-overflow-style: none; }
+    .topbar::-webkit-scrollbar { display: none; }
+    /* revisao6 (celular): fonte menor na barrinha, uma linha so, sem enrolar */
+    @media (max-width: 640px) {
+      .topbar a { font-size: 13px; padding: 3px 5px; margin: 0 6px; }
+    }
+    h1 { font-size: 1.4rem; margin: 1rem 0 0.4rem; }
+    .wrap { max-width: 520px; margin: 0 auto; padding: 0 1rem 2rem; }
+    .controls {
+      display: flex; flex-direction: column; gap: 0.6rem;
+      margin: 0.8rem 0; text-align: left;
+    }
+    .controls .row { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
+    .controls label { font-weight: bold; font-size: 0.95rem; flex: 1 1 45%; }
+    .controls label select { width: 100%; margin-top: 0.2rem; }
+    .controls .row button { flex: 1 1 30%; }
+    select, button {
+      font: inherit; padding: 0.45rem 0.8rem;
+      border-radius: 8px; border: 2px solid #0b2545;
+      background: #fff; color: #0b2545; cursor: pointer;
+    }
+    button { font-weight: bold; }
+    button:hover, select:hover { background: #e8eef7; }
+    button.primary { background: #0b2545; color: #fff; }
+    button:disabled, select:disabled { opacity: 0.5; cursor: default; }
+    .seg { display: flex; gap: 0.4rem; }
+    .seg button { flex: 1; }
+    .seg button.on { background: #0b2545; color: #fff; }
+    #status {
+      font-weight: bold; font-size: 1.1rem;
+      min-height: 1.6em; margin: 0.4rem 0 0.8rem; text-align: center;
+    }
+    #status.win { color: #1b6e2e; }
+    #status.lose { color: #b3261e; }
+    #board {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      grid-template-rows: repeat(3, 1fr);
+      width: 100%; max-width: 420px; aspect-ratio: 1 / 1;
+      margin: 0 auto; gap: 8px;
+    }
+    .cell {
+      display: flex; align-items: center; justify-content: center;
+      background: #fff; border: 2px solid #0b2545; border-radius: 12px;
+      font-size: clamp(56px, 18vw, 96px); font-weight: bold; line-height: 1;
+      cursor: pointer; user-select: none; -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent; touch-action: manipulation;
+      padding: 0;
+    }
+    .cell:hover { background: #e8eef7; }
+    .cell.x { color: #0b2545; }
+    .cell.o { color: #b3261e; }
+    .cell.win { background: #bfe6c6; border-color: #1b6e2e; }
+    .cell:disabled { cursor: default; }
+    .cell:disabled:hover { background: #fff; }
+    .cell.win:disabled:hover { background: #bfe6c6; }
+    #score {
+      margin-top: 1rem; font-size: 1rem; font-weight: bold;
+      background: #fff; border: 2px solid #dfe4ea; border-radius: 12px;
+      padding: 0.7rem 0.5rem; line-height: 1.6;
+    }
+    #score .num { font-size: 1.15rem; }
+  </style>
+</head>
+<body>
+  <nav class="topbar">
+    <a href="https://gabrielpereira.net.eu.org">Home</a>
+    <a href="https://gabrielpereira.net.eu.org/noticia">Notícias</a>
+    <a href="https://gabrielpereira.net.eu.org/musica">Músicas</a>
+    <a href="https://gabrielpereira.net.eu.org/radio">Rádio</a>
+    <a href="https://gabrielpereira.net.eu.org/tempo">Tempo</a>
+    <a href="https://gabrielpereira.net.eu.org/jogos">Jogos</a>
+    <a href="https://gabrielpereira.net.eu.org/ferramentas">Ferramentas</a>
+    <a href="https://gabrielpereira.net.eu.org/sobre">Sobre</a>
+  </nav>
+
+  <div class="wrap">
+    <h1>Jogo da Velha</h1>
+
+    <div class="controls">
+      <div class="row">
+        <label>Modo
+          <select id="mode">
+            <option value="cpu">Contra a máquina</option>
+            <option value="2p">2 jogadores</option>
+          </select>
+        </label>
+        <label id="diff-label">Dificuldade
+          <select id="difficulty">
+            <option value="easy">Fácil</option>
+            <option value="medium" selected>Médio</option>
+            <option value="hard">Difícil</option>
+          </select>
+        </label>
+      </div>
+      <div class="row" id="side-row">
+        <label style="flex:1 1 100%">Você joga com</label>
+        <div class="seg" style="flex:1 1 100%">
+          <button type="button" id="side-x" class="on">X</button>
+          <button type="button" id="side-o">O</button>
+        </div>
+      </div>
+      <div class="row">
+        <button type="button" class="primary" id="new-game">Novo jogo</button>
+        <button type="button" id="clear-score">Limpar placar</button>
+      </div>
+    </div>
+
+    <div id="status">Sua vez (X)</div>
+
+    <div id="board" role="grid" aria-label="Tabuleiro do jogo da velha">
+      <button type="button" class="cell" data-i="0" aria-label="Casa 1"></button>
+      <button type="button" class="cell" data-i="1" aria-label="Casa 2"></button>
+      <button type="button" class="cell" data-i="2" aria-label="Casa 3"></button>
+      <button type="button" class="cell" data-i="3" aria-label="Casa 4"></button>
+      <button type="button" class="cell" data-i="4" aria-label="Casa 5"></button>
+      <button type="button" class="cell" data-i="5" aria-label="Casa 6"></button>
+      <button type="button" class="cell" data-i="6" aria-label="Casa 7"></button>
+      <button type="button" class="cell" data-i="7" aria-label="Casa 8"></button>
+      <button type="button" class="cell" data-i="8" aria-label="Casa 9"></button>
+    </div>
+
+    <div id="score"></div>
+  </div>
+
+  <script>
+    'use strict';
+    // ---------- lógica pura (testável) ----------
+    var LINES = [
+      [0, 1, 2], [3, 4, 5], [6, 7, 8],
+      [0, 3, 6], [1, 4, 7], [2, 5, 8],
+      [0, 4, 8], [2, 4, 6]
+    ];
+    function emptyCells(board) {
+      var out = [];
+      for (var i = 0; i < 9; i++) if (!board[i]) out.push(i);
+      return out;
+    }
+    // retorna { player: 'X'|'O', line: [a,b,c] } ou null
+    function winner(board) {
+      for (var k = 0; k < LINES.length; k++) {
+        var l = LINES[k];
+        if (board[l[0]] && board[l[0]] === board[l[1]] && board[l[0]] === board[l[2]]) {
+          return { player: board[l[0]], line: l };
+        }
+      }
+      return null;
+    }
+    function isDraw(board) {
+      return !winner(board) && emptyCells(board).length === 0;
+    }
+    function other(p) { return p === 'X' ? 'O' : 'X'; }
+    function minimax(board, player, ai) {
+      var w = winner(board);
+      if (w) return w.player === ai ? 10 : -10;
+      if (emptyCells(board).length === 0) return 0;
+      var cells = emptyCells(board);
+      if (player === ai) {
+        var best = -Infinity;
+        for (var i = 0; i < cells.length; i++) {
+          board[cells[i]] = player;
+          best = Math.max(best, minimax(board, other(player), ai));
+          board[cells[i]] = '';
+        }
+        return best;
+      }
+      var worst = Infinity;
+      for (var j = 0; j < cells.length; j++) {
+        board[cells[j]] = player;
+        worst = Math.min(worst, minimax(board, other(player), ai));
+        board[cells[j]] = '';
+      }
+      return worst;
+    }
+    function bestMove(board, ai) {
+      var bestScore = -Infinity, move = -1;
+      var cells = emptyCells(board);
+      for (var i = 0; i < cells.length; i++) {
+        board[cells[i]] = ai;
+        var score = minimax(board, other(ai), ai);
+        board[cells[i]] = '';
+        if (score > bestScore) { bestScore = score; move = cells[i]; }
+      }
+      return move;
+    }
+    function randomMove(board) {
+      var cells = emptyCells(board);
+      return cells[Math.floor(Math.random() * cells.length)];
+    }
+    // jogada que ganha já, se houver; senão a que bloqueia o adversário; senão -1
+    function winningOrBlockingMove(board, player) {
+      var cells = emptyCells(board);
+      var i, c;
+      for (i = 0; i < cells.length; i++) {
+        c = cells[i];
+        board[c] = player;
+        if (winner(board)) { board[c] = ''; return c; }
+        board[c] = '';
+      }
+      var opp = other(player);
+      for (i = 0; i < cells.length; i++) {
+        c = cells[i];
+        board[c] = opp;
+        if (winner(board)) { board[c] = ''; return c; }
+        board[c] = '';
+      }
+      return -1;
+    }
+    function cpuMove(board, ai, difficulty) {
+      if (difficulty === 'easy') return randomMove(board);
+      if (difficulty === 'medium') {
+        var m = winningOrBlockingMove(board, ai);
+        return m >= 0 ? m : randomMove(board);
+      }
+      return bestMove(board, ai); // hard: minimax, imbatível
+    }
+
+    // ---------- interface ----------
+    var board = ['', '', '', '', '', '', '', '', ''];
+    var turn = 'X';
+    var over = false;
+    var humanSide = 'X';
+    var aiTimer = null;
+    var score = { x: 0, o: 0, d: 0 }; // x = vitórias de X, o = vitórias de O, d = empates
+
+    var modeEl = document.getElementById('mode');
+    var diffEl = document.getElementById('difficulty');
+    var diffLabel = document.getElementById('diff-label');
+    var sideRow = document.getElementById('side-row');
+    var sideXBtn = document.getElementById('side-x');
+    var sideOBtn = document.getElementById('side-o');
+    var statusEl = document.getElementById('status');
+    var scoreEl = document.getElementById('score');
+    var cells = Array.prototype.slice.call(document.querySelectorAll('.cell'));
+
+    function isCpuMode() { return modeEl.value === 'cpu'; }
+    function cpuSide() { return other(humanSide); }
+
+    function renderScore() {
+      if (isCpuMode()) {
+        scoreEl.innerHTML =
+          'Vitórias: <span class="num">' + score[humanSide] + '</span>' +
+          ' &nbsp;·&nbsp; Derrotas: <span class="num">' + score[cpuSide()] + '</span>' +
+          ' &nbsp;·&nbsp; Empates: <span class="num">' + score.d + '</span>';
+      } else {
+        scoreEl.innerHTML =
+          'Vitórias de X: <span class="num">' + score.x + '</span>' +
+          ' &nbsp;·&nbsp; Vitórias de O: <span class="num">' + score.o + '</span>' +
+          ' &nbsp;·&nbsp; Empates: <span class="num">' + score.d + '</span>';
+      }
+    }
+    function setStatus(text, cls) {
+      statusEl.textContent = text;
+      statusEl.className = cls || '';
+    }
+    function renderBoard() {
+      for (var i = 0; i < 9; i++) {
+        cells[i].textContent = board[i];
+        cells[i].classList.toggle('x', board[i] === 'X');
+        cells[i].classList.toggle('o', board[i] === 'O');
+        cells[i].disabled = over || !!board[i];
+      }
+    }
+    function updateStatus() {
+      if (over) return;
+      if (isCpuMode()) {
+        setStatus(turn === humanSide ? 'Sua vez (' + humanSide + ')' : 'Vez da máquina (' + cpuSide() + ')');
+      } else {
+        setStatus('Vez de ' + turn);
+      }
+    }
+    function finish(w) {
+      over = true;
+      if (w) {
+        for (var i = 0; i < w.line.length; i++) cells[w.line[i]].classList.add('win');
+        if (w.player === 'X') score.x++; else score.o++;
+        if (isCpuMode()) {
+          setStatus(w.player === humanSide ? 'Você venceu!' : 'A máquina venceu.', w.player === humanSide ? 'win' : 'lose');
+        } else {
+          setStatus(w.player + ' venceu!', 'win');
+        }
+      } else {
+        score.d++;
+        setStatus('Empate!', '');
+      }
+      renderBoard();
+      renderScore();
+    }
+    function maybeCpuTurn() {
+      if (!isCpuMode() || over || turn !== cpuSide()) return;
+      updateStatus();
+      aiTimer = setTimeout(function () {
+        if (over) return;
+        var m = cpuMove(board.slice(), cpuSide(), diffEl.value);
+        if (m < 0) return;
+        playAt(m);
+      }, 450);
+    }
+    function playAt(i) {
+      if (over || board[i]) return;
+      board[i] = turn;
+      renderBoard();
+      var w = winner(board);
+      if (w) { finish(w); return; }
+      if (isDraw(board)) { finish(null); return; }
+      turn = other(turn);
+      updateStatus();
+      renderBoard();
+      maybeCpuTurn();
+    }
+    function newGame() {
+      if (aiTimer) { clearTimeout(aiTimer); aiTimer = null; }
+      board = ['', '', '', '', '', '', '', '', ''];
+      turn = 'X';
+      over = false;
+      for (var i = 0; i < 9; i++) cells[i].classList.remove('win');
+      renderBoard();
+      updateStatus();
+    }
+    function applyModeVisibility() {
+      var cpu = isCpuMode();
+      diffLabel.style.display = cpu ? '' : 'none';
+      sideRow.style.display = cpu ? '' : 'none';
+      renderScore();
+    }
+
+    for (var c = 0; c < cells.length; c++) {
+      cells[c].addEventListener('click', function () {
+        var i = parseInt(this.getAttribute('data-i'), 10);
+        if (isCpuMode() && turn !== humanSide) return;
+        playAt(i);
+      });
+    }
+    document.getElementById('new-game').addEventListener('click', newGame);
+    document.getElementById('clear-score').addEventListener('click', function () {
+      score = { x: 0, o: 0, d: 0 };
+      renderScore();
+    });
+    modeEl.addEventListener('change', function () { applyModeVisibility(); newGame(); });
+    diffEl.addEventListener('change', function () { newGame(); });
+    sideXBtn.addEventListener('click', function () {
+      humanSide = 'X';
+      sideXBtn.classList.add('on'); sideOBtn.classList.remove('on');
+      newGame();
+    });
+    sideOBtn.addEventListener('click', function () {
+      humanSide = 'O';
+      sideOBtn.classList.add('on'); sideXBtn.classList.remove('on');
+      newGame();
+    });
+
+    applyModeVisibility();
+    newGame();
+  </script>
+</body>
+</html>
