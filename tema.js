@@ -12,6 +12,9 @@
      cores da pasta Lab (/sobre/seguranca/l, inspirada no Invisible Things
      Lab): Neon (verde-limão #b5e853 + azul-céu #63c0f5), Grafite, Azul e Roxo.
      Onde a cor é forte, usa transparência (rgba) para suavizar.
+   - Rádio (r1): a página pode marcar <body data-gp-tema="barra"> para o
+     tema valer SÓ na barra de navegação; o app da rádio embaixo mantém o
+     visual próprio (sempre verde/escuro) e não muda com o tema.
    - Contraste: o tema nunca muda a cor do texto sem mudar junto o fundo
      onde ele está. Painéis claros dos jogos viram cartão do tema, e telas
      de menu/fim de jogo sobre fundo escuro mantêm o título claro. */
@@ -120,39 +123,37 @@
 
   var CSS = [
     '/* Tema do site (injetado por tema.js): vale quando <html> tem data-tema */',
-    'html[data-tema], html[data-tema] body { background: var(--gp-bg) !important; color: var(--gp-text) !important; }',
-    'html[data-tema] body { background-image: var(--gp-pattern) !important; background-size: var(--gp-pattern-size) !important; }',
-    'html[data-tema] nav, html[data-tema] .topbar { background: var(--gp-navbg) !important; border-bottom-color: var(--gp-navborder) !important; }',
-    'html[data-tema] nav a, html[data-tema] .topbar a { color: var(--gp-navlink) !important; }',
-    'html[data-tema] nav a:hover, html[data-tema] .topbar a:hover { background: var(--gp-navhover) !important; }',
-    'html[data-tema] h1, html[data-tema] h2, html[data-tema] h3, html[data-tema] h4, html[data-tema] h5, html[data-tema] h6 { color: var(--gp-heading) !important; }',
-    'html[data-tema] a { color: var(--gp-link) !important; }',
-    'html[data-tema] .card { background: var(--gp-card) !important; border-color: var(--gp-cardborder) !important; color: var(--gp-text) !important; }',
-    'html[data-tema] .card h3, html[data-tema] .card p { color: var(--gp-text) !important; }',
-    'html[data-tema] select, html[data-tema] input, html[data-tema] textarea { background: var(--gp-card) !important; color: var(--gp-text) !important; border-color: var(--gp-cardborder) !important; }',
+    'html[data-tema]:not(.gp-somente-barra), html[data-tema]:not(.gp-somente-barra) body { background: var(--gp-bg) !important; color: var(--gp-text) !important; }',
+    'html[data-tema]:not(.gp-somente-barra) body { background-image: var(--gp-pattern) !important; background-size: var(--gp-pattern-size) !important; }',
+    'html[data-tema] nav, html[data-tema] .topbar, html[data-tema] .std-bar { background: var(--gp-navbg) !important; border-bottom-color: var(--gp-navborder) !important; }',
+    'html[data-tema] nav a, html[data-tema] .topbar a, html[data-tema] .std-bar a { color: var(--gp-navlink) !important; }',
+    'html[data-tema] nav a:hover, html[data-tema] .topbar a:hover, html[data-tema] .std-bar a:hover { background: var(--gp-navhover) !important; }',
+    'html[data-tema]:not(.gp-somente-barra) h1, html[data-tema]:not(.gp-somente-barra) h2, html[data-tema]:not(.gp-somente-barra) h3, html[data-tema]:not(.gp-somente-barra) h4, html[data-tema]:not(.gp-somente-barra) h5, html[data-tema]:not(.gp-somente-barra) h6 { color: var(--gp-heading) !important; }',
+    'html[data-tema]:not(.gp-somente-barra) a { color: var(--gp-link) !important; }',
+    'html[data-tema]:not(.gp-somente-barra) a.top-btn { color: #0b2545 !important; }',
+    'html[data-tema]:not(.gp-somente-barra) .card { background: var(--gp-card) !important; border-color: var(--gp-cardborder) !important; color: var(--gp-text) !important; }',
+    'html[data-tema]:not(.gp-somente-barra) .card h3, html[data-tema]:not(.gp-somente-barra) .card p { color: var(--gp-text) !important; }',
+    'html[data-tema]:not(.gp-somente-barra) select, html[data-tema]:not(.gp-somente-barra) input, html[data-tema]:not(.gp-somente-barra) textarea { background: var(--gp-card) !important; color: var(--gp-text) !important; border-color: var(--gp-cardborder) !important; }',
     '',
     '/* Contraste nos jogos: o painel claro vira cartão do tema (fundo e texto juntos, nunca texto claro sobre painel branco) */',
-    'html[data-tema] aside.panel { background: var(--gp-card) !important; border-color: var(--gp-cardborder) !important; color: var(--gp-text) !important; }',
-    'html[data-tema] aside.panel h2 { color: var(--gp-heading) !important; }',
-    'html[data-tema] aside.panel .captured small { color: var(--gp-muted) !important; }',
+    'html[data-tema]:not(.gp-somente-barra) aside.panel { background: var(--gp-card) !important; border-color: var(--gp-cardborder) !important; color: var(--gp-text) !important; }',
+    'html[data-tema]:not(.gp-somente-barra) aside.panel h2 { color: var(--gp-heading) !important; }',
+    'html[data-tema]:not(.gp-somente-barra) aside.panel .captured small { color: var(--gp-muted) !important; }',
     '/* Telas de menu e fim de jogo sobre fundo escuro: o título fica sempre claro */',
-    'html[data-tema] .overlay > h1, html[data-tema] .overlay > h2 { color: #ffffff !important; }',
+    'html[data-tema]:not(.gp-somente-barra) .overlay > h1, html[data-tema]:not(.gp-somente-barra) .overlay > h2 { color: #ffffff !important; }',
     '/* Paciência: o placar (Tempo/Pontos/Lances) acompanha o tema, pois a mesa muda de cor com ele */',
-    'html[data-tema] .scorebar { color: var(--gp-text) !important; }',
-    'html[data-tema] .scorebar b { color: var(--gp-heading) !important; }',
-    '/* Rádio: os botões do topo (Buscar, Favoritos, modelo leve, modo globo) viram cartão do tema, para o texto não ficar claro sobre botão branco */',
-    'html[data-tema] .top-btn { background: var(--gp-card) !important; color: var(--gp-text) !important; border-color: var(--gp-cardborder) !important; }',
-    'html[data-tema] .top-btn:hover { background: var(--gp-navhover) !important; color: var(--gp-text) !important; border-color: var(--gp-accent) !important; }',
+    'html[data-tema]:not(.gp-somente-barra) .scorebar { color: var(--gp-text) !important; }',
+    'html[data-tema]:not(.gp-somente-barra) .scorebar b { color: var(--gp-heading) !important; }',
     '/* Tempo: o cabeçalho escuro da previsão acompanha o tema, e os textos da previsão também */',
-    'html[data-tema] .tempo-head { background: var(--gp-navbg) !important; border-bottom-color: var(--gp-navborder) !important; }',
-    'html[data-tema] .day-cell .day-lbl, html[data-tema] .day-cell .min { color: var(--gp-muted) !important; }',
-    'html[data-tema] .day-cell .temps { color: var(--gp-text) !important; }',
-    'html[data-tema] .city-name { color: var(--gp-text) !important; }',
-    'html[data-tema] .current-temp { color: var(--gp-link) !important; }',
+    'html[data-tema]:not(.gp-somente-barra) .tempo-head { background: var(--gp-navbg) !important; border-bottom-color: var(--gp-navborder) !important; }',
+    'html[data-tema]:not(.gp-somente-barra) .day-cell .day-lbl, html[data-tema]:not(.gp-somente-barra) .day-cell .min { color: var(--gp-muted) !important; }',
+    'html[data-tema]:not(.gp-somente-barra) .day-cell .temps { color: var(--gp-text) !important; }',
+    'html[data-tema]:not(.gp-somente-barra) .city-name { color: var(--gp-text) !important; }',
+    'html[data-tema]:not(.gp-somente-barra) .current-temp { color: var(--gp-link) !important; }',
     '/* Notícias: a barra escura de sites ("Sites Litoral Norte") acompanha o tema; os botões do meio não mudam de tamanho */',
-    'html[data-tema] .menu-bar { background: var(--gp-navbg) !important; border-bottom-color: var(--gp-navborder) !important; }',
-    'html[data-tema] .menu-bar ul li a { color: var(--gp-navlink) !important; }',
-    'html[data-tema] .menu-bar ul li a:hover { background: var(--gp-navhover) !important; }',
+    'html[data-tema]:not(.gp-somente-barra) .menu-bar { background: var(--gp-navbg) !important; border-bottom-color: var(--gp-navborder) !important; }',
+    'html[data-tema]:not(.gp-somente-barra) .menu-bar ul li a { color: var(--gp-navlink) !important; }',
+    'html[data-tema]:not(.gp-somente-barra) .menu-bar ul li a:hover { background: var(--gp-navhover) !important; }',
     '',
     '/* Botão da engrenagem na barra (herda o estilo dos links da barra) */',
     '.gp-tema-btn { cursor: pointer; }',
@@ -186,10 +187,18 @@
     }
   }
 
+  function somenteBarra() {
+    try {
+      return document.body && document.body.getAttribute('data-gp-tema') === 'barra';
+    } catch (e) { return false; }
+  }
+
   function apply(name) {
     if (!THEMES[name]) name = 'claro';
     var t = THEMES[name];
     var root = document.documentElement;
+    if (somenteBarra()) { root.classList.add('gp-somente-barra'); }
+    else { root.classList.remove('gp-somente-barra'); }
     if (name === 'claro') {
       root.removeAttribute('data-tema');
     } else {
@@ -281,7 +290,7 @@
   }
 
   function injectGear() {
-    var nav = document.querySelector('nav') || document.querySelector('.topbar');
+    var nav = document.querySelector('nav') || document.querySelector('.topbar') || document.querySelector('.std-bar');
     if (!nav) return;
     if (nav.querySelector('.gp-tema-btn')) return;
     var sobre = null;
