@@ -7,15 +7,17 @@
    - O tema muda o fundo, o texto, a barra de navegação, os títulos, os links
      e os cartões do site. Páginas muito customizadas (player de Músicas,
      jogos) mantêm o estilo próprio dos seus conteúdos.
-   - Os temas escuros são os temas do Lab (/sobre/seguranca/l, inspirado no
-     Invisible Things Lab), copiados de verdade: fundo escuro + PADRÃO VISÍVEL
-     feito com gradientes e rgba transparente (pontilhado neon verde-limão
-     #b5e853 + azul-céu #63c0f5, grade quadriculada, xadrez, listras
-     diagonais, brilho), nunca cor sólida chapada. As superfícies (barra,
-     cartões, painéis) são translúcidas (rgba com opacidade ~0.72) com
-     backdrop-filter: blur, para o padrão aparecer através delas — nada
-     opaco. As cores seguem a psicologia das cores (calma, harmonia,
-     bem-estar): tons suaves de natureza, mar e terra.
+   - Os temas do painel são os temas do Lab (/sobre/seguranca/l, inspirado no
+     Invisible Things Lab), com os mesmos nomes, cores e padrões de lá:
+     Neon (pontilhado verde-limão #b5e853 + azul-céu #63c0f5), Verde e Azul
+     (grade quadriculada), Grafite (listras diagonais) e Roxo (brilho lilás).
+     "Claro" volta ao visual normal do site e "Amarelo bege" é o tema claro
+     quente. Os padrões são feitos com gradientes e rgba transparente, nunca
+     cor sólida chapada. As superfícies (barra, cartões, painéis) são
+     translúcidas (rgba com opacidade ~0.72) com backdrop-filter: blur, para
+     o padrão aparecer através delas — nada opaco. A prévia de cada tema no
+     painel é um retângulo grande (72x48) que mostra o fundo + o padrão de
+     verdade, para dar para ver o tema antes de escolher.
    - Rádio (r1): a página pode marcar <body data-gp-tema="barra"> para o
      tema valer SÓ na barra de navegação; o app da rádio embaixo mantém o
      visual próprio (sempre verde/escuro) e não muda com o tema.
@@ -27,6 +29,15 @@
 
   var KEY = 'gp-tema';
 
+  /* Os temas do painel são os temas do Lab (/sobre/seguranca/l, inspirado no
+     Invisible Things Lab), com os mesmos nomes, as mesmas cores de fundo e os
+     mesmos padrões do Lab — Neon, Verde, Azul, Grafite e Roxo. "Claro" volta
+     ao visual normal do site e "Amarelo bege" é o tema claro quente que o
+     usuário pediu no início. Nada de temas inventados. Os padrões do Lab são
+     sutis por natureza (pontilhado, grade, listras, brilho, feitos com rgba
+     transparente), então as bolinhas/linhas são um pouco maiores e mais
+     fortes que o original do Lab para dar para ver na prévia e na página —
+     mas o tipo de padrão, as cores e o azulejo são os do Lab. */
   var THEMES = {
     claro: {
       nome: 'Claro', bg: '#ffffff', text: '#111111', navbg: '#ffffff',
@@ -35,36 +46,51 @@
       card: '#ffffff', cardborder: '#dfe4ea', accent: '#0b2545', scheme: 'light',
       pattern: 'none', patternSize: 'auto'
     },
-    preto: {
-      /* Preto total — Lab "Neon": fundo #0d0f12 com pontilhado neon de DUAS
-         cores bem visíveis (bolinhas verde-limão #b5e853 e azul #63c0f5),
-         maiores e mais fortes que o original do Lab para dar para ver. */
-      nome: 'Preto total', bg: '#0d0f12', text: '#eaeaea', navbg: 'rgba(13,15,18,0.72)',
+    neon: {
+      /* Lab "Neon": fundo #0d0f12, pontilhado neon de DUAS cores (bolinhas
+         verde-limão #b5e853 e azul #63c0f5), azulejo 25px. */
+      nome: 'Neon', bg: '#0d0f12', text: '#eaeaea', navbg: 'rgba(13,15,18,0.72)',
       navlink: '#b5e853', navborder: 'rgba(181,232,83,0.40)', navhover: 'rgba(181,232,83,0.14)',
       heading: '#ffffff', link: '#63c0f5', muted: '#a8b0a8',
       card: 'rgba(13,15,18,0.72)', cardborder: 'rgba(181,232,83,0.35)', accent: '#b5e853', scheme: 'dark',
       pattern: 'radial-gradient(circle at 6px 6px, rgba(181,232,83,0.28) 2px, transparent 2.5px), radial-gradient(circle at 19px 19px, rgba(104,182,255,0.22) 2px, transparent 2.5px)',
       patternSize: '25px 25px'
     },
-    'cinza-escuro': {
-      /* Cinza escuro — Lab "Grafite": listras diagonais cruzadas (losango /
-         quadriculado diagonal), bem mais visíveis que o original do Lab. */
-      nome: 'Cinza escuro', bg: '#0a0a0f', text: '#e8e8e8', navbg: 'rgba(16,16,22,0.72)',
-      navlink: '#ffffff', navborder: 'rgba(255,255,255,0.16)', navhover: 'rgba(255,255,255,0.10)',
-      heading: '#ffffff', link: '#b0b0b0', muted: '#9a9a9a',
-      card: 'rgba(20,20,26,0.72)', cardborder: 'rgba(255,255,255,0.14)', accent: '#ffffff', scheme: 'dark',
-      pattern: 'repeating-linear-gradient(45deg, rgba(255,255,255,0.06) 0, rgba(255,255,255,0.06) 1px, transparent 1px, transparent 16px), repeating-linear-gradient(-45deg, rgba(255,255,255,0.06) 0, rgba(255,255,255,0.06) 1px, transparent 1px, transparent 16px)',
-      patternSize: 'auto'
+    verde: {
+      /* Lab "Verde": fundo #050508, grade quadriculada verde-limão, azulejo 40px. */
+      nome: 'Verde', bg: '#050508', text: '#eaeaea', navbg: 'rgba(5,5,8,0.72)',
+      navlink: '#b5e853', navborder: 'rgba(181,232,83,0.40)', navhover: 'rgba(181,232,83,0.14)',
+      heading: '#ffffff', link: '#63c0f5', muted: '#a8b0a8',
+      card: 'rgba(5,5,8,0.72)', cardborder: 'rgba(181,232,83,0.35)', accent: '#b5e853', scheme: 'dark',
+      pattern: 'linear-gradient(0deg, rgba(181,232,83,0.18) 50%, transparent 50%), linear-gradient(90deg, rgba(181,232,83,0.18) 50%, transparent 50%)',
+      patternSize: '40px 40px'
     },
-    cinza: {
-      /* Cinza — cinza quente (tom de pedra) com xadrez: quadrados claros
-         e escuros alternados (conic-gradient), visível sem pesar. */
-      nome: 'Cinza', bg: '#57534e', text: '#f5f2ec', navbg: 'rgba(68,64,58,0.72)',
-      navlink: '#ffffff', navborder: 'rgba(255,255,255,0.20)', navhover: 'rgba(255,255,255,0.12)',
-      heading: '#ffffff', link: '#d6e4ff', muted: '#d8d2c4',
-      card: 'rgba(88,84,76,0.72)', cardborder: 'rgba(255,255,255,0.18)', accent: '#f5f2ec', scheme: 'dark',
-      pattern: 'conic-gradient(rgba(255,255,255,0.09) 25%, transparent 0 50%, rgba(255,255,255,0.09) 0 75%, transparent 0)',
-      patternSize: '36px 36px'
+    azul: {
+      /* Lab "Azul": fundo #030712, grade quadriculada azul-céu, azulejo 30px. */
+      nome: 'Azul', bg: '#030712', text: '#dbeafe', navbg: 'rgba(3,7,18,0.72)',
+      navlink: '#63c0f5', navborder: 'rgba(99,192,245,0.40)', navhover: 'rgba(99,192,245,0.14)',
+      heading: '#ffffff', link: '#b5e853', muted: '#93c5fd',
+      card: 'rgba(3,7,18,0.72)', cardborder: 'rgba(99,192,245,0.35)', accent: '#63c0f5', scheme: 'dark',
+      pattern: 'linear-gradient(0deg, rgba(99,192,245,0.16) 50%, transparent 50%), linear-gradient(90deg, rgba(99,192,245,0.16) 50%, transparent 50%)',
+      patternSize: '30px 30px'
+    },
+    grafite: {
+      /* Lab "Grafite": fundo #0a0a0f, listras diagonais (45°), azulejo 30px. */
+      nome: 'Grafite', bg: '#0a0a0f', text: '#e8e8e8', navbg: 'rgba(10,10,15,0.72)',
+      navlink: '#ffffff', navborder: 'rgba(255,255,255,0.16)', navhover: 'rgba(255,255,255,0.10)',
+      heading: '#ffffff', link: '#aaaaaa', muted: '#9a9a9a',
+      card: 'rgba(10,10,15,0.72)', cardborder: 'rgba(255,255,255,0.14)', accent: '#ffffff', scheme: 'dark',
+      pattern: 'repeating-linear-gradient(45deg, rgba(255,255,255,0.06) 0, rgba(255,255,255,0.06) 1px, transparent 1px, transparent 20px)',
+      patternSize: '30px 30px'
+    },
+    roxo: {
+      /* Lab "Roxo": fundo #12081c, brilho lilás no topo. */
+      nome: 'Roxo', bg: '#12081c', text: '#f3e8ff', navbg: 'rgba(18,8,28,0.72)',
+      navlink: '#c084fc', navborder: 'rgba(192,132,252,0.40)', navhover: 'rgba(192,132,252,0.14)',
+      heading: '#ffffff', link: '#f472b6', muted: '#d8c8ee',
+      card: 'rgba(18,8,28,0.72)', cardborder: 'rgba(192,132,252,0.35)', accent: '#c084fc', scheme: 'dark',
+      pattern: 'radial-gradient(circle at 50% 20%, rgba(168,85,247,0.30) 0%, transparent 60%)',
+      patternSize: '100% 100%'
     },
     bege: {
       /* Amarelo bege — creme quente, cor de sol suave: conforto, otimismo e
@@ -75,64 +101,10 @@
       card: 'rgba(255,243,196,0.75)', cardborder: 'rgba(217,194,122,0.65)', accent: '#7a5c00', scheme: 'light',
       pattern: 'radial-gradient(circle at 7px 7px, rgba(160,120,60,0.12) 1.5px, transparent 2px)',
       patternSize: '26px 26px'
-    },
-    areia: {
-      /* Areia — tons terrosos de areia e pêssego: calor da terra, sensação
-         de estar no chão, acolhimento natural. Pontilhado de duas cores. */
-      nome: 'Areia', bg: '#f6e8d8', text: '#4a3428', navbg: 'rgba(250,235,214,0.72)',
-      navlink: '#8a5a2e', navborder: 'rgba(194,144,90,0.50)', navhover: 'rgba(194,144,90,0.16)',
-      heading: '#3a2a1c', link: '#a0522d', muted: '#6b5744',
-      card: 'rgba(255,244,230,0.75)', cardborder: 'rgba(194,144,90,0.55)', accent: '#c2703d', scheme: 'light',
-      pattern: 'radial-gradient(circle at 7px 7px, rgba(194,112,61,0.14) 1.5px, transparent 2px), radial-gradient(circle at 20px 20px, rgba(160,120,60,0.10) 1.5px, transparent 2px)',
-      patternSize: '26px 26px'
-    },
-    azul: {
-      /* Azul escuro — Lab "Azul": grade quadriculada do Lab (dois
-         gradientes perpendiculares que formam quadrados), com opacidade
-         bem maior que o original para o quadriculado aparecer de verdade.
-         Calma, confiança e profundidade; o azul é a cor mais relaxante. */
-      nome: 'Azul escuro', bg: '#030712', text: '#dbeafe', navbg: 'rgba(8,20,38,0.72)',
-      navlink: '#63c0f5', navborder: 'rgba(99,192,245,0.40)', navhover: 'rgba(99,192,245,0.14)',
-      heading: '#ffffff', link: '#b5e853', muted: '#93c5fd',
-      card: 'rgba(10,25,47,0.72)', cardborder: 'rgba(99,192,245,0.35)', accent: '#63c0f5', scheme: 'dark',
-      pattern: 'linear-gradient(0deg, rgba(99,192,245,0.16) 50%, transparent 50%), linear-gradient(90deg, rgba(99,192,245,0.16) 50%, transparent 50%)',
-      patternSize: '30px 30px'
-    },
-    mar: {
-      /* Mar — verde-azulado do oceano com grade quadriculada: tranquilidade
-         do mar, mistura a calma do azul com o equilíbrio do verde. */
-      nome: 'Mar', bg: '#0b2e2e', text: '#e0f2f1', navbg: 'rgba(14,52,52,0.72)',
-      navlink: '#5eead4', navborder: 'rgba(94,234,212,0.35)', navhover: 'rgba(94,234,212,0.12)',
-      heading: '#ffffff', link: '#7dd3fc', muted: '#a7d8d3',
-      card: 'rgba(17,62,62,0.72)', cardborder: 'rgba(94,234,212,0.32)', accent: '#5eead4', scheme: 'dark',
-      pattern: 'linear-gradient(0deg, rgba(94,234,212,0.15) 50%, transparent 50%), linear-gradient(90deg, rgba(94,234,212,0.15) 50%, transparent 50%)',
-      patternSize: '32px 32px'
-    },
-    verde: {
-      /* Verde escuro — Lab "Verde": grade quadriculada do Lab em verde-limão
-         sobre verde-sálvia da mata. Natureza, restauração e equilíbrio;
-         o verde é a cor do descanso dos olhos. */
-      nome: 'Verde escuro', bg: '#14261c', text: '#e6f2e8', navbg: 'rgba(26,45,32,0.72)',
-      navlink: '#c8e6c9', navborder: 'rgba(167,196,160,0.40)', navhover: 'rgba(167,196,160,0.14)',
-      heading: '#ffffff', link: '#b5e853', muted: '#b8d0b8',
-      card: 'rgba(29,58,38,0.72)', cardborder: 'rgba(167,196,160,0.35)', accent: '#a7c4a0', scheme: 'dark',
-      pattern: 'linear-gradient(0deg, rgba(181,232,83,0.18) 50%, transparent 50%), linear-gradient(90deg, rgba(181,232,83,0.18) 50%, transparent 50%)',
-      patternSize: '40px 40px'
-    },
-    roxo: {
-      /* Roxo — Lab "Roxo": brilho lilás do Lab + pontilhado violeta, para
-         o tema ter padrão visível e não só o brilho. Criatividade e calma;
-         tons de lavanda reduzem o estresse. */
-      nome: 'Roxo', bg: '#12081c', text: '#f3e8ff', navbg: 'rgba(28,16,40,0.72)',
-      navlink: '#c084fc', navborder: 'rgba(192,132,252,0.40)', navhover: 'rgba(192,132,252,0.14)',
-      heading: '#ffffff', link: '#f472b6', muted: '#d8c8ee',
-      card: 'rgba(38,26,58,0.72)', cardborder: 'rgba(192,132,252,0.35)', accent: '#c084fc', scheme: 'dark',
-      pattern: 'radial-gradient(circle at 50% 20%, rgba(168,85,247,0.30) 0%, transparent 60%), radial-gradient(circle at 7px 7px, rgba(192,132,252,0.18) 1.5px, transparent 2px)',
-      patternSize: '100% 100%, 28px 28px'
     }
   };
 
-  var ORDER = ['claro', 'preto', 'cinza-escuro', 'cinza', 'bege', 'areia', 'azul', 'mar', 'verde', 'roxo'];
+  var ORDER = ['claro', 'neon', 'verde', 'azul', 'grafite', 'roxo', 'bege'];
 
   var CSS = [
     '/* Tema do site (injetado por tema.js): vale quando <html> tem data-tema */',
@@ -182,7 +154,7 @@
     '.gp-tema-opt { display: flex; align-items: center; gap: 12px; width: 100%; padding: 10px 12px; margin: 6px 0; border: 1px solid var(--gp-cardborder); border-radius: 10px; background: transparent; color: var(--gp-text); font: inherit; font-size: 15px; cursor: pointer; text-align: left; }',
     '.gp-tema-opt:hover { border-color: var(--gp-accent); }',
     '.gp-tema-opt.ativo { border: 2px solid var(--gp-accent); padding: 9px 11px; }',
-    '.gp-tema-swatch { width: 34px; height: 34px; border-radius: 50%; flex-shrink: 0; border: 1px solid rgba(0,0,0,0.25); }',
+    '.gp-tema-swatch { width: 72px; height: 48px; border-radius: 8px; flex-shrink: 0; border: 1px solid rgba(0,0,0,0.25); background-repeat: repeat; }',
     '.gp-tema-nome { flex: 1; }',
     '.gp-tema-check { font-weight: bold; width: 20px; text-align: center; }'
   ].join('\n');
@@ -280,10 +252,13 @@
       opt.setAttribute('data-tema-nome', key);
       var sw = document.createElement('span');
       sw.className = 'gp-tema-swatch';
-      /* A prévia mostra o padrão de verdade (fundo + arte), não só a cor sólida */
+      /* A prévia mostra o padrão de verdade (fundo + arte), não só a cor sólida.
+         O retângulo é grande o bastante (72x48) para caberem 2 ou mais azulejos
+         do padrão (25–40px), senão o padrão não aparece e só se vê cor chapada. */
       sw.style.backgroundColor = t.bg;
       sw.style.backgroundImage = t.pattern;
       sw.style.backgroundSize = t.patternSize;
+      sw.style.backgroundRepeat = 'repeat';
       var nm = document.createElement('span');
       nm.className = 'gp-tema-nome';
       nm.textContent = t.nome;
