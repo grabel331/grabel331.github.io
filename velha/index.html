@@ -36,39 +36,40 @@
     @media (max-width: 640px) {
       .topbar a { font-size: 13px; padding: 3px 5px; margin: 0 6px; }
     }
-    h1 { font-size: 1.4rem; margin: 1rem 0 0.4rem; }
-    .wrap { max-width: 520px; margin: 0 auto; padding: 0 1rem 2rem; }
-    .controls {
-      display: flex; flex-direction: column; gap: 0.6rem;
-      margin: 0.8rem 0; text-align: left;
+    h1 { font-size: 1.15rem; margin: 0.5rem 0 0.2rem; }
+    .wrap { max-width: 620px; margin: 0 auto; padding: 0 0.5rem 1rem; }
+    /* barra fina: modo + dificuldade + lado + botoes, tudo numa linha discreta */
+    .toolbar {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: center;
+      gap: 0.25rem 0.65rem; margin: 0.2rem 0 0.35rem;
+      font-size: 0.78rem; color: #333; line-height: 1.4;
     }
-    .controls .row { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
-    .controls label { font-weight: bold; font-size: 0.95rem; flex: 1 1 45%; }
-    .controls label select { width: 100%; margin-top: 0.2rem; }
-    .controls .row button { flex: 1 1 30%; }
-    select, button {
-      font: inherit; padding: 0.45rem 0.8rem;
-      border-radius: 8px; border: 2px solid #0b2545;
+    .toolbar label { display: inline-flex; align-items: center; gap: 0.25rem; }
+    .toolbar select, .toolbar button {
+      font: inherit; font-size: 0.78rem; padding: 0.15rem 0.45rem;
+      border-radius: 6px; border: 1px solid #0b2545;
       background: #fff; color: #0b2545; cursor: pointer;
     }
-    button { font-weight: bold; }
-    button:hover, select:hover { background: #e8eef7; }
-    button.primary { background: #0b2545; color: #fff; }
-    button:disabled, select:disabled { opacity: 0.5; cursor: default; }
-    .seg { display: flex; gap: 0.4rem; }
-    .seg button { flex: 1; }
-    .seg button.on { background: #0b2545; color: #fff; }
+    .toolbar button { font-weight: bold; }
+    .toolbar button.primary { background: #0b2545; color: #fff; }
+    .toolbar button:hover, .toolbar select:hover { background: #e8eef7; }
+    .toolbar button:disabled, .toolbar select:disabled { opacity: 0.5; cursor: default; }
+    .toolbar .seg { display: inline-flex; gap: 0.25rem; }
+    .toolbar .seg button { padding: 0.15rem 0.5rem; }
+    .toolbar .seg button.on { background: #0b2545; color: #fff; }
     #status {
-      font-weight: bold; font-size: 1.1rem;
-      min-height: 1.6em; margin: 0.4rem 0 0.8rem; text-align: center;
+      font-size: 0.85rem;
+      min-height: 1.2em; margin: 0.05rem 0 0.4rem; text-align: center;
     }
-    #status.win { color: #1b6e2e; }
-    #status.lose { color: #b3261e; }
+    #status.win { color: #1b6e2e; font-weight: bold; }
+    #status.lose { color: #b3261e; font-weight: bold; }
     #board {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
       grid-template-rows: repeat(3, 1fr);
-      width: 100%; max-width: 420px; aspect-ratio: 1 / 1;
+      width: min(94vw, calc(100vh - 230px), 560px);
+      width: min(94vw, calc(100dvh - 230px), 560px);
+      aspect-ratio: 1 / 1;
       margin: 0 auto; gap: 8px;
     }
     .cell {
@@ -87,11 +88,10 @@
     .cell:disabled:hover { background: #fff; }
     .cell.win:disabled:hover { background: #bfe6c6; }
     #score {
-      margin-top: 1rem; font-size: 1rem; font-weight: bold;
-      background: #fff; border: 2px solid #dfe4ea; border-radius: 12px;
-      padding: 0.7rem 0.5rem; line-height: 1.6;
+      margin-top: 0.4rem; font-size: 0.8rem; color: #333;
+      text-align: center; line-height: 1.4;
     }
-    #score .num { font-size: 1.15rem; }
+    #score .num { font-size: 0.88rem; font-weight: bold; }
   </style>
 </head>
 <body>
@@ -109,33 +109,19 @@
   <div class="wrap">
     <h1>Jogo da Velha</h1>
 
-    <div class="controls">
-      <div class="row">
-        <label>Modo
-          <select id="mode">
-            <option value="cpu">Contra a máquina</option>
-            <option value="2p">2 jogadores</option>
-          </select>
-        </label>
-        <label id="diff-label">Dificuldade
-          <select id="difficulty">
-            <option value="easy">Fácil</option>
-            <option value="medium" selected>Médio</option>
-            <option value="hard">Difícil</option>
-          </select>
-        </label>
-      </div>
-      <div class="row" id="side-row">
-        <label style="flex:1 1 100%">Você joga com</label>
-        <div class="seg" style="flex:1 1 100%">
-          <button type="button" id="side-x" class="on">X</button>
-          <button type="button" id="side-o">O</button>
-        </div>
-      </div>
-      <div class="row">
-        <button type="button" class="primary" id="new-game">Novo jogo</button>
-        <button type="button" id="clear-score">Limpar placar</button>
-      </div>
+    <div class="toolbar">
+      <label>Modo <select id="mode">
+        <option value="cpu">Contra a máquina</option>
+        <option value="2p">2 jogadores</option>
+      </select></label>
+      <label id="diff-label">Dificuldade <select id="difficulty">
+        <option value="easy">Fácil</option>
+        <option value="medium" selected>Médio</option>
+        <option value="hard">Difícil</option>
+      </select></label>
+      <span id="side-row">Você joga com <span class="seg"><button type="button" id="side-x" class="on">X</button><button type="button" id="side-o">O</button></span></span>
+      <button type="button" class="primary" id="new-game">Novo jogo</button>
+      <button type="button" id="clear-score">Limpar placar</button>
     </div>
 
     <div id="status">Sua vez (X)</div>
