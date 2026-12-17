@@ -25,7 +25,15 @@
      visual próprio (sempre verde/escuro) e não muda com o tema.
    - Contraste: o tema nunca muda a cor do texto sem mudar junto o fundo
      onde ele está. Painéis claros dos jogos viram cartão do tema, e telas
-     de menu/fim de jogo sobre fundo escuro mantêm o título claro. */
+     de menu/fim de jogo sobre fundo escuro mantêm o título claro. Textos
+     com cor fixa escura (barra fina dos jogos, placar, status, regras,
+     posts) herdam a cor do tema, senão somem no fundo escuro.
+   - O tema cobre a página INTEIRA: o padrão vai no <html> também e o body
+     tem min-height 100vh — antes o padrão parava no meio porque o body era
+     mais curto que a janela e abaixo só aparecia o fundo do <html>.
+   - A barra de navegação mostra o fundo do tema (cor + padrão), igual ao
+     resto da página, não só uma cor sólida.
+   - Trocar de tema tem uma transição suave e rápida (0.3s) nas cores. */
 (function () {
   'use strict';
 
@@ -98,7 +106,7 @@
       nome: 'Areia', bg: '#f6e8d8', text: '#4a3428', navbg: 'rgba(250,235,214,0.72)',
       navlink: '#8a5a2e', navborder: 'rgba(194,144,90,0.50)', navhover: 'rgba(194,144,90,0.16)',
       heading: '#3a2a1c', link: '#a0522d', muted: '#6b5744',
-      card: 'rgba(255,244,230,0.75)', cardborder: 'rgba(194,144,90,0.55)', accent: '#c2703d', scheme: 'light',
+      card: 'rgba(255,244,230,0.75)', cardborder: 'rgba(194,144,90,0.55)', accent: '#8a4a1f', scheme: 'light',
       pattern: 'radial-gradient(circle at 7px 7px, rgba(194,112,61,0.14) 1.5px, transparent 2px), radial-gradient(circle at 20px 20px, rgba(160,120,60,0.10) 1.5px, transparent 2px)',
       patternSize: '26px 26px'
     },
@@ -183,9 +191,12 @@
   var CSS = [
     '/* Tema do site (injetado por tema.js): vale quando <html> tem data-tema */',
     '/* O fundo é cor + padrão separados (background-color, nunca o atalho background, para o atalho não apagar o padrão) */',
-    'html[data-tema]:not(.gp-somente-barra) { background-color: var(--gp-bg) !important; color: var(--gp-text) !important; }',
-    'html[data-tema]:not(.gp-somente-barra) body { background-color: var(--gp-bg) !important; background-image: var(--gp-pattern) !important; background-size: var(--gp-pattern-size) !important; background-repeat: repeat !important; color: var(--gp-text) !important; }',
-    'html[data-tema] nav, html[data-tema] .topbar, html[data-tema] .std-bar { background: var(--gp-navbg) !important; border-bottom-color: var(--gp-navborder) !important; backdrop-filter: blur(8px) !important; -webkit-backdrop-filter: blur(8px) !important; }',
+    'html[data-tema]:not(.gp-somente-barra) { background-color: var(--gp-bg) !important; background-image: var(--gp-pattern) !important; background-size: var(--gp-pattern-size) !important; background-repeat: repeat !important; color: var(--gp-text) !important; }',
+    'html[data-tema]:not(.gp-somente-barra) body { background-color: var(--gp-bg) !important; background-image: var(--gp-pattern) !important; background-size: var(--gp-pattern-size) !important; background-repeat: repeat !important; color: var(--gp-text) !important; min-height: 100vh !important; }',
+    '/* Animaçãozinha ao trocar de tema: as cores mudam com uma transição suave e rápida (0.3s) em vez de trocar de repente. O padrão não anima (gradiente não tem transição), só a cor — o efeito é um fade suave. */',
+    'body, nav, .topbar, .std-bar, .tempo-head, .menu-bar, h1, h2, h3, h4, h5, h6, a, .card, .post, aside.panel, select, input, textarea, .gp-tema-panel, .gp-tema-opt { transition: background-color .3s ease, color .3s ease, border-color .3s ease; }',
+    '/* A barra mostra o fundo do tema (cor + padrão: pontilhado, quadriculado, listras), igual ao resto da página — não só uma cor sólida */',
+    'html[data-tema] nav, html[data-tema] .topbar, html[data-tema] .std-bar { background-color: var(--gp-navbg) !important; background-image: var(--gp-pattern) !important; background-size: var(--gp-pattern-size) !important; background-repeat: repeat !important; border-bottom-color: var(--gp-navborder) !important; backdrop-filter: blur(8px) !important; -webkit-backdrop-filter: blur(8px) !important; }',
     'html[data-tema] nav a, html[data-tema] .topbar a, html[data-tema] .std-bar a, html[data-tema] .header-left a { color: var(--gp-navlink) !important; }',
     'html[data-tema] nav a:hover, html[data-tema] .topbar a:hover, html[data-tema] .std-bar a:hover, html[data-tema] .header-left a:hover { background: var(--gp-navhover) !important; }',
     'html[data-tema]:not(.gp-somente-barra) h1, html[data-tema]:not(.gp-somente-barra) h2, html[data-tema]:not(.gp-somente-barra) h3, html[data-tema]:not(.gp-somente-barra) h4, html[data-tema]:not(.gp-somente-barra) h5, html[data-tema]:not(.gp-somente-barra) h6 { color: var(--gp-heading) !important; }',
@@ -205,15 +216,25 @@
     'html[data-tema]:not(.gp-somente-barra) .scorebar { color: var(--gp-text) !important; }',
     'html[data-tema]:not(.gp-somente-barra) .scorebar b { color: var(--gp-heading) !important; }',
     '/* Tempo: o cabeçalho escuro da previsão acompanha o tema, e os textos da previsão também */',
-    'html[data-tema]:not(.gp-somente-barra) .tempo-head { background: var(--gp-navbg) !important; border-bottom-color: var(--gp-navborder) !important; }',
+    'html[data-tema]:not(.gp-somente-barra) .tempo-head { background-color: var(--gp-navbg) !important; background-image: var(--gp-pattern) !important; background-size: var(--gp-pattern-size) !important; background-repeat: repeat !important; border-bottom-color: var(--gp-navborder) !important; }',
     'html[data-tema]:not(.gp-somente-barra) .day-cell .day-lbl, html[data-tema]:not(.gp-somente-barra) .day-cell .min { color: var(--gp-muted) !important; }',
     'html[data-tema]:not(.gp-somente-barra) .day-cell .temps { color: var(--gp-text) !important; }',
     'html[data-tema]:not(.gp-somente-barra) .city-name { color: var(--gp-text) !important; }',
     'html[data-tema]:not(.gp-somente-barra) .current-temp { color: var(--gp-link) !important; }',
     '/* Notícias: a barra escura de sites ("Sites Litoral Norte") acompanha o tema; os botões do meio não mudam de tamanho */',
-    'html[data-tema]:not(.gp-somente-barra) .menu-bar { background: var(--gp-navbg) !important; border-bottom-color: var(--gp-navborder) !important; }',
+    'html[data-tema]:not(.gp-somente-barra) .menu-bar { background-color: var(--gp-navbg) !important; background-image: var(--gp-pattern) !important; background-size: var(--gp-pattern-size) !important; background-repeat: repeat !important; border-bottom-color: var(--gp-navborder) !important; }',
     'html[data-tema]:not(.gp-somente-barra) .menu-bar ul li a { color: var(--gp-navlink) !important; }',
     'html[data-tema]:not(.gp-somente-barra) .menu-bar ul li a:hover { background: var(--gp-navhover) !important; }',
+    '',
+    '/* Contraste: textos com cor fixa escura na página (barra fina dos jogos, placar, status de vitória, regras, ícone do Tempo, posts) herdam a cor do tema, senão somem no fundo escuro */',
+    'html[data-tema]:not(.gp-somente-barra) .toolbar { color: var(--gp-text) !important; }',
+    'html[data-tema]:not(.gp-somente-barra) .toolbar .hud b { color: var(--gp-heading) !important; }',
+    'html[data-tema]:not(.gp-somente-barra) #score { color: var(--gp-text) !important; }',
+    'html[data-tema]:not(.gp-somente-barra) #status.win { color: var(--gp-accent) !important; }',
+    'html[data-tema]:not(.gp-somente-barra) aside.panel .rules { color: var(--gp-muted) !important; }',
+    'html[data-tema]:not(.gp-somente-barra) .day-cell i { color: var(--gp-accent) !important; }',
+    'html[data-tema]:not(.gp-somente-barra) .post { background: var(--gp-card) !important; border-color: var(--gp-cardborder) !important; color: var(--gp-text) !important; backdrop-filter: blur(6px) !important; -webkit-backdrop-filter: blur(6px) !important; }',
+    'html[data-tema]:not(.gp-somente-barra) .post-date { color: var(--gp-muted) !important; }',
     '',
     '/* Botão da engrenagem na barra (herda o estilo dos links da barra) */',
     '.gp-tema-btn { cursor: pointer; }',
@@ -221,13 +242,13 @@
     '/* Painel de temas */',
     '.gp-tema-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.55); z-index: 10000; display: flex; align-items: center; justify-content: center; padding: 16px; }',
     '.gp-tema-overlay[hidden] { display: none; }',
-    '.gp-tema-panel { background: var(--gp-card); color: var(--gp-text); border: 1px solid var(--gp-cardborder); border-radius: 14px; width: 100%; max-width: 360px; max-height: 85vh; overflow-y: auto; padding: 16px 16px 12px; box-shadow: 0 12px 40px rgba(0,0,0,0.4); font-family: "Segoe UI", Arial, sans-serif; backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }',
+    '.gp-tema-panel { background: var(--gp-card); color: var(--gp-text); border: 1px solid var(--gp-cardborder); border-radius: 14px; width: 100%; max-width: 360px; max-height: 92vh; overflow-y: auto; padding: 16px 16px 12px; box-shadow: 0 12px 40px rgba(0,0,0,0.4); font-family: "Segoe UI", Arial, sans-serif; backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }',
     '.gp-tema-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }',
     '.gp-tema-head strong { font-size: 17px; }',
     '.gp-tema-close { border: 1px solid var(--gp-cardborder); background: transparent; color: var(--gp-text); border-radius: 8px; width: 32px; height: 32px; font-size: 16px; cursor: pointer; flex-shrink: 0; }',
-    '.gp-tema-opt { display: flex; align-items: center; gap: 12px; width: 100%; padding: 10px 12px; margin: 6px 0; border: 1px solid var(--gp-cardborder); border-radius: 10px; background: transparent; color: var(--gp-text); font: inherit; font-size: 15px; cursor: pointer; text-align: left; }',
+    '.gp-tema-opt { display: flex; align-items: center; gap: 12px; width: 100%; padding: 8px 12px; margin: 5px 0; border: 1px solid var(--gp-cardborder); border-radius: 10px; background: transparent; color: var(--gp-text); font: inherit; font-size: 15px; cursor: pointer; text-align: left; }',
     '.gp-tema-opt:hover { border-color: var(--gp-accent); }',
-    '.gp-tema-opt.ativo { border: 2px solid var(--gp-accent); padding: 9px 11px; }',
+    '.gp-tema-opt.ativo { border: 2px solid var(--gp-accent); padding: 7px 11px; }',
     '.gp-tema-swatch { width: 72px; height: 48px; border-radius: 8px; flex-shrink: 0; border: 1px solid rgba(0,0,0,0.25); background-repeat: repeat; }',
     '.gp-tema-nome { flex: 1; }',
     '.gp-tema-check { font-weight: bold; width: 20px; text-align: center; }'
