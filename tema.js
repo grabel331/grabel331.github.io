@@ -6,7 +6,15 @@
      e é salva em localStorage, valendo em todas as páginas.
    - O tema muda o fundo, o texto, a barra de navegação, os títulos, os links
      e os cartões do site. Páginas muito customizadas (player de Músicas,
-     jogos) mantêm o estilo próprio dos seus conteúdos. */
+     jogos) mantêm o estilo próprio dos seus conteúdos.
+   - Paletas baseadas em psicologia das cores (calma, harmonia, bem-estar):
+     tons suaves de natureza, mar e terra; os temas escuros reaproveitam as
+     cores da pasta Lab (/sobre/seguranca/l, inspirada no Invisible Things
+     Lab): Neon (verde-limão #b5e853 + azul-céu #63c0f5), Grafite, Azul e Roxo.
+     Onde a cor é forte, usa transparência (rgba) para suavizar.
+   - Contraste: o tema nunca muda a cor do texto sem mudar junto o fundo
+     onde ele está. Painéis claros dos jogos viram cartão do tema, e telas
+     de menu/fim de jogo sobre fundo escuro mantêm o título claro. */
 (function () {
   'use strict';
 
@@ -17,57 +25,103 @@
       nome: 'Claro', bg: '#ffffff', text: '#111111', navbg: '#ffffff',
       navlink: '#0b2545', navborder: '#0b2545', navhover: '#e8eef5',
       heading: '#111111', link: '#0b2545', muted: '#555555',
-      card: '#ffffff', cardborder: '#dfe4ea', accent: '#0b2545', scheme: 'light'
+      card: '#ffffff', cardborder: '#dfe4ea', accent: '#0b2545', scheme: 'light',
+      pattern: 'none', patternSize: 'auto'
     },
     preto: {
-      nome: 'Preto total', bg: '#000000', text: '#f5f5f5', navbg: '#0a0a0a',
-      navlink: '#ffffff', navborder: '#2e2e2e', navhover: '#1c1c1c',
-      heading: '#ffffff', link: '#8ab4ff', muted: '#b0b0b0',
-      card: '#111111', cardborder: '#2e2e2e', accent: '#ffffff', scheme: 'dark'
+      /* Preto total — Lab "Neon" (Invisible Things Lab): fundo quase preto,
+         verde-limão de destaque e azul-céu nos links. Alto contraste, foco. */
+      nome: 'Preto total', bg: '#050508', text: '#eaeaea', navbg: 'rgba(10,10,15,0.92)',
+      navlink: '#b5e853', navborder: 'rgba(181,232,83,0.35)', navhover: 'rgba(181,232,83,0.12)',
+      heading: '#ffffff', link: '#63c0f5', muted: '#a8b0a8',
+      card: 'rgba(13,15,18,0.88)', cardborder: 'rgba(181,232,83,0.30)', accent: '#b5e853', scheme: 'dark',
+      pattern: 'radial-gradient(rgba(181,232,83,0.10) 1px, transparent 1px), radial-gradient(rgba(104,182,255,0.07) 1px, transparent 1px)',
+      patternSize: '25px 25px'
     },
     'cinza-escuro': {
-      nome: 'Cinza escuro', bg: '#1a1a1a', text: '#eeeeee', navbg: '#222222',
-      navlink: '#ffffff', navborder: '#3d3d3d', navhover: '#2c2c2c',
-      heading: '#ffffff', link: '#8ab4ff', muted: '#b5b5b5',
-      card: '#242424', cardborder: '#3d3d3d', accent: '#e0e0e0', scheme: 'dark'
+      /* Cinza escuro — Lab "Grafite": cinza neutro, sem estímulo de cor.
+         Equilíbrio e calma; bom para leitura longa. */
+      nome: 'Cinza escuro', bg: '#0a0a0f', text: '#e8e8e8', navbg: 'rgba(16,16,22,0.92)',
+      navlink: '#ffffff', navborder: 'rgba(255,255,255,0.14)', navhover: 'rgba(255,255,255,0.08)',
+      heading: '#ffffff', link: '#b0b0b0', muted: '#9a9a9a',
+      card: 'rgba(20,20,26,0.88)', cardborder: 'rgba(255,255,255,0.12)', accent: '#ffffff', scheme: 'dark',
+      pattern: 'repeating-linear-gradient(45deg, rgba(255,255,255,0.025) 0, rgba(255,255,255,0.025) 1px, transparent 0, transparent 20px)',
+      patternSize: '30px 30px'
     },
     cinza: {
-      nome: 'Cinza', bg: '#4a4a4a', text: '#f2f2f2', navbg: '#3d3d3d',
-      navlink: '#ffffff', navborder: '#5c5c5c', navhover: '#525252',
-      heading: '#ffffff', link: '#a8c8ff', muted: '#d0d0d0',
-      card: '#555555', cardborder: '#666666', accent: '#ffffff', scheme: 'dark'
+      /* Cinza — cinza quente (tom de pedra): mais acolhedor que o cinza frio,
+         passa estabilidade sem pesar. */
+      nome: 'Cinza', bg: '#57534e', text: '#f5f2ec', navbg: 'rgba(68,64,58,0.92)',
+      navlink: '#ffffff', navborder: 'rgba(255,255,255,0.18)', navhover: 'rgba(255,255,255,0.10)',
+      heading: '#ffffff', link: '#d6e4ff', muted: '#d8d2c4',
+      card: 'rgba(88,84,76,0.88)', cardborder: 'rgba(255,255,255,0.16)', accent: '#f5f2ec', scheme: 'dark',
+      pattern: 'none', patternSize: 'auto'
     },
     bege: {
-      nome: 'Amarelo bege', bg: '#f5e6b8', text: '#3a2f14', navbg: '#f9eecb',
-      navlink: '#5a4310', navborder: '#c9a94f', navhover: '#efe0a8',
+      /* Amarelo bege — creme quente, cor de sol suave: conforto, otimismo e
+         aconchego. Suavizado com transparência para não ficar forte demais. */
+      nome: 'Amarelo bege', bg: '#f7ead0', text: '#4a3f28', navbg: 'rgba(249,238,203,0.92)',
+      navlink: '#5a4310', navborder: 'rgba(201,169,79,0.50)', navhover: 'rgba(201,169,79,0.15)',
       heading: '#3a2f14', link: '#7a5c00', muted: '#6b5d3a',
-      card: '#fff3c4', cardborder: '#d9c27a', accent: '#7a5c00', scheme: 'light'
+      card: 'rgba(255,243,196,0.88)', cardborder: 'rgba(217,194,122,0.60)', accent: '#7a5c00', scheme: 'light',
+      pattern: 'none', patternSize: 'auto'
+    },
+    areia: {
+      /* Areia — tons terrosos de areia e pêssego: calor da terra, sensação
+         de estar no chão, acolhimento natural. */
+      nome: 'Areia', bg: '#f6e8d8', text: '#4a3428', navbg: 'rgba(250,235,214,0.92)',
+      navlink: '#8a5a2e', navborder: 'rgba(194,144,90,0.45)', navhover: 'rgba(194,144,90,0.14)',
+      heading: '#3a2a1c', link: '#a0522d', muted: '#6b5744',
+      card: 'rgba(255,244,230,0.88)', cardborder: 'rgba(194,144,90,0.50)', accent: '#c2703d', scheme: 'light',
+      pattern: 'none', patternSize: 'auto'
     },
     azul: {
-      nome: 'Azul escuro', bg: '#0b2545', text: '#eaf1f8', navbg: '#0e2f57',
-      navlink: '#ffffff', navborder: '#2a4a73', navhover: '#143a66',
-      heading: '#ffffff', link: '#9cc3ff', muted: '#b9cbe0',
-      card: '#123a66', cardborder: '#2a4a73', accent: '#ffffff', scheme: 'dark'
+      /* Azul escuro — Lab "Azul": azul profundo de noite, com azul-céu.
+         Calma, confiança e profundidade; o azul é a cor mais relaxante. */
+      nome: 'Azul escuro', bg: '#030712', text: '#dbeafe', navbg: 'rgba(8,20,38,0.92)',
+      navlink: '#63c0f5', navborder: 'rgba(99,192,245,0.35)', navhover: 'rgba(99,192,245,0.12)',
+      heading: '#ffffff', link: '#b5e853', muted: '#93c5fd',
+      card: 'rgba(10,25,47,0.88)', cardborder: 'rgba(99,192,245,0.30)', accent: '#63c0f5', scheme: 'dark',
+      pattern: 'linear-gradient(0deg, rgba(99,192,245,0.05) 50%, transparent 50%), linear-gradient(90deg, rgba(99,192,245,0.05) 50%, transparent 50%)',
+      patternSize: '30px 30px'
+    },
+    mar: {
+      /* Mar — verde-azulado do oceano: tranquilidade do mar, mistura a calma
+         do azul com o equilíbrio do verde. */
+      nome: 'Mar', bg: '#0b2e2e', text: '#e0f2f1', navbg: 'rgba(14,52,52,0.92)',
+      navlink: '#5eead4', navborder: 'rgba(94,234,212,0.30)', navhover: 'rgba(94,234,212,0.10)',
+      heading: '#ffffff', link: '#7dd3fc', muted: '#a7d8d3',
+      card: 'rgba(17,62,62,0.88)', cardborder: 'rgba(94,234,212,0.28)', accent: '#5eead4', scheme: 'dark',
+      pattern: 'none', patternSize: 'auto'
     },
     verde: {
-      nome: 'Verde escuro', bg: '#14301c', text: '#e8f5e9', navbg: '#1a3d24',
-      navlink: '#ffffff', navborder: '#2f5a3c', navhover: '#21492c',
-      heading: '#ffffff', link: '#a5d6a7', muted: '#c8e6c9',
-      card: '#1d4429', cardborder: '#2f5a3c', accent: '#ffffff', scheme: 'dark'
+      /* Verde escuro — verde-sálvia da mata: natureza, restauração e
+         equilíbrio. O verde é a cor do descanso dos olhos. */
+      nome: 'Verde escuro', bg: '#14261c', text: '#e6f2e8', navbg: 'rgba(26,45,32,0.92)',
+      navlink: '#c8e6c9', navborder: 'rgba(167,196,160,0.35)', navhover: 'rgba(167,196,160,0.12)',
+      heading: '#ffffff', link: '#b5e853', muted: '#b8d0b8',
+      card: 'rgba(29,58,38,0.88)', cardborder: 'rgba(167,196,160,0.30)', accent: '#a7c4a0', scheme: 'dark',
+      pattern: 'radial-gradient(rgba(167,196,160,0.08) 1px, transparent 1px)',
+      patternSize: '25px 25px'
     },
     roxo: {
-      nome: 'Roxo', bg: '#2a1a3a', text: '#f3e8ff', navbg: '#35224a',
-      navlink: '#ffffff', navborder: '#4d3a66', navhover: '#402a58',
-      heading: '#ffffff', link: '#d0a2ff', muted: '#d8c8ee',
-      card: '#3a2a52', cardborder: '#4d3a66', accent: '#ffffff', scheme: 'dark'
+      /* Roxo — Lab "Roxo": violeta suave com brilho lilás e rosa.
+         Criatividade e calma; tons de lavanda reduzem o estresse. */
+      nome: 'Roxo', bg: '#12081c', text: '#f3e8ff', navbg: 'rgba(28,16,40,0.92)',
+      navlink: '#c084fc', navborder: 'rgba(192,132,252,0.35)', navhover: 'rgba(192,132,252,0.12)',
+      heading: '#ffffff', link: '#f472b6', muted: '#d8c8ee',
+      card: 'rgba(38,26,58,0.88)', cardborder: 'rgba(192,132,252,0.30)', accent: '#c084fc', scheme: 'dark',
+      pattern: 'radial-gradient(circle at 50% 20%, rgba(168,85,247,0.25) 0%, transparent 60%)',
+      patternSize: '100% 100%'
     }
   };
 
-  var ORDER = ['claro', 'preto', 'cinza-escuro', 'cinza', 'bege', 'azul', 'verde', 'roxo'];
+  var ORDER = ['claro', 'preto', 'cinza-escuro', 'cinza', 'bege', 'areia', 'azul', 'mar', 'verde', 'roxo'];
 
   var CSS = [
     '/* Tema do site (injetado por tema.js): vale quando <html> tem data-tema */',
     'html[data-tema], html[data-tema] body { background: var(--gp-bg) !important; color: var(--gp-text) !important; }',
+    'html[data-tema] body { background-image: var(--gp-pattern) !important; background-size: var(--gp-pattern-size) !important; }',
     'html[data-tema] nav, html[data-tema] .topbar { background: var(--gp-navbg) !important; border-bottom-color: var(--gp-navborder) !important; }',
     'html[data-tema] nav a, html[data-tema] .topbar a { color: var(--gp-navlink) !important; }',
     'html[data-tema] nav a:hover, html[data-tema] .topbar a:hover { background: var(--gp-navhover) !important; }',
@@ -76,6 +130,29 @@
     'html[data-tema] .card { background: var(--gp-card) !important; border-color: var(--gp-cardborder) !important; color: var(--gp-text) !important; }',
     'html[data-tema] .card h3, html[data-tema] .card p { color: var(--gp-text) !important; }',
     'html[data-tema] select, html[data-tema] input, html[data-tema] textarea { background: var(--gp-card) !important; color: var(--gp-text) !important; border-color: var(--gp-cardborder) !important; }',
+    '',
+    '/* Contraste nos jogos: o painel claro vira cartão do tema (fundo e texto juntos, nunca texto claro sobre painel branco) */',
+    'html[data-tema] aside.panel { background: var(--gp-card) !important; border-color: var(--gp-cardborder) !important; color: var(--gp-text) !important; }',
+    'html[data-tema] aside.panel h2 { color: var(--gp-heading) !important; }',
+    'html[data-tema] aside.panel .captured small { color: var(--gp-muted) !important; }',
+    '/* Telas de menu e fim de jogo sobre fundo escuro: o título fica sempre claro */',
+    'html[data-tema] .overlay > h1, html[data-tema] .overlay > h2 { color: #ffffff !important; }',
+    '/* Paciência: o placar (Tempo/Pontos/Lances) acompanha o tema, pois a mesa muda de cor com ele */',
+    'html[data-tema] .scorebar { color: var(--gp-text) !important; }',
+    'html[data-tema] .scorebar b { color: var(--gp-heading) !important; }',
+    '/* Rádio: os botões do topo (Buscar, Favoritos, modelo leve, modo globo) viram cartão do tema, para o texto não ficar claro sobre botão branco */',
+    'html[data-tema] .top-btn { background: var(--gp-card) !important; color: var(--gp-text) !important; border-color: var(--gp-cardborder) !important; }',
+    'html[data-tema] .top-btn:hover { background: var(--gp-navhover) !important; color: var(--gp-text) !important; border-color: var(--gp-accent) !important; }',
+    '/* Tempo: o cabeçalho escuro da previsão acompanha o tema, e os textos da previsão também */',
+    'html[data-tema] .tempo-head { background: var(--gp-navbg) !important; border-bottom-color: var(--gp-navborder) !important; }',
+    'html[data-tema] .day-cell .day-lbl, html[data-tema] .day-cell .min { color: var(--gp-muted) !important; }',
+    'html[data-tema] .day-cell .temps { color: var(--gp-text) !important; }',
+    'html[data-tema] .city-name { color: var(--gp-text) !important; }',
+    'html[data-tema] .current-temp { color: var(--gp-link) !important; }',
+    '/* Notícias: a barra escura de sites ("Sites Litoral Norte") acompanha o tema; os botões do meio não mudam de tamanho */',
+    'html[data-tema] .menu-bar { background: var(--gp-navbg) !important; border-bottom-color: var(--gp-navborder) !important; }',
+    'html[data-tema] .menu-bar ul li a { color: var(--gp-navlink) !important; }',
+    'html[data-tema] .menu-bar ul li a:hover { background: var(--gp-navhover) !important; }',
     '',
     '/* Botão da engrenagem na barra (herda o estilo dos links da barra) */',
     '.gp-tema-btn { cursor: pointer; }',
@@ -131,9 +208,12 @@
     s.setProperty('--gp-card', t.card);
     s.setProperty('--gp-cardborder', t.cardborder);
     s.setProperty('--gp-accent', t.accent);
+    s.setProperty('--gp-pattern', t.pattern);
+    s.setProperty('--gp-pattern-size', t.patternSize);
     try { s.colorScheme = t.scheme; } catch (e) {}
     try { localStorage.setItem(KEY, name); } catch (e) {}
     markActive(name);
+    try { document.dispatchEvent(new CustomEvent('gp-tema', { detail: name })); } catch (e) {}
   }
 
   function injectCSS() {
