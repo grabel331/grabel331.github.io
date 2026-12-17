@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Jogo da Memória - Gabriel Pereira</title>
+  <style>
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; }
+    body {
+      font-family: sans-serif;
+      background: #f7f7f2;
+      color: #111;
+      text-align: center;
+      overflow-x: hidden;
+    }
+    .topbar {
+      display: flex; align-items: center; justify-content: flex-start;
+      justify-content: safe center; flex-wrap: nowrap;
+      gap: 0; padding: 8px 0; background: #fff;
+      border-bottom: 2px solid #0b2545;
+      position: sticky; top: 0; z-index: 100;
+      overflow-x: auto; white-space: nowrap;
+    }
+    .topbar a {
+      color: #0b2545; text-decoration: none; font-family: 'Segoe UI', Arial, sans-serif; font-weight: 600;
+      line-height: 24px; font-size: 16px;
+      white-space: nowrap; flex-shrink: 0; margin: 0 10px;
+      padding: 4px 6px; border-radius: 3px;
+    }
+    .topbar a:hover { background-color: #e8eef5; }
+    /* revisao6: esconder a barra de rolagem visivel da barrinha (a rolagem lateral continua funcionando) */
+    .topbar { scrollbar-width: none; -ms-overflow-style: none; }
+    .topbar::-webkit-scrollbar { display: none; }
+    /* revisao6 (celular): fonte menor na barrinha, uma linha so, sem enrolar */
+    @media (max-width: 640px) {
+      .topbar a { font-size: 13px; padding: 3px 5px; margin: 0 6px; }
+    }
+    h1 { font-size: 1.4rem; margin: 1rem 0 0.4rem; }
+    .wrap { max-width: 600px; margin: 0 auto; padding: 0 1rem 2rem; }
+    .controls {
+      display: flex; flex-direction: column; gap: 0.6rem;
+      margin: 0.8rem 0; text-align: left;
+    }
+    .controls .row { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
+    .controls label { font-weight: bold; font-size: 0.95rem; flex: 1 1 45%; }
+    .controls label select { width: 100%; margin-top: 0.2rem; }
+    .controls .row button { flex: 1 1 30%; }
+    select, button {
+      font: inherit; padding: 0.45rem 0.8rem;
+      border-radius: 8px; border: 2px solid #0b2545;
+      background: #fff; color: #0b2545; cursor: pointer;
+    }
+    button { font-weight: bold; }
+    button:hover, select:hover { background: #e8eef7; }
+    button.primary { background: #0b2545; color: #fff; }
+    #hud {
+      display: flex; flex-wrap: wrap; gap: 0.4rem 1rem; justify-content: center;
+      margin: 0.6rem 0 0.2rem; font-size: 1rem;
+      background: #fff; border: 2px solid #dfe4ea; border-radius: 12px;
+      padding: 0.6rem 0.5rem; line-height: 1.6;
+    }
+    #hud b { font-size: 1.1rem; }
+    #record { font-size: 0.92rem; color: #444; margin: 0.3rem 0 0.2rem; min-height: 1.3em; }
+    #status {
+      font-weight: bold; font-size: 1.05rem;
+      min-height: 1.6em; margin: 0.3rem 0 0.6rem; text-align: center;
+    }
+    #status.win { color: #1b6e2e; }
+    #board {
+      display: grid;
+      grid-template-columns: repeat(9, 1fr);
+      gap: 5px;
+      width: 100%;
+      max-width: 560px;
+      margin: 0 auto;
+    }
+    .card {
+      aspect-ratio: 1 / 1;
+      perspective: 400px;
+      cursor: pointer;
+      background: none;
+      border: none;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+    }
+    .card-inner {
+      position: relative;
+      width: 100%; height: 100%;
+      transform-style: preserve-3d;
+      transition: transform 0.45s;
+    }
+    .card.flipped .card-inner { transform: rotateY(180deg); }
+    .card-face, .card-cover {
+      position: absolute; inset: 0;
+      display: flex; align-items: center; justify-content: center;
+      backface-visibility: hidden; -webkit-backface-visibility: hidden;
+      border-radius: 8px;
+      font-size: clamp(16px, 4.6vw, 30px);
+      line-height: 1;
+      user-select: none; -webkit-user-select: none;
+    }
+    .card-cover {
+      background: #0b2545; color: #fff;
+      font-weight: bold;
+      font-size: clamp(16px, 4.6vw, 26px);
+    }
+    .card-face {
+      background: #fff; border: 2px solid #0b2545;
+      transform: rotateY(180deg);
+    }
+    .card.matched .card-face { background: #bfe6c6; border-color: #1b6e2e; }
+    .card.star .card-face { background: #ffe9a8; border-color: #b8860b; }
+    @media (max-width: 480px) {
+      #board { gap: 4px; }
+      .card-face, .card-cover { border-radius: 6px; }
+    }
+  </style>
+</head>
+<body>
+  <nav class="topbar">
+    <a href="https://gabrielpereira.net.eu.org">Home</a>
+    <a href="https://gabrielpereira.net.eu.org/noticia">Notícias</a>
+    <a href="https://gabrielpereira.net.eu.org/musica">Músicas</a>
+    <a href="https://gabrielpereira.net.eu.org/radio">Rádio</a>
+    <a href="https://gabrielpereira.net.eu.org/tempo">Tempo</a>
+    <a href="https://gabrielpereira.net.eu.org/jogos">Jogos</a>
+    <a href="https://gabrielpereira.net.eu.org/ferramentas">Ferramentas</a>
+    <a href="https://gabrielpereira.net.eu.org/sobre">Sobre</a>
+  </nav>
+
+  <div class="wrap">
+    <h1>🧠 Jogo da Memória</h1>
+
+    <div class="controls">
+      <div class="row">
+        <label>Tema
+          <select id="theme">
+            <option value="rostos" selected>Rostos</option>
+            <option value="animais">Animais</option>
+            <option value="comidas">Comidas</option>
+            <option value="esportes">Esportes</option>
+          </select>
+        </label>
+      </div>
+      <div class="row">
+        <button type="button" class="primary" id="new-game">Novo jogo</button>
+        <button type="button" id="clear-record">Limpar recorde</button>
+      </div>
+    </div>
+
+    <div id="hud">
+      <span>Pares: <b id="pairs">0/40</b></span>
+      <span>Tentativas: <b id="attempts">0</b></span>
+      <span>Tempo: <b id="time">00:00</b></span>
+      <span>Pontos: <b id="points">0</b></span>
+    </div>
+    <div id="record">Recorde: —</div>
+    <div id="status">Vire duas cartas para encontrar os pares.</div>
+
+    <div id="board" role="grid" aria-label="Tabuleiro do jogo da memória 9 por 9"></div>
+  </div>
+
+  <script>
+    'use strict';
+    // ---------- lógica pura (testável) ----------
+    var STAR = '⭐';
+    var THEMES = {
+      rostos: { name: 'Rostos', items: ['😀', '😃', '😄', '😁', '😆', '😅', '😂', '🤣', '😊', '😇', '🙂', '🙃', '😉', '😌', '😍', '🥰', '😘', '😋', '😛', '😝', '😜', '🤪', '🤨', '🧐', '🤓', '😎', '🤩', '🥳', '😏', '😒', '😞', '😟', '😢', '😭', '😤', '😡', '🤯', '😳', '🥵', '😱'] },
+      animais: { name: 'Animais', items: ['🐶', '🐱', '🐭', '🐹', '🐰', '🦊', '🐻', '🐼', '🐨', '🐯', '🦁', '🐮', '🐷', '🐸', '🐵', '🐔', '🐧', '🐦', '🦆', '🦅', '🦉', '🦇', '🐺', '🐴', '🦄', '🐝', '🦋', '🐌', '🐞', '🐢', '🐍', '🦎', '🐙', '🦀', '🐡', '🐠', '🐟', '🐬', '🐳', '🦈'] },
+      comidas: { name: 'Comidas', items: ['🍎', '🍐', '🍊', '🍋', '🍌', '🍉', '🍇', '🍓', '🍒', '🍑', '🥭', '🍍', '🥝', '🍅', '🥑', '🥦', '🥕', '🌽', '🌶', '🥐', '🍞', '🧀', '🥚', '🍳', '🥞', '🥓', '🍗', '🌭', '🍔', '🍟', '🍕', '🥪', '🌮', '🍜', '🍝', '🍣', '🍱', '🍩', '🍪', '🍰'] },
+      esportes: { name: 'Esportes', items: ['⚽', '🏀', '🏈', '⚾', '🥎', '🎾', '🏐', '🏉', '🥏', '🎱', '🏓', '🏸', '🏒', '🥍', '🏏', '⛳', '🏹', '🎣', '🥊', '🥋', '🎽', '🛹', '⛸️', '🥌', '🎿', '⛷️', '🏂', '🏋️', '🤼', '🤸', '⛹️', '🤺', '🏇', '🏊', '🚣', '🧗', '🚵', '🚴', '🏆', '🥇'] }
+    };
+    var PAIRS_TOTAL = 40;
+    var POINTS_PAIR = 100;
+    var POINTS_STAR = 50;
+
+    function shuffle(arr) {
+      var a = arr.slice();
+      for (var i = a.length - 1; i > 0; i--) {
+        var j = Math.floor(Math.random() * (i + 1));
+        var tmp = a[i]; a[i] = a[j]; a[j] = tmp;
+      }
+      return a;
+    }
+    function buildDeck(themeKey) {
+      var items = THEMES[themeKey].items;
+      var deck = [];
+      for (var i = 0; i < items.length; i++) {
+        deck.push({ symbol: items[i], kind: 'pair' });
+        deck.push({ symbol: items[i], kind: 'pair' });
+      }
+      deck.push({ symbol: STAR, kind: 'star' });
+      return shuffle(deck);
+    }
+    function createGame(themeKey) {
+      return {
+        theme: themeKey,
+        deck: buildDeck(themeKey),
+        flipped: [],
+        matched: {},
+        starFound: false,
+        pairsFound: 0,
+        attempts: 0,
+        points: 0,
+        started: false,
+        over: false,
+        lock: false
+      };
+    }
+    function isRevealed(game, i) {
+      return !!game.matched[i] || (game.deck[i].kind === 'star' && game.starFound) || game.flipped.indexOf(i) >= 0;
+    }
+    // retorna {type: 'ignored'|'star'|'first'|'match'|'mismatch'|'win', indices: [...]}
+    function flipCard(game, i) {
+      if (game.over || game.lock) return { type: 'ignored', indices: [] };
+      if (i < 0 || i >= game.deck.length) return { type: 'ignored', indices: [] };
+      if (isRevealed(game, i)) return { type: 'ignored', indices: [] };
+      var card = game.deck[i];
+      if (card.kind === 'star') {
+        game.starFound = true;
+        game.points += POINTS_STAR;
+        game.started = true;
+        return { type: 'star', indices: [i] };
+      }
+      game.started = true;
+      game.flipped.push(i);
+      if (game.flipped.length === 1) return { type: 'first', indices: [i] };
+      game.attempts++;
+      game.lock = true;
+      var a = game.flipped[0], b = game.flipped[1];
+      if (game.deck[a].symbol === game.deck[b].symbol) {
+        game.matched[a] = true; game.matched[b] = true;
+        game.pairsFound++;
+        game.points += POINTS_PAIR;
+        game.flipped = [];
+        game.lock = false;
+        if (game.pairsFound === PAIRS_TOTAL) {
+          game.over = true;
+          return { type: 'win', indices: [a, b] };
+        }
+        return { type: 'match', indices: [a, b] };
+      }
+      return { type: 'mismatch', indices: [a, b] };
+    }
+    function clearFlipped(game) {
+      game.flipped = [];
+      game.lock = false;
+    }
+    function isRecord(rec, result) {
+      if (!rec) return true;
+      if (result.attempts < rec.attempts) return true;
+      if (result.attempts === rec.attempts && result.time < rec.time) return true;
+      return false;
+    }
+    function formatTime(sec) {
+      var m = Math.floor(sec / 60), s = sec % 60;
+      return (m < 10 ? '0' : '') + m + ':' + (s < 10 ? '0' : '') + s;
+    }
+    // ---------- fim da lógica pura ----------
+
+    // ---------- interface ----------
+    var RECORD_KEY = 'memoria-recorde-v1';
+    var game = createGame('rostos');
+    var startTime = null;
+    var timerId = null;
+    var flipBackTimer = null;
+    var record = loadRecord();
+
+    var themeEl = document.getElementById('theme');
+    var statusEl = document.getElementById('status');
+    var boardEl = document.getElementById('board');
+    var cardEls = [];
+
+    function loadRecord() {
+      try {
+        var raw = localStorage.getItem(RECORD_KEY);
+        return raw ? JSON.parse(raw) : null;
+      } catch (e) { return null; }
+    }
+    function saveRecord(r) {
+      try { localStorage.setItem(RECORD_KEY, JSON.stringify(r)); } catch (e) {}
+    }
+    function elapsed() {
+      if (!startTime) return 0;
+      return Math.floor((Date.now() - startTime) / 1000);
+    }
+    function startTimer() {
+      if (timerId) return;
+      startTime = Date.now();
+      timerId = setInterval(function () {
+        document.getElementById('time').textContent = formatTime(elapsed());
+      }, 500);
+    }
+    function stopTimer() {
+      if (timerId) { clearInterval(timerId); timerId = null; }
+    }
+    function setStatus(text, cls) {
+      statusEl.textContent = text;
+      statusEl.className = cls || '';
+    }
+    function updateHud() {
+      document.getElementById('pairs').textContent = game.pairsFound + '/' + PAIRS_TOTAL;
+      document.getElementById('attempts').textContent = game.attempts;
+      document.getElementById('time').textContent = formatTime(elapsed());
+      document.getElementById('points').textContent = game.points;
+    }
+    function renderRecord() {
+      var el = document.getElementById('record');
+      if (record) {
+        el.textContent = 'Recorde: ' + record.attempts + ' tentativas em ' + formatTime(record.time) + ' (' + record.points + ' pontos)';
+      } else {
+        el.textContent = 'Recorde: —';
+      }
+    }
+    function buildBoard() {
+      boardEl.innerHTML = '';
+      cardEls = [];
+      for (var i = 0; i < game.deck.length; i++) {
+        var btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'card';
+        btn.setAttribute('data-i', i);
+        btn.setAttribute('aria-label', 'Carta ' + (i + 1));
+        var inner = document.createElement('div');
+        inner.className = 'card-inner';
+        var cover = document.createElement('div');
+        cover.className = 'card-cover';
+        cover.textContent = '?';
+        var face = document.createElement('div');
+        face.className = 'card-face';
+        face.textContent = game.deck[i].symbol;
+        inner.appendChild(cover);
+        inner.appendChild(face);
+        btn.appendChild(inner);
+        if (game.deck[i].kind === 'star') btn.classList.add('star');
+        btn.addEventListener('click', onCardClick);
+        boardEl.appendChild(btn);
+        cardEls.push(btn);
+      }
+    }
+    function onCardClick() {
+      var i = parseInt(this.getAttribute('data-i'), 10);
+      var res = flipCard(game, i);
+      if (res.type === 'ignored') return;
+      if (!startTime) startTimer();
+      if (res.type === 'star') {
+        cardEls[i].classList.add('flipped');
+        setStatus('⭐ Bônus! +50 pontos.');
+        updateHud();
+        return;
+      }
+      if (res.type === 'first') {
+        cardEls[i].classList.add('flipped');
+        setStatus('Vire outra carta.');
+        return;
+      }
+      if (res.type === 'match' || res.type === 'win') {
+        for (var k = 0; k < res.indices.length; k++) {
+          cardEls[res.indices[k]].classList.add('flipped', 'matched');
+        }
+        updateHud();
+        if (res.type === 'win') {
+          finishGame();
+        } else {
+          setStatus('Par encontrado! ' + game.pairsFound + '/' + PAIRS_TOTAL + '.');
+        }
+        return;
+      }
+      if (res.type === 'mismatch') {
+        for (var j = 0; j < res.indices.length; j++) {
+          cardEls[res.indices[j]].classList.add('flipped');
+        }
+        updateHud();
+        setStatus('Não é par. Tente de novo.');
+        flipBackTimer = setTimeout(function () {
+          for (var m = 0; m < res.indices.length; m++) {
+            cardEls[res.indices[m]].classList.remove('flipped');
+          }
+          clearFlipped(game);
+          flipBackTimer = null;
+        }, 750);
+        return;
+      }
+    }
+    function finishGame() {
+      stopTimer();
+      var t = elapsed();
+      var result = { attempts: game.attempts, time: t, points: game.points, theme: game.theme };
+      var isRec = isRecord(record, result);
+      if (isRec) {
+        record = result;
+        saveRecord(record);
+        renderRecord();
+      }
+      setStatus('🎉 Você venceu! ' + PAIRS_TOTAL + ' pares em ' + formatTime(t) + ', ' + game.attempts + ' tentativas, ' + game.points + ' pontos.' + (isRec ? ' Novo recorde!' : ''), 'win');
+    }
+    function newGame() {
+      if (flipBackTimer) { clearTimeout(flipBackTimer); flipBackTimer = null; }
+      stopTimer();
+      startTime = null;
+      game = createGame(themeEl.value);
+      buildBoard();
+      updateHud();
+      renderRecord();
+      setStatus('Vire duas cartas para encontrar os pares.');
+    }
+    document.getElementById('new-game').addEventListener('click', newGame);
+    document.getElementById('clear-record').addEventListener('click', function () {
+      record = null;
+      try { localStorage.removeItem(RECORD_KEY); } catch (e) {}
+      renderRecord();
+    });
+    themeEl.addEventListener('change', newGame);
+
+    buildBoard();
+    updateHud();
+    renderRecord();
+  </script>
+</body>
+</html>
