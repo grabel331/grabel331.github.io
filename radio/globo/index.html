@@ -1,0 +1,795 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Radio</title>
+    <meta name="theme-color" content="#0b1120" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="gabrielpereira.net.eu.org" />
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        html, body {
+            width: 100%; height: 100%; overflow: hidden;
+            font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+            background: #0b1120; color: #f1f5f9;
+        }
+        #globe { width: 100vw; height: calc(100vh - 50px); background: #0b1120; position: relative; overflow: hidden; }
+        #globe canvas { display: block; }
+        #globe-error {
+            position: fixed; top: 50%; left: 50%; transform: translate(-50%,-50%);
+            background: rgba(15,23,42,0.95); color: #f1f5f9; padding: 12px 18px;
+            border-radius: 12px; border: 1px solid rgba(255,255,255,0.15);
+            font-size: 13px; z-index: 950; display: none; text-align: center; max-width: 320px;
+            box-shadow: 0 8px 24px rgba(0,0,0,0.5);
+        }
+        .globe-zoom {
+            position: fixed; bottom: 130px; right: 12px; z-index: 900;
+            display: flex; flex-direction: column; gap: 6px;
+        }
+        .globe-zoom button {
+            width: 34px; height: 34px; border-radius: 10px;
+            background: rgba(15,23,42,0.92); color: #e2e8f0;
+            border: 1px solid rgba(255,255,255,0.15);
+            font-size: 18px; font-weight: 700; cursor: pointer;
+            box-shadow: 0 8px 24px rgba(0,0,0,0.45);
+        }
+        .globe-zoom button:hover { background: #10b981; color: #fff; }
+
+        #loading-indicator {
+            position: fixed; top: 50%; left: 50%; transform: translate(-50%,-50%);
+            background: rgba(5,150,105,0.95); color: #fff; padding: 8px 16px;
+            border-radius: 999px; font-size: 12px; font-weight: 600; z-index: 1500;
+            box-shadow: 0 8px 25px rgba(0,0,0,0.5);
+        }
+        #loading-indicator.hidden { display: none; }
+
+        /* Barrinha padrao do site (igual a da de Noticias): branca, links azuis, uma linha so, rolagem sem barra visivel */
+        .std-bar {
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            background: #fff;
+            border-bottom: 2px solid #0b2545;
+            padding: 8px 0;
+            display: flex;
+            justify-content: flex-start;
+            justify-content: safe center;
+            overflow-x: auto;
+            white-space: nowrap;
+            flex-shrink: 0;
+            scrollbar-width: none;
+            -ms-overflow-style: none;
+        }
+        .std-bar::-webkit-scrollbar { display: none; }
+        .std-bar a {
+            margin: 0 10px;
+            color: #0b2545;
+            text-decoration: none;
+            font-family: 'Segoe UI', Arial, sans-serif;
+            font-weight: 600;
+            line-height: 24px;
+            font-size: 16px;
+            white-space: nowrap;
+            flex-shrink: 0;
+            padding: 4px 6px;
+            border-radius: 3px;
+        }
+        .std-bar a:hover {
+            background-color: #e8eef5;
+        }
+
+        .top-left-actions {
+            position: fixed; top: 12px; left: 12px; z-index: 900;
+            display: flex; align-items: center; gap: 8px;
+        }
+        /* botoes no mapa, no canto superior direito, abaixo da barrinha */
+        .top-right-actions {
+            position: fixed; top: 62px; right: 12px; z-index: 900;
+            display: flex; flex-direction: column; align-items: flex-end; gap: 8px;
+        }
+        .top-right-row {
+            display: flex; align-items: center; gap: 8px;
+        }
+        .top-btn {
+            background: rgba(15,23,42,0.92); color: #f1f5f9;
+            border: 1px solid rgba(255,255,255,0.15); border-radius: 12px;
+            padding: 8px 12px; font-size: 12px; font-weight: 600; cursor: pointer;
+            display: flex; align-items: center; gap: 6px; text-decoration: none;
+            box-shadow: 0 6px 18px rgba(0,0,0,0.45); backdrop-filter: blur(8px);
+            white-space: nowrap;
+        }
+        .top-btn:hover { border-color: rgba(16,185,129,0.6); color: #fff; }
+        /* Links de navegação (Home, Músicas, Rádio) no estilo da
+           barrinha padrão do site: fundo branco, texto azul, negrito. */
+        .top-left-actions .top-btn {
+            background: #fff;
+            color: #0b2545;
+            border: 1px solid rgba(11, 37, 69, 0.4);
+            font-family: 'Segoe UI', Arial, sans-serif;
+            font-size: 16px;
+            font-weight: 600;
+            box-shadow: 0 6px 18px rgba(0,0,0,0.35);
+            backdrop-filter: none;
+        }
+        .top-left-actions .top-btn:hover {
+            background: #e8eef5;
+            color: #0b2545;
+            border-color: #0b2545;
+        }
+
+        .continent-selector {
+            position: fixed; top: 104px; left: 12px; z-index: 900;
+            display: flex; flex-direction: column; gap: 6px;
+        }
+        .mobile-reg-toggle {
+            display: none; background: rgba(15,23,42,0.92); color: #f1f5f9;
+            border: 1px solid rgba(255,255,255,0.15); border-radius: 8px;
+            padding: 7px 12px; font-size: 12px; font-weight: 600; cursor: pointer;
+        }
+        .continent-list { display: flex; flex-direction: column; gap: 6px; }
+        .continent-btn {
+            background: rgba(15,23,42,0.9); color: #f1f5f9;
+            border: 1px solid rgba(255,255,255,0.15); font-weight: 600; font-size: 12px;
+            padding: 6px 12px; border-radius: 6px; cursor: pointer;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.45); text-align: left; min-width: 148px;
+        }
+        .continent-btn:hover, .continent-btn.active { background: #059669; border-color: #10b981; color: #fff; }
+        .continent-btn.mundo { background: #047857; border-color: #059669; }
+
+        #player-bar {
+            position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%);
+            width: calc(100vw - 24px); max-width: 440px; z-index: 1000;
+            background: rgba(15,23,42,0.95); border: 1px solid rgba(255,255,255,0.15);
+            border-radius: 18px; padding: 10px 14px;
+            box-shadow: 0 14px 34px rgba(0,0,0,0.7); backdrop-filter: blur(10px);
+            display: flex; flex-direction: column; gap: 8px;
+        }
+        .player-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+        .station-meta { min-width: 0; flex: 1; cursor: pointer; }
+        #station-info {
+            font-size: 13px; font-weight: 600; color: #34d399;
+            white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+        }
+        #station-sub {
+            font-size: 11px; color: #94a3b8; margin-top: 2px;
+            white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+        }
+        .fav-toggle-btn {
+            height: 32px; padding: 0 10px; border-radius: 8px;
+            border: 1px solid rgba(255,255,255,0.15); background: rgba(255,255,255,0.06);
+            color: #cbd5e1; font-size: 12px; font-weight: 600; cursor: pointer; flex-shrink: 0;
+        }
+        .fav-toggle-btn.saved {
+            background: rgba(245,158,11,0.2); color: #fcd34d; border-color: rgba(245,158,11,0.5);
+        }
+        .player-controls { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+        .left-ctrl, .center-ctrl, .right-ctrl { display: flex; align-items: center; gap: 6px; }
+        .pill-btn {
+            height: 32px; padding: 0 10px; border-radius: 999px;
+            border: 1px solid rgba(255,255,255,0.15); background: rgba(255,255,255,0.08);
+            color: #cbd5e1; font-size: 11px; font-weight: 600; cursor: pointer;
+        }
+        .pill-btn.random-ativo { background: #2563eb; color: #fff; border-color: #3b82f6; box-shadow: 0 0 10px rgba(59,130,246,0.55); }
+        .icon-btn {
+            width: 32px; height: 32px; border-radius: 50%;
+            border: 1px solid rgba(255,255,255,0.15); background: rgba(255,255,255,0.08);
+            color: #e2e8f0; font-size: 13px; cursor: pointer;
+            display: flex; align-items: center; justify-content: center;
+        }
+        .icon-btn:hover { background: #059669; border-color: #10b981; color: #fff; }
+        .play-btn {
+            width: 36px; height: 36px; border-radius: 50%; border: none;
+            background: #10b981; color: #022c22; font-size: 14px; font-weight: 700; cursor: pointer;
+        }
+        .play-btn:hover { background: #34d399; }
+        input[type="range"] { width: 64px; accent-color: #10b981; cursor: pointer; }
+
+        .drawer {
+            position: fixed; top: 0; right: 0; bottom: 0; width: 100%; max-width: 380px;
+            z-index: 1200; background: rgba(15,23,42,0.97);
+            border-left: 1px solid rgba(255,255,255,0.15);
+            display: none; flex-direction: column; backdrop-filter: blur(14px);
+        }
+        .drawer.open { display: flex; }
+        .drawer-head {
+            padding: 14px 16px; border-bottom: 1px solid rgba(255,255,255,0.1);
+            display: flex; align-items: center; justify-content: space-between;
+        }
+        .drawer-tabs {
+            display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin: 12px 16px 8px;
+            padding: 4px; background: #020617; border-radius: 8px; border: 1px solid rgba(255,255,255,0.1);
+        }
+        .tab-btn {
+            padding: 7px; border: none; border-radius: 6px; background: transparent;
+            color: #94a3b8; font-size: 12px; font-weight: 600; cursor: pointer;
+        }
+        .tab-btn.active { background: #1e293b; color: #34d399; }
+        .drawer-search { padding: 0 16px 12px; border-bottom: 1px solid rgba(255,255,255,0.1); display: flex; flex-direction: column; gap: 8px; }
+        .drawer-search input {
+            width: 100%; padding: 8px 10px; border-radius: 8px;
+            background: #020617; border: 1px solid rgba(255,255,255,0.15);
+            color: #f1f5f9; font-size: 12px; outline: none;
+        }
+        .drawer-search input:focus { border-color: #10b981; }
+        .fav-filter-btn {
+            padding: 7px 10px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.12);
+            background: rgba(2,6,23,0.6); color: #cbd5e1; font-size: 12px; cursor: pointer;
+            display: flex; justify-content: space-between;
+        }
+        .fav-filter-btn.active { background: rgba(245,158,11,0.15); border-color: rgba(245,158,11,0.5); color: #fcd34d; }
+        .drawer-list { flex: 1; overflow-y: auto; }
+        .station-row {
+            padding: 11px 16px; border-bottom: 1px solid rgba(255,255,255,0.08);
+            display: flex; align-items: center; justify-content: space-between; gap: 8px;
+        }
+        .station-row:hover { background: rgba(255,255,255,0.04); }
+        .station-row-info { min-width: 0; flex: 1; cursor: pointer; }
+        .station-row-title { font-size: 12px; font-weight: 600; color: #f1f5f9; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .station-row-sub { font-size: 11px; color: #94a3b8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 2px; }
+        .station-row-actions { display: flex; gap: 4px; flex-shrink: 0; }
+        .empty-state { padding: 40px 24px; text-align: center; color: #94a3b8; font-size: 12px; line-height: 1.5; }
+
+        @media (max-width: 640px) {
+            .mobile-reg-toggle { display: block; }
+            .continent-list { display: none; }
+            .continent-list.open { display: flex; }
+            input[type="range"] { display: none; }
+            .fav-label { display: none; }
+            /* No celular os dois grupos de botões do topo (Home/Músicas/Rádio
+               à esquerda e Favoritos/Buscar à direita) se sobrepunham (~98px
+               de sobreposição a 360px). O grupo da direita desce uma linha. */
+            .top-right-actions { top: 62px; }
+        }
+    
+        /* revisao6 (celular): fonte menor na barrinha, uma linha so, sem enrolar */
+        @media (max-width: 640px) {
+            .std-bar a { font-size: 13px; padding: 3px 5px; margin: 0 6px; }
+        }
+</style>
+</head>
+<body>
+    <div class="std-bar">
+        <a href="https://gabrielpereira.net.eu.org">Home</a>
+        <a href="https://gabrielpereira.net.eu.org/noticia">Notícias</a>
+        <a href="https://gabrielpereira.net.eu.org/musica">Músicas</a>
+        <a href="https://gabrielpereira.net.eu.org/radio">Rádio</a>
+        <a href="https://gabrielpereira.net.eu.org/tempo">Tempo</a>
+        <a href="https://gabrielpereira.net.eu.org/jogos">Jogos</a>
+        <a href="https://gabrielpereira.net.eu.org/ferramentas">Ferramentas</a>
+        <a href="https://gabrielpereira.net.eu.org/sobre">Sobre</a>
+    </div>
+
+    <div id="loading-indicator">✌︎㋡ 🔄Carregando estações...</div>
+    <div id="globe"></div>
+    <div id="globe-error">Não foi possível carregar o globo 3D. O player e a busca continuam funcionando.</div>
+    <div class="globe-zoom">
+        <button onclick="zoomGlobe(0.7)" title="Aproximar" aria-label="Aproximar">+</button>
+        <button onclick="zoomGlobe(1.4)" title="Afastar" aria-label="Afastar">−</button>
+    </div>
+
+
+    <div class="top-right-actions">
+        <div class="top-right-row">
+            <button class="top-btn" id="open-explore-btn">🔍 Buscar</button>
+            <button class="top-btn" id="open-favs-btn">★ Favoritos (<span id="fav-count">0</span>)</button>
+        </div>
+        <a class="top-btn" href="https://gabrielpereira.net.eu.org/radio/radio">radio modelo leve</a>
+    </div>
+
+    <div class="continent-selector">
+        <button class="mobile-reg-toggle" id="mobile-reg-btn">🌍 Regiões ▾</button>
+        <div class="continent-list" id="continent-list">
+            <button class="continent-btn mundo" onclick="irPara(20, 0, 2, this)">🌍 GLOBAL</button>
+            <button class="continent-btn active" onclick="irPara(-20.5, -48.5, 5, this)">🌎 América do Sul</button>
+            <button class="continent-btn" onclick="irPara(40.0, -100.0, 4, this)">🌎 América do Norte</button>
+            <button class="continent-btn" onclick="irPara(15.0, -88.0, 5, this)">🌎 América Central</button>
+            <button class="continent-btn" onclick="irPara(50.0, 10.0, 4, this)">🌍 Europa</button>
+            <button class="continent-btn" onclick="irPara(0.0, 20.0, 3, this)">🌍 África</button>
+            <button class="continent-btn" onclick="irPara(15.0, 125.0, 4, this)">🌏 Ásia e Oceania</button>
+        </div>
+    </div>
+
+    <div id="player-bar">
+        <audio id="audio-player" playsinline></audio>
+        <div class="player-top">
+            <div class="station-meta" onclick="focarEstacaoAtual()" title="Centralizar mapa nesta estação">
+                <div id="station-info">Carregando estações...</div>
+                <div id="station-sub">Conectando à rede global de rádios</div>
+            </div>
+            <button id="fav-current-btn" class="fav-toggle-btn" onclick="toggleFavoriteCurrent()" style="display:none">
+                ♥ <span class="fav-label">Favoritar</span>
+            </button>
+        </div>
+        <div class="player-controls">
+            <div class="left-ctrl">
+                <button id="random-toggle-btn" class="pill-btn" onclick="toggleRandomMode()" title="Alternar modo aleatório global (OFF prioriza SP)">🌍 OFF</button>
+                <button class="icon-btn" onclick="focarEstacaoAtual()" title="Focar na rádio atual" aria-label="Focar na rádio atual">📍</button>
+            </div>
+            <div class="center-ctrl">
+                <button class="icon-btn" onclick="mudarEstacao(-1)" title="Estação Anterior">◀</button>
+                <button class="play-btn" id="play-pause-btn" onclick="togglePlayPause()" title="Tocar / Pausar">▶</button>
+                <button class="icon-btn" onclick="mudarEstacao(1)" title="Próxima Estação">▶</button>
+            </div>
+            <div class="right-ctrl">
+                <button class="icon-btn" id="mute-btn" onclick="toggleMute()" title="Silenciar">🔊</button>
+                <input type="range" id="volume-slider" min="0" max="1" step="0.05" value="0.85" oninput="setVolume(this.value)" />
+            </div>
+        </div>
+    </div>
+
+    <aside class="drawer" id="stations-drawer">
+        <div class="drawer-head">
+            <strong style="font-size:14px">Estações</strong>
+            <button class="icon-btn" onclick="closeDrawer()" aria-label="Fechar">✕</button>
+        </div>
+        <div class="drawer-tabs">
+            <button class="tab-btn active" id="tab-favs" onclick="switchTab('favorites')">Favoritos</button>
+            <button class="tab-btn" id="tab-explore" onclick="switchTab('explore')">Explorar</button>
+        </div>
+        <div class="drawer-search">
+            <input type="text" id="drawer-search-input" placeholder="Filtrar estações..." oninput="renderDrawerList()" />
+            <button class="fav-filter-btn" id="map-fav-filter-btn" onclick="toggleMapFavoritesFilter()">
+                <span>Mostrar só favoritos no mapa</span>
+                <span id="map-fav-filter-label">TODOS</span>
+            </button>
+            <div id="fav-local-actions" style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+                <button class="fav-filter-btn" style="justify-content:center" onclick="exportFavoritesLocal()">⬇ Salvar local</button>
+                <button class="fav-filter-btn" style="justify-content:center" onclick="document.getElementById('fav-import-input').click()">⬆ Importar</button>
+                <input type="file" id="fav-import-input" accept=".json,application/json" style="display:none" onchange="importFavoritesLocal(event)" />
+            </div>
+        </div>
+        <div class="drawer-list" id="drawer-list"></div>
+    </aside>
+
+    <script>
+        const FAVORITES_KEY = 'world_radio_favorites_v1';
+        const API_SERVERS = [
+            'https://de1.api.radio-browser.info',
+            'https://de2.api.radio-browser.info',
+            'https://all.api.radio-browser.info'
+        ];
+
+        // Globo 3D (Globe.gl) no lugar do mapa plano do Leaflet.
+        // Carrega do unpkg com fallback para o jsdelivr; se ambos falharem,
+        // mostra um aviso e o player/busca continuam funcionando.
+        let globe = null;
+        let globeFailed = false;
+        const ALT_BY_ZOOM = { 2: 2.5, 3: 1.8, 4: 1.2, 5: 0.9, 7: 0.5, 8: 0.35, 9: 0.35 };
+        const GLOBE_TEXTURES = [
+            '//unpkg.com/three-globe/example/img/earth-blue-marble.jpg',
+            'https://cdn.jsdelivr.net/npm/three-globe/example/img/earth-blue-marble.jpg'
+        ];
+
+        function loadScript(src) {
+            return new Promise((resolve, reject) => {
+                const s = document.createElement('script');
+                s.src = src;
+                s.onload = resolve;
+                s.onerror = reject;
+                document.head.appendChild(s);
+            });
+        }
+        function loadImage(url) {
+            return new Promise((resolve, reject) => {
+                const img = new Image();
+                img.crossOrigin = 'anonymous';
+                img.onload = () => resolve(url);
+                img.onerror = reject;
+                img.src = url;
+            });
+        }
+        function showGlobeError() {
+            globeFailed = true;
+            const el = document.getElementById('globe-error');
+            if (el) el.style.display = 'block';
+        }
+        function stopAutoRotate() {
+            if (globe) {
+                try { globe.controls().autoRotate = false; } catch {}
+            }
+        }
+        function zoomGlobe(factor) {
+            if (!globe) return;
+            stopAutoRotate();
+            const pov = globe.pointOfView();
+            const alt = Math.min(2.5, Math.max(0.3, pov.altitude * factor));
+            globe.pointOfView({ lat: pov.lat, lng: pov.lng, altitude: alt }, 400);
+        }
+        async function initGlobe() {
+            try {
+                await loadScript('//unpkg.com/globe.gl');
+            } catch (e) {
+                try { await loadScript('https://cdn.jsdelivr.net/npm/globe.gl'); }
+                catch (e2) { showGlobeError(); return; }
+            }
+            if (typeof Globe !== 'function') { showGlobeError(); return; }
+            const el = document.getElementById('globe');
+            try {
+                globe = Globe()(el)
+                    .backgroundColor('rgba(0,0,0,0)')
+                    .showAtmosphere(true)
+                    .atmosphereColor('#3b82f6')
+                    .atmosphereAltitude(0.18)
+                    .pointsData([])
+                    .pointLat(d => Number(d.geo_lat))
+                    .pointLng(d => Number(d.geo_long))
+                    .pointColor(d => (estacaoAtual && d.stationuuid === estacaoAtual.stationuuid) ? '#34d399' : (isFavorite(d.stationuuid) ? '#f59e0b' : '#10b981'))
+                    .pointRadius(d => (estacaoAtual && d.stationuuid === estacaoAtual.stationuuid) ? 0.5 : 0.25)
+                    .pointLabel(d => `<b>${escapeHtml(d.name)}</b><br>${escapeHtml(getLocationLabel(d))}`)
+                    .onPointClick(d => tocarEstacao(d, true))
+                    .ringsData([])
+                    .ringLat(d => Number(d.geo_lat))
+                    .ringLng(d => Number(d.geo_long))
+                    .ringColor(() => '#10b981')
+                    .ringMaxRadius(3)
+                    .ringRepeatPeriod(1800)
+                    .pointOfView({ lat: -20.5, lng: -48.5, altitude: 1.2 });
+            } catch (e) { showGlobeError(); globe = null; return; }
+            // Textura: comeca com o unpkg; se falhar, troca para o jsdelivr;
+            // se os dois falharem, deixa o globo azul liso (nunca preto).
+            // Nao bloqueia a criacao do globo: roda em paralelo.
+            globe.globeImageUrl(GLOBE_TEXTURES[0]);
+            (async () => {
+                try { await loadImage(GLOBE_TEXTURES[0]); }
+                catch (e) {
+                    try { await loadImage(GLOBE_TEXTURES[1]); globe.globeImageUrl(GLOBE_TEXTURES[1]); }
+                    catch (e2) { try { globe.globeMaterial().color.set('#2f6fb2'); } catch {} }
+                }
+            })();
+            try {
+                const controls = globe.controls();
+                controls.autoRotate = true;
+                controls.autoRotateSpeed = 0.5;
+                controls.addEventListener('start', function onFirstInteract() {
+                    controls.autoRotate = false;
+                    controls.removeEventListener('start', onFirstInteract);
+                });
+            } catch {}
+            rebuildMarkers();
+            updatePlayingPoint();
+        }
+
+        let listaEstacoes = [];
+        let favorites = loadFavorites();
+        let estacaoAtual = null;
+        let indiceAtual = 0;
+        let isRandomMode = false;
+        let showOnlyFavoritesOnMap = false;
+        let activeTab = 'favorites';
+
+        const audio = document.getElementById('audio-player');
+        audio.volume = 0.85;
+
+        function loadFavorites() {
+            try {
+                const raw = localStorage.getItem(FAVORITES_KEY);
+                const parsed = raw ? JSON.parse(raw) : [];
+                return Array.isArray(parsed) ? parsed : [];
+            } catch { return []; }
+        }
+        function saveFavorites() {
+            try { localStorage.setItem(FAVORITES_KEY, JSON.stringify(favorites)); } catch {}
+            document.getElementById('fav-count').textContent = favorites.length;
+            updateFavCurrentBtn();
+            rebuildMarkers();
+            renderDrawerList();
+        }
+        function isFavorite(id) {
+            return Boolean(id && favorites.some(f => f.stationuuid === id));
+        }
+        function hasValidCoords(s) {
+            if (s.geo_lat == null || s.geo_long == null) return false;
+            const lat = Number(s.geo_lat), lng = Number(s.geo_long);
+            if (Number.isNaN(lat) || Number.isNaN(lng) || (lat === 0 && lng === 0)) return false;
+            return lat >= -90 && lat <= 90 && lng >= -180 && lng <= 180;
+        }
+        function escapeHtml(t) {
+            return String(t || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+        }
+        function getLocationLabel(s) {
+            return [s.state && s.state.trim(), s.country && s.country.trim()].filter(Boolean).join(' · ') || 'Localização global';
+        }
+        function tratarStreamUrl(station) {
+            const rawUrl = (station.url_resolved || station.url || '').trim();
+            if (!rawUrl) return '';
+            if (window.location.protocol === 'https:' && rawUrl.startsWith('http://')) {
+                return rawUrl.replace('http://', 'https://');
+            }
+            return rawUrl;
+        }
+        function updatePlayingPoint() {
+            if (!globe) return;
+            globe.ringsData(estacaoAtual && hasValidCoords(estacaoAtual) ? [estacaoAtual] : []);
+            rebuildMarkers();
+        }
+        function focusStation(station, fromMapClick) {
+            if (!station || !hasValidCoords(station) || !globe) return;
+            const lat = Number(station.geo_lat), lng = Number(station.geo_long);
+            stopAutoRotate();
+            if (fromMapClick) {
+                const alt = globe.pointOfView().altitude;
+                globe.pointOfView({ lat, lng, altitude: alt }, 450);
+            } else {
+                const alt = Math.min(globe.pointOfView().altitude, 0.6);
+                globe.pointOfView({ lat, lng, altitude: alt }, 1000);
+            }
+        }
+        function tocarEstacao(station, fromMapClick) {
+            const url = tratarStreamUrl(station);
+            if (!url) return;
+            estacaoAtual = station;
+            const idx = listaEstacoes.findIndex(s => s.stationuuid === station.stationuuid);
+            if (idx !== -1) indiceAtual = idx;
+
+            document.getElementById('station-info').textContent = station.name;
+            document.getElementById('station-sub').textContent = 'Conectando transmissão...';
+            document.getElementById('fav-current-btn').style.display = 'inline-flex';
+            updateFavCurrentBtn();
+            updatePlayingPoint();
+            focusStation(station, fromMapClick);
+
+            audio.src = url;
+            audio.play().catch(() => {
+                document.getElementById('station-sub').textContent = 'Toque em ▶ ou em uma rádio no mapa';
+                document.getElementById('play-pause-btn').textContent = '▶';
+            });
+
+            if ('mediaSession' in navigator) {
+                navigator.mediaSession.metadata = new MediaMetadata({
+                    title: station.name,
+                    artist: 'gabrielpereira.net.eu.org',
+                    album: getLocationLabel(station)
+                });
+            }
+        }
+        audio.addEventListener('playing', () => {
+            document.getElementById('play-pause-btn').textContent = '❚❚';
+            if (estacaoAtual) document.getElementById('station-sub').textContent = getLocationLabel(estacaoAtual);
+        });
+        audio.addEventListener('pause', () => {
+            document.getElementById('play-pause-btn').textContent = '▶';
+        });
+        audio.addEventListener('error', () => {
+            document.getElementById('play-pause-btn').textContent = '▶';
+            document.getElementById('station-sub').textContent = 'Stream indisponível — tente outra estação';
+        });
+
+        function focarEstacaoAtual() {
+            if (estacaoAtual) focusStation(estacaoAtual, false);
+        }
+        function togglePlayPause() {
+            if (!audio.src && estacaoAtual) audio.src = tratarStreamUrl(estacaoAtual);
+            if (!audio.src) return;
+            if (audio.paused) audio.play().catch(() => {}); else audio.pause();
+        }
+        function toggleMute() {
+            audio.muted = !audio.muted;
+            document.getElementById('mute-btn').textContent = audio.muted ? '🔇' : '🔊';
+        }
+        function setVolume(v) {
+            audio.volume = Number(v);
+            if (audio.volume > 0 && audio.muted) toggleMute();
+        }
+        function toggleRandomMode() {
+            isRandomMode = !isRandomMode;
+            const btn = document.getElementById('random-toggle-btn');
+            btn.textContent = isRandomMode ? '🌍 ON' : '🌍 OFF';
+            btn.classList.toggle('random-ativo', isRandomMode);
+        }
+        function mudarEstacao(direcao) {
+            if (showOnlyFavoritesOnMap && favorites.length > 0) {
+                const cur = favorites.findIndex(f => f.stationuuid === (estacaoAtual && estacaoAtual.stationuuid));
+                const next = cur === -1 ? 0 : (cur + direcao + favorites.length) % favorites.length;
+                tocarEstacao(favorites[next], false);
+                return;
+            }
+            if (!listaEstacoes.length) return;
+            if (isRandomMode) {
+                let n = indiceAtual;
+                if (listaEstacoes.length > 1) { while (n === indiceAtual) n = Math.floor(Math.random() * listaEstacoes.length); }
+                indiceAtual = n;
+            } else {
+                const sp = listaEstacoes.filter(s => s.state && (s.state.toLowerCase().includes('são paulo') || s.state.toLowerCase().includes('sao paulo')));
+                if (sp.length) {
+                    const pick = sp[Math.floor(Math.random() * sp.length)];
+                    const found = listaEstacoes.findIndex(s => s.stationuuid === pick.stationuuid);
+                    if (found !== -1) indiceAtual = found;
+                } else {
+                    indiceAtual = (indiceAtual + direcao + listaEstacoes.length) % listaEstacoes.length;
+                }
+            }
+            tocarEstacao(listaEstacoes[indiceAtual], false);
+        }
+        function toggleFavorite(station) {
+            const exists = isFavorite(station.stationuuid);
+            favorites = exists
+                ? favorites.filter(f => f.stationuuid !== station.stationuuid)
+                : [station, ...favorites];
+            saveFavorites();
+        }
+        function toggleFavoriteCurrent() {
+            if (estacaoAtual) toggleFavorite(estacaoAtual);
+        }
+        function updateFavCurrentBtn() {
+            const btn = document.getElementById('fav-current-btn');
+            const saved = estacaoAtual && isFavorite(estacaoAtual.stationuuid);
+            btn.classList.toggle('saved', Boolean(saved));
+            btn.innerHTML = saved ? '❤️<span class="fav-label"></span>' : '❤️<span class="fav-label"></span>';
+        }
+        function irPara(lat, lng, zoom, el) {
+            document.querySelectorAll('.continent-btn').forEach(b => b.classList.remove('active'));
+            if (el) el.classList.add('active');
+            if (!globe) return;
+            stopAutoRotate();
+            const alt = ALT_BY_ZOOM[zoom] != null ? ALT_BY_ZOOM[zoom] : 1.2;
+            globe.pointOfView({ lat, lng, altitude: alt }, 1500);
+        }
+        function rebuildMarkers() {
+            if (!globe) return;
+            const source = showOnlyFavoritesOnMap ? favorites : listaEstacoes;
+            const list = [];
+            const seen = new Set();
+            for (const s of source) {
+                if (!hasValidCoords(s)) continue;
+                list.push(s);
+                seen.add(s.stationuuid);
+            }
+            // A estação tocando aparece mesmo com o filtro "só favoritos".
+            if (estacaoAtual && hasValidCoords(estacaoAtual) && !seen.has(estacaoAtual.stationuuid)) list.push(estacaoAtual);
+            globe.pointsData(list);
+        }
+        function openDrawer(tab) {
+            activeTab = tab;
+            document.getElementById('stations-drawer').classList.add('open');
+            switchTab(tab);
+        }
+        function closeDrawer() {
+            document.getElementById('stations-drawer').classList.remove('open');
+        }
+        function switchTab(tab) {
+            activeTab = tab;
+            document.getElementById('tab-favs').classList.toggle('active', tab === 'favorites');
+            document.getElementById('tab-explore').classList.toggle('active', tab === 'explore');
+            document.getElementById('map-fav-filter-btn').style.display = tab === 'favorites' ? 'flex' : 'none';
+            document.getElementById('fav-local-actions').style.display = tab === 'favorites' ? 'grid' : 'none';
+            renderDrawerList();
+        }
+        function exportFavoritesLocal() {
+            if (!favorites.length) return;
+            const blob = new Blob([JSON.stringify(favorites, null, 2)], { type: 'application/json;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'world-radio-favoritos.json';
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            setTimeout(() => URL.revokeObjectURL(url), 1000);
+        }
+        function importFavoritesLocal(e) {
+            const file = e.target.files && e.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = () => {
+                try {
+                    const parsed = JSON.parse(String(reader.result || '[]'));
+                    if (Array.isArray(parsed)) {
+                        const merged = new Map(favorites.map(f => [f.stationuuid, f]));
+                        for (const item of parsed) {
+                            if (item && item.stationuuid && item.name && !merged.has(item.stationuuid)) merged.set(item.stationuuid, item);
+                        }
+                        favorites = Array.from(merged.values());
+                        saveFavorites();
+                    }
+                } catch {}
+                e.target.value = '';
+            };
+            reader.readAsText(file);
+        }
+        function toggleMapFavoritesFilter() {
+            showOnlyFavoritesOnMap = !showOnlyFavoritesOnMap;
+            document.getElementById('map-fav-filter-btn').classList.toggle('active', showOnlyFavoritesOnMap);
+            document.getElementById('map-fav-filter-label').textContent = showOnlyFavoritesOnMap ? 'ATIVO' : 'TODOS';
+            rebuildMarkers();
+        }
+        function renderDrawerList() {
+            const container = document.getElementById('drawer-list');
+            const q = document.getElementById('drawer-search-input').value.trim().toLowerCase();
+            const source = activeTab === 'favorites' ? favorites : listaEstacoes;
+            const items = [];
+            for (const s of source) {
+                const hay = `${s.name} ${s.country || ''} ${s.state || ''} ${s.tags || ''}`.toLowerCase();
+                if (!q || hay.includes(q)) {
+                    items.push(s);
+                }
+            }
+            if (!items.length) {
+                container.innerHTML = `<div class="empty-state">${activeTab === 'favorites' ? 'Nenhuma rádio favorita salva ainda.' : 'Nenhuma estação encontrada.'}</div>`;
+                return;
+            }
+            container.innerHTML = '';
+            for (const s of items) {
+                const row = document.createElement('div');
+                row.className = 'station-row';
+                const info = document.createElement('div');
+                info.className = 'station-row-info';
+                info.innerHTML = `<div class="station-row-title">${escapeHtml(s.name)}</div><div class="station-row-sub">${escapeHtml(getLocationLabel(s))}</div>`;
+                info.onclick = () => tocarEstacao(s, false);
+                const actions = document.createElement('div');
+                actions.className = 'station-row-actions';
+                const favBtn = document.createElement('button');
+                favBtn.className = 'icon-btn';
+                favBtn.textContent = isFavorite(s.stationuuid) ? '★' : '☆';
+                favBtn.onclick = () => toggleFavorite(s);
+                const playBtn = document.createElement('button');
+                playBtn.className = 'icon-btn';
+                playBtn.textContent = '▶';
+                playBtn.onclick = () => tocarEstacao(s, false);
+                actions.append(favBtn, playBtn);
+                row.append(info, actions);
+                container.appendChild(row);
+            }
+        }
+
+        document.getElementById('open-favs-btn').onclick = () => openDrawer('favorites');
+        document.getElementById('open-explore-btn').onclick = () => openDrawer('explore');
+        document.getElementById('mobile-reg-btn').onclick = () => document.getElementById('continent-list').classList.toggle('open');
+        document.getElementById('fav-count').textContent = favorites.length;
+
+        document.addEventListener('click', function startOnce() {
+            if (audio.paused && estacaoAtual) {
+                if (!audio.src) audio.src = tratarStreamUrl(estacaoAtual);
+                audio.play().catch(() => {});
+            }
+            document.removeEventListener('click', startOnce);
+        }, { once: true });
+
+        async function loadRadios() {
+            for (const server of API_SERVERS) {
+                try {
+                    const [resAlpha, resBr] = await Promise.all([
+                        fetch(`${server}/json/stations/search?name=Alpha%20MPB&limit=5&hidebroken=true`).catch(() => null),
+                        fetch(`${server}/json/stations/search?countrycode=BR&has_geo_info=true&limit=3000&hidebroken=true`)
+                    ]);
+                    if (!resBr.ok) continue;
+                    const alphaList = resAlpha && resAlpha.ok ? await resAlpha.json() : [];
+                    const brList = await resBr.json();
+                    const mapStations = new Map();
+                    const alpha = alphaList.find(s => (s.url_resolved || s.url) && hasValidCoords(s));
+                    if (alpha) mapStations.set(alpha.stationuuid, alpha);
+                    for (const s of brList) {
+                        if (s.stationuuid && hasValidCoords(s) && !mapStations.has(s.stationuuid)) mapStations.set(s.stationuuid, s);
+                    }
+                    listaEstacoes = Array.from(mapStations.values());
+                    rebuildMarkers();
+                    document.getElementById('loading-indicator').classList.add('hidden');
+                    if (alpha || listaEstacoes[0]) tocarEstacao(alpha || listaEstacoes[0], false);
+
+                    fetch(`${server}/json/stations/search?has_geo_info=true&limit=8000&hidebroken=true`)
+                        .then(r => r.ok ? r.json() : [])
+                        .then(gl => {
+                            let added = false;
+                            for (const s of gl) {
+                                if (s.stationuuid && hasValidCoords(s) && !mapStations.has(s.stationuuid)) {
+                                    mapStations.set(s.stationuuid, s);
+                                    added = true;
+                                }
+                            }
+                            if (added) {
+                                listaEstacoes = Array.from(mapStations.values());
+                                rebuildMarkers();
+                                renderDrawerList();
+                            }
+                        }).catch(() => {});
+                    break;
+                } catch {}
+            }
+        }
+        initGlobe();
+        loadRadios();
+    </script>
+</body>
+</html>
