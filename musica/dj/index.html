@@ -1,0 +1,606 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DJ — Músicas</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: #0b0e14;
+    color: #e8eaf0;
+    font-family: "Segoe UI", system-ui, sans-serif;
+  }
+  a { color: #7cc4ff; }
+  .topbar {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 14px;
+    background: #11151f;
+    border-bottom: 1px solid #232a38;
+  }
+  .topbar h1 { font-size: 1.05rem; margin: 0; }
+  .topbar .back { font-size: 0.9rem; }
+  main { padding: 12px; max-width: 1100px; margin: 0 auto; }
+  .decks {
+    display: flex;
+    gap: 12px;
+    align-items: stretch;
+    flex-wrap: wrap;
+  }
+  .deck {
+    flex: 1 1 320px;
+    min-width: 0;
+    background: #141926;
+    border: 1px solid #232a38;
+    border-radius: 12px;
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .deck.deck-a { border-top: 3px solid #38bdf8; }
+  .deck.deck-b { border-top: 3px solid #fb923c; }
+  .deck-title { display: flex; align-items: baseline; gap: 8px; min-height: 1.4em; }
+  .deck-name { font-weight: 800; font-size: 0.95rem; }
+  .deck-track {
+    font-size: 0.85rem;
+    color: #aab4c8;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .wave {
+    width: 100%;
+    height: 70px;
+    background: #0a0d13;
+    border: 1px solid #232a38;
+    border-radius: 8px;
+    cursor: pointer;
+    touch-action: none;
+  }
+  .jog-wrap { display: flex; justify-content: center; }
+  .jog {
+    width: 130px;
+    height: 130px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 35%, #2a3348, #12161f 70%);
+    border: 2px solid #2b3548;
+    position: relative;
+    cursor: grab;
+    touch-action: none;
+    user-select: none;
+    flex: none;
+  }
+  .jog:active { cursor: grabbing; }
+  .jog::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: 6px;
+    width: 4px;
+    height: 26px;
+    margin-left: -2px;
+    background: #e8eaf0;
+    border-radius: 2px;
+  }
+  .jog-label {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    font-size: 0.8rem;
+    font-weight: 800;
+    color: #8b98ad;
+    pointer-events: none;
+  }
+  .deck-controls { display: flex; gap: 8px; justify-content: center; }
+  .dj-btn {
+    background: #1d2536;
+    color: #e8eaf0;
+    border: 1px solid #2b3548;
+    border-radius: 8px;
+    padding: 10px 16px;
+    font-size: 0.9rem;
+    font-weight: 800;
+    cursor: pointer;
+  }
+  .dj-btn.play { background: #16a34a; border-color: #16a34a; min-width: 64px; }
+  .dj-btn.play.playing { background: #dc2626; border-color: #dc2626; }
+  .dj-btn.active { border-color: #38bdf8; color: #38bdf8; }
+  .pitch-row, .xfade-row { display: flex; align-items: center; gap: 8px; }
+  .pitch-row label, .xfade-row label { font-size: 0.8rem; color: #aab4c8; min-width: 52px; }
+  .pitch-row input[type="range"], .xfade-row input[type="range"] { flex: 1; accent-color: #38bdf8; }
+  .pitch-val { font-size: 0.8rem; font-weight: 700; min-width: 44px; text-align: right; }
+  .eq-row { display: flex; justify-content: space-around; gap: 4px; }
+  .eq-knob { display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 0; }
+  .eq-knob .eq-val { font-size: 0.7rem; font-weight: 700; color: #8b98ad; min-height: 1em; }
+  .eq-knob input[type="range"] {
+    writing-mode: vertical-lr;
+    direction: rtl;
+    width: 22px;
+    height: 96px;
+    accent-color: #38bdf8;
+    cursor: pointer;
+  }
+  .eq-knob label { font-size: 0.72rem; font-weight: 700; }
+  .load-row { display: flex; gap: 8px; }
+  .load-btn {
+    flex: 1;
+    background: #1d2536;
+    color: #e8eaf0;
+    border: 1px solid #2b3548;
+    border-radius: 8px;
+    padding: 9px 10px;
+    font-size: 0.85rem;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .mixer {
+    flex: 0 0 170px;
+    background: #141926;
+    border: 1px solid #232a38;
+    border-radius: 12px;
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    justify-content: center;
+  }
+  .mixer h2 { font-size: 0.95rem; margin: 0; text-align: center; }
+  .xfade-labels { display: flex; justify-content: space-between; font-size: 0.75rem; color: #8b98ad; }
+  .library { margin-top: 14px; background: #141926; border: 1px solid #232a38; border-radius: 12px; padding: 12px; }
+  .lib-head { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .lib-head strong { font-size: 0.95rem; }
+  .lib-head input[type="search"] {
+    flex: 1;
+    min-width: 140px;
+    background: #0a0d13;
+    color: #e8eaf0;
+    border: 1px solid #2b3548;
+    border-radius: 8px;
+    padding: 8px 10px;
+    font-size: 0.9rem;
+  }
+  .lib-status { font-size: 0.85rem; color: #8b98ad; margin: 8px 0; }
+  .lib-list { list-style: none; margin: 0; padding: 0; max-height: 320px; overflow: auto; }
+  .lib-list li {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 7px 4px;
+    border-bottom: 1px solid #1d2536;
+  }
+  .lib-list .lib-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.9rem; }
+  .lib-load {
+    background: #1d2536;
+    color: #e8eaf0;
+    border: 1px solid #2b3548;
+    border-radius: 6px;
+    padding: 5px 10px;
+    font-weight: 800;
+    cursor: pointer;
+  }
+  .lib-load.load-a { border-color: #38bdf8; color: #38bdf8; }
+  .lib-load.load-b { border-color: #fb923c; color: #fb923c; }
+  @media (max-width: 760px) {
+    .mixer { flex: 1 1 100%; order: 3; }
+    .jog { width: 110px; height: 110px; }
+  }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <a class="back" href="../">← Músicas</a>
+  <h1>🎧 Modo DJ</h1>
+</header>
+<main>
+  <section class="decks">
+    <div class="deck deck-a" data-deck="A">
+      <div class="deck-title"><span class="deck-name">Deck A</span><span class="deck-track" id="track-a">Nenhuma música</span></div>
+      <canvas class="wave" id="wave-a" width="600" height="70"></canvas>
+      <div class="jog-wrap"><div class="jog" id="jog-a" role="slider" aria-label="Jog deck A" tabindex="0"><span class="jog-label">A</span></div></div>
+      <div class="deck-controls">
+        <button class="dj-btn" id="cue-a" type="button">CUE</button>
+        <button class="dj-btn play" id="play-a" type="button">▶</button>
+        <button class="dj-btn" id="sync-a" type="button">SYNC</button>
+      </div>
+      <div class="pitch-row">
+        <label for="pitch-a">Pitch</label>
+        <input type="range" id="pitch-a" min="0.85" max="1.15" step="0.001" value="1">
+        <span class="pitch-val" id="pitch-val-a">0%</span>
+      </div>
+      <div class="eq-row">
+        <div class="eq-knob"><span class="eq-val" id="eq-low-val-a">0 dB</span><input type="range" id="eq-low-a" min="-12" max="12" step="1" value="0" aria-label="Graves deck A"><label>Graves</label></div>
+        <div class="eq-knob"><span class="eq-val" id="eq-mid-val-a">0 dB</span><input type="range" id="eq-mid-a" min="-12" max="12" step="1" value="0" aria-label="Médios deck A"><label>Médios</label></div>
+        <div class="eq-knob"><span class="eq-val" id="eq-high-val-a">0 dB</span><input type="range" id="eq-high-a" min="-12" max="12" step="1" value="0" aria-label="Agudos deck A"><label>Agudos</label></div>
+        <div class="eq-knob"><span class="eq-val" id="gain-val-a">90%</span><input type="range" id="gain-a" min="0" max="1" step="0.01" value="0.9" aria-label="Volume deck A"><label>Volume</label></div>
+      </div>
+      <div class="load-row">
+        <button class="load-btn" id="file-a" type="button">📁 Arquivo local</button>
+        <input id="file-input-a" type="file" accept="audio/*" hidden>
+      </div>
+    </div>
+
+    <div class="mixer">
+      <h2>Mixer</h2>
+      <div class="xfade-row">
+        <label for="xfade">Crossfader</label>
+        <input type="range" id="xfade" min="0" max="1" step="0.01" value="0.5">
+      </div>
+      <div class="xfade-labels"><span>◀ A</span><span>B ▶</span></div>
+      <div class="xfade-row">
+        <label for="master">Geral</label>
+        <input type="range" id="master" min="0" max="1" step="0.01" value="0.9">
+      </div>
+    </div>
+
+    <div class="deck deck-b" data-deck="B">
+      <div class="deck-title"><span class="deck-name">Deck B</span><span class="deck-track" id="track-b">Nenhuma música</span></div>
+      <canvas class="wave" id="wave-b" width="600" height="70"></canvas>
+      <div class="jog-wrap"><div class="jog" id="jog-b" role="slider" aria-label="Jog deck B" tabindex="0"><span class="jog-label">B</span></div></div>
+      <div class="deck-controls">
+        <button class="dj-btn" id="cue-b" type="button">CUE</button>
+        <button class="dj-btn play" id="play-b" type="button">▶</button>
+        <button class="dj-btn" id="sync-b" type="button">SYNC</button>
+      </div>
+      <div class="pitch-row">
+        <label for="pitch-b">Pitch</label>
+        <input type="range" id="pitch-b" min="0.85" max="1.15" step="0.001" value="1">
+        <span class="pitch-val" id="pitch-val-b">0%</span>
+      </div>
+      <div class="eq-row">
+        <div class="eq-knob"><span class="eq-val" id="eq-low-val-b">0 dB</span><input type="range" id="eq-low-b" min="-12" max="12" step="1" value="0" aria-label="Graves deck B"><label>Graves</label></div>
+        <div class="eq-knob"><span class="eq-val" id="eq-mid-val-b">0 dB</span><input type="range" id="eq-mid-b" min="-12" max="12" step="1" value="0" aria-label="Médios deck B"><label>Médios</label></div>
+        <div class="eq-knob"><span class="eq-val" id="eq-high-val-b">0 dB</span><input type="range" id="eq-high-b" min="-12" max="12" step="1" value="0" aria-label="Agudos deck B"><label>Agudos</label></div>
+        <div class="eq-knob"><span class="eq-val" id="gain-val-b">90%</span><input type="range" id="gain-b" min="0" max="1" step="0.01" value="0.9" aria-label="Volume deck B"><label>Volume</label></div>
+      </div>
+      <div class="load-row">
+        <button class="load-btn" id="file-b" type="button">📁 Arquivo local</button>
+        <input id="file-input-b" type="file" accept="audio/*" hidden>
+      </div>
+    </div>
+  </section>
+
+  <section class="library">
+    <div class="lib-head">
+      <strong>Biblioteca</strong>
+      <input id="lib-search" type="search" placeholder="Buscar música..." aria-label="Buscar música" autocomplete="off">
+    </div>
+    <div class="lib-status" id="lib-status">Carregando músicas...</div>
+    <ul class="lib-list" id="lib-list"></ul>
+  </section>
+</main>
+<audio id="audio-a" preload="metadata" crossorigin="anonymous"></audio>
+<audio id="audio-b" preload="metadata" crossorigin="anonymous"></audio>
+<script>
+"use strict";
+/* Modo DJ: 2 decks (A e B) + mixer + biblioteca do mesmo repositório de /musica/. */
+const GITHUB_OWNER = "0x00g4b";
+const GITHUB_REPO = "musicas";
+const GITHUB_BRANCH = "main";
+const MUSIC_FOLDER = "https://raw.githubusercontent.com/0x00g4b/musicas/main/musicas/";
+const CACHE_KEY = "gp_player_tracks_cache_v1";
+const CACHE_TTL_MS = 6 * 60 * 60 * 1000;
+
+const $ = (id) => document.getElementById(id);
+const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+
+/* ---------- Web Audio: fonte -> EQ (3 bandas) -> ganho do deck -> crossfader -> master -> saída ---------- */
+let actx = null;
+let masterGain = null;
+const decks = {};
+function initAudio() {
+  if (actx) return true;
+  try {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return false;
+    actx = new AC();
+    masterGain = actx.createGain();
+    masterGain.gain.value = Number($("master").value);
+    masterGain.connect(actx.destination);
+    ["A", "B"].forEach((name) => {
+      const audio = $("audio-" + name.toLowerCase());
+      const source = actx.createMediaElementSource(audio);
+      const mk = (type, freq) => {
+        const f = actx.createBiquadFilter();
+        f.type = type; f.frequency.value = freq; f.gain.value = 0;
+        return f;
+      };
+      const low = mk("lowshelf", 200);
+      const mid = mk("peaking", 1000);
+      const high = mk("highshelf", 4000);
+      const deckGain = actx.createGain();
+      deckGain.gain.value = 0.9;
+      const xGain = actx.createGain();
+      xGain.gain.value = 0.707;
+      source.connect(low); low.connect(mid); mid.connect(high);
+      high.connect(deckGain); deckGain.connect(xGain); xGain.connect(masterGain);
+      decks[name] = { audio, source, low, mid, high, deckGain, xGain, cue: 0, peaks: null, duration: 0, loaded: false };
+    });
+    applyXfade();
+    return true;
+  } catch (_) { actx = null; return false; }
+}
+function resumeAudio() {
+  if (actx && actx.state === "suspended") actx.resume().catch(() => {});
+}
+function applyXfade() {
+  if (!actx) return;
+  const x = Number($("xfade").value); // 0 = só A, 1 = só B (equal power)
+  decks.A.xGain.gain.value = Math.cos(x * Math.PI / 2);
+  decks.B.xGain.gain.value = Math.sin(x * Math.PI / 2);
+}
+
+/* ---------- Carregar faixa num deck ---------- */
+function formatTitle(name) {
+  return name.replace(/\.(mp3|ogg|wav|m4a|flac)$/i, "").replace(/[-_]+/g, " ").trim();
+}
+function loadTrack(name, url, title) {
+  initAudio(); resumeAudio();
+  const d = decks[name];
+  if (!d) return;
+  d.audio.src = url;
+  d.audio.playbackRate = Number($("pitch-" + name.toLowerCase()).value);
+  d.cue = 0; d.peaks = null; d.duration = 0; d.loaded = false;
+  $("track-" + name.toLowerCase()).textContent = title;
+  setPlayUI(name, false);
+  d.audio.play().catch(() => {});
+  drawWave(name);
+}
+async function loadPeaks(name) {
+  const d = decks[name];
+  if (!d || !d.audio.src || d.peaks) return;
+  try {
+    const res = await fetch(d.audio.src);
+    const buf = await res.arrayBuffer();
+    const decoded = await actx.decodeAudioData(buf);
+    const ch = decoded.getChannelData(0);
+    const N = 300;
+    const peaks = new Float32Array(N);
+    const step = Math.max(1, Math.floor(ch.length / N));
+    for (let i = 0; i < N; i++) {
+      let m = 0;
+      const start = i * step;
+      for (let j = 0; j < step; j += 4) {
+        const v = Math.abs(ch[start + j] || 0);
+        if (v > m) m = v;
+      }
+      peaks[i] = m;
+    }
+    d.peaks = peaks;
+    d.duration = decoded.duration;
+  } catch (_) { d.peaks = null; }
+}
+
+/* ---------- Waveform ---------- */
+function drawWave(name) {
+  const d = decks[name];
+  const cv = $("wave-" + name.toLowerCase());
+  if (!d || !cv) return;
+  const ctx = cv.getContext("2d");
+  const W = cv.width, H = cv.height;
+  ctx.clearRect(0, 0, W, H);
+  const color = name === "A" ? "#38bdf8" : "#fb923c";
+  if (d.peaks) {
+    const bw = W / d.peaks.length;
+    ctx.fillStyle = color;
+    for (let i = 0; i < d.peaks.length; i++) {
+      const h = Math.max(2, d.peaks[i] * H * 0.92);
+      ctx.fillRect(i * bw, (H - h) / 2, Math.max(1, bw - 1), h);
+    }
+  } else {
+    ctx.fillStyle = "#2b3548";
+    ctx.font = "13px sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText("carregando forma de onda...", W / 2, H / 2 + 5);
+  }
+  // Playhead.
+  const dur = d.audio.duration || d.duration || 0;
+  if (dur > 0) {
+    const x = (d.audio.currentTime / dur) * W;
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(x - 1, 0, 2, H);
+  }
+}
+function tickWaves() {
+  ["A", "B"].forEach((name) => {
+    const d = decks[name];
+    if (d && d.audio.src) drawWave(name);
+    const jog = $("jog-" + name.toLowerCase());
+    if (jog && d && d.audio.duration) {
+      jog.style.transform = "rotate(" + ((d.audio.currentTime * 200) % 360) + "deg)";
+    }
+  });
+  requestAnimationFrame(tickWaves);
+}
+
+/* ---------- Controles do deck ---------- */
+function setPlayUI(name, playing) {
+  const btn = $("play-" + name.toLowerCase());
+  btn.textContent = playing ? "❚❚" : "▶";
+  btn.classList.toggle("playing", playing);
+}
+function togglePlay(name) {
+  initAudio(); resumeAudio();
+  const d = decks[name];
+  if (!d || !d.audio.src) return;
+  if (d.audio.paused) d.audio.play().catch(() => {});
+  else d.audio.pause();
+}
+function cuePress(name) {
+  initAudio(); resumeAudio();
+  const d = decks[name];
+  if (!d || !d.audio.src) return;
+  if (d.audio.paused) {
+    d.cue = d.audio.currentTime;
+    d.audio.play().catch(() => {});
+  } else {
+    d.audio.pause();
+    d.audio.currentTime = d.cue;
+  }
+}
+function syncDeck(name) {
+  const other = name === "A" ? "B" : "A";
+  const d = decks[name], o = decks[other];
+  if (!d || !o || !o.audio.src) return;
+  const rate = o.audio.playbackRate;
+  d.audio.playbackRate = rate;
+  const slider = $("pitch-" + name.toLowerCase());
+  slider.value = String(rate);
+  $("pitch-val-" + name.toLowerCase()).textContent = Math.round((rate - 1) * 100) + "%";
+}
+function bindDeck(name) {
+  const lower = name.toLowerCase();
+  $("play-" + lower).addEventListener("click", () => togglePlay(name));
+  $("cue-" + lower).addEventListener("click", () => cuePress(name));
+  $("sync-" + lower).addEventListener("click", () => syncDeck(name));
+  const audio = $("audio-" + lower);
+  audio.addEventListener("play", () => setPlayUI(name, true));
+  audio.addEventListener("pause", () => setPlayUI(name, false));
+  audio.addEventListener("loadedmetadata", () => { decks[name].duration = audio.duration; });
+  audio.addEventListener("loadeddata", () => { decks[name].loaded = true; loadPeaks(name).then(() => drawWave(name)); });
+  $("pitch-" + lower).addEventListener("input", (e) => {
+    const rate = Number(e.target.value);
+    audio.playbackRate = rate;
+    $("pitch-val-" + lower).textContent = Math.round((rate - 1) * 100) + "%";
+  });
+  const bindEq = (id, node, valId, fmt) => {
+    $(id).addEventListener("input", (e) => {
+      const v = Number(e.target.value);
+      initAudio(); resumeAudio();
+      if (decks[name]) decks[name][node].gain.value = v;
+      $(valId).textContent = fmt(v);
+    });
+  };
+  bindEq("eq-low-" + lower, "low", "eq-low-val-" + lower, (v) => (v > 0 ? "+" : "") + v + " dB");
+  bindEq("eq-mid-" + lower, "mid", "eq-mid-val-" + lower, (v) => (v > 0 ? "+" : "") + v + " dB");
+  bindEq("eq-high-" + lower, "high", "eq-high-val-" + lower, (v) => (v > 0 ? "+" : "") + v + " dB");
+  $("gain-" + lower).addEventListener("input", (e) => {
+    const v = Number(e.target.value);
+    initAudio();
+    if (decks[name]) decks[name].deckGain.gain.value = v;
+    $("gain-val-" + lower).textContent = Math.round(v * 100) + "%";
+  });
+  // Jog wheel: arrastar risca (scratch) — pausa, move o tempo, solta e volta.
+  const jog = $("jog-" + lower);
+  let scratching = false, startX = 0, startTime = 0, wasPlaying = false;
+  jog.addEventListener("pointerdown", (e) => {
+    initAudio(); resumeAudio();
+    if (!decks[name] || !decks[name].audio.src) return;
+    scratching = true; startX = e.clientX; startTime = decks[name].audio.currentTime;
+    wasPlaying = !decks[name].audio.paused;
+    decks[name].audio.pause();
+    jog.setPointerCapture(e.pointerId);
+  });
+  jog.addEventListener("pointermove", (e) => {
+    if (!scratching) return;
+    const dx = e.clientX - startX;
+    const dur = decks[name].audio.duration || 0;
+    if (!dur) return;
+    decks[name].audio.currentTime = clamp(startTime + dx * 0.02, 0, dur);
+  });
+  const endScratch = () => {
+    if (!scratching) return;
+    scratching = false;
+    if (wasPlaying) decks[name].audio.play().catch(() => {});
+  };
+  jog.addEventListener("pointerup", endScratch);
+  jog.addEventListener("pointercancel", endScratch);
+  // Clique na waveform busca (seek).
+  $("wave-" + lower).addEventListener("pointerdown", (e) => {
+    const d = decks[name];
+    if (!d || !d.audio.src) return;
+    const rect = e.target.getBoundingClientRect();
+    const ratio = clamp((e.clientX - rect.left) / rect.width, 0, 1);
+    const dur = d.audio.duration || d.duration || 0;
+    if (dur > 0) d.audio.currentTime = ratio * dur;
+  });
+  // Arquivo local.
+  $("file-" + lower).addEventListener("click", () => $("file-input-" + lower).click());
+  $("file-input-" + lower).addEventListener("change", (e) => {
+    const file = e.target.files && e.target.files[0];
+    if (!file) return;
+    const url = URL.createObjectURL(file);
+    loadTrack(name, url, file.name.replace(/\.[^.]+$/, ""));
+    e.target.value = "";
+  });
+}
+["A", "B"].forEach(bindDeck);
+$("xfade").addEventListener("input", () => { initAudio(); applyXfade(); });
+$("master").addEventListener("input", (e) => {
+  initAudio();
+  if (masterGain) masterGain.gain.value = Number(e.target.value);
+});
+requestAnimationFrame(tickWaves);
+
+/* ---------- Biblioteca: mesma lista de /musica/ (GitHub API + cache) ---------- */
+let allTracks = [];
+function readCache() {
+  try {
+    const raw = localStorage.getItem(CACHE_KEY);
+    if (!raw) return null;
+    const data = JSON.parse(raw);
+    if (!data || !Array.isArray(data.tracks) || !data.savedAt) return null;
+    if (Date.now() - data.savedAt > CACHE_TTL_MS) return null;
+    return data.tracks;
+  } catch (_) { return null; }
+}
+function writeCache(tracks) {
+  try { localStorage.setItem(CACHE_KEY, JSON.stringify({ tracks, savedAt: Date.now() })); } catch (_) {}
+}
+async function fetchTracks() {
+  const apiUrl = "https://api.github.com/repos/" + GITHUB_OWNER + "/" + GITHUB_REPO + "/contents/musicas?ref=" + GITHUB_BRANCH;
+  const res = await fetch(apiUrl, { cache: "no-store" });
+  if (!res.ok) throw new Error("GitHub API indisponível");
+  const items = await res.json();
+  if (!Array.isArray(items)) throw new Error("Resposta inválida");
+  const tracks = items
+    .filter((it) => it && it.type === "file" && typeof it.name === "string" && /\.(mp3|ogg|wav|m4a|flac)$/i.test(it.name))
+    .map((it, i) => ({ id: "gh-" + i + "-" + it.name, title: formatTitle(it.name), file: it.name }));
+  if (tracks.length) writeCache(tracks);
+  return tracks;
+}
+function renderLibrary(filter) {
+  const list = $("lib-list");
+  const q = (filter || "").trim().toLowerCase();
+  const shown = allTracks.filter((t) => !q || t.title.toLowerCase().includes(q) || t.file.toLowerCase().includes(q));
+  list.innerHTML = "";
+  $("lib-status").textContent = shown.length + " músicas" + (q ? " (filtradas de " + allTracks.length + ")" : "");
+  shown.slice(0, 200).forEach((t) => {
+    const li = document.createElement("li");
+    const span = document.createElement("span");
+    span.className = "lib-title";
+    span.textContent = t.title;
+    const btnA = document.createElement("button");
+    btnA.type = "button"; btnA.className = "lib-load load-a"; btnA.textContent = "A";
+    btnA.addEventListener("click", () => loadTrack("A", MUSIC_FOLDER + encodeURIComponent(t.file), t.title));
+    const btnB = document.createElement("button");
+    btnB.type = "button"; btnB.className = "lib-load load-b"; btnB.textContent = "B";
+    btnB.addEventListener("click", () => loadTrack("B", MUSIC_FOLDER + encodeURIComponent(t.file), t.title));
+    li.append(span, btnA, btnB);
+    list.appendChild(li);
+  });
+  if (shown.length > 200) $("lib-status").textContent += " — mostrando as 200 primeiras, refine a busca.";
+}
+$("lib-search").addEventListener("input", (e) => renderLibrary(e.target.value));
+(function initLibrary() {
+  const cached = readCache();
+  if (cached && cached.length) {
+    allTracks = cached;
+    renderLibrary("");
+    fetchTracks().then((updated) => {
+      if (updated.length && JSON.stringify(updated) !== JSON.stringify(allTracks)) {
+        allTracks = updated; renderLibrary($("lib-search").value);
+      }
+    }).catch(() => {});
+  } else {
+    fetchTracks().then((tracks) => { allTracks = tracks; renderLibrary(""); })
+      .catch(() => { $("lib-status").textContent = "Não foi possível carregar a biblioteca. Use o botão 📁 Arquivo local em cada deck."; });
+  }
+})();
+</script>
+</body>
+</html>
