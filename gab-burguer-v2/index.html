@@ -787,11 +787,7 @@ function buildPlayer() {
   const smile = torus(0.06, 0.014, M.hair, 0, -0.07, -0.21, Math.PI); // GB2: sorriso
   smile.rotation.z = Math.PI; // arco para baixo
   head.add(smile);
-  const capDome = sph(0.245, M.capRed, 0, 0.08, 0.01, 16, 10); // GB2: boné vermelho
-  capDome.scale.set(1, 0.62, 1);
-  head.add(capDome);
-  const brim = box(0.3, 0.03, 0.16, M.capRed, 0, 0.12, 0.24); // aba para trás (+z)
-  head.add(brim);
+  // Sem boné: só o cabelo com o coque.
   g.add(head);
   parts.head = head;
 
