@@ -1447,6 +1447,10 @@
       pointer-events: none;
     }
     .toast[hidden] { display: none; }
+    .strobe-btn {
+      font-size: 0.95rem;
+      padding: 10px 14px;
+    }
     .strobe-overlay {
       position: fixed;
       inset: 0;
@@ -1633,7 +1637,9 @@
     <a href="https://gabrielpereira.net.eu.org/sobre">Sobre</a>
   </div>
   <header class="topbar">
-    <div class="topbar-left"></div>
+    <div class="topbar-left">
+      <button id="strobe-btn" class="mini-btn strobe-btn" type="button" title="Estrobo — luzes piscando em tela cheia">⚡ Estrobo</button>
+    </div>
     <div class="topbar-right">
       <label class="theme-picker" title="Escolher tema">
         <span aria-hidden="true">Tema</span>
@@ -1652,7 +1658,6 @@
           <option value="midnight">Azul meia-noite</option>
         </select>
       </label>
-      <button id="strobe-btn" class="mini-btn strobe-btn" type="button" title="Estrobo — luzes piscando em tela cheia">Estrobo</button>
     </div>
   </header>
 
@@ -1682,7 +1687,6 @@
   <div id="strobe-overlay" class="strobe-overlay" hidden role="dialog" aria-label="Estrobo">
     <div class="strobe-center">
       <p id="strobe-warning" class="strobe-warning">⚠️ Luzes piscando rapidamente.<br>Não use se você tem epilepsia fotossensível.</p>
-      <button id="strobe-start" class="mini-btn" type="button">Ligar estrobo</button>
       <button id="strobe-close" class="strobe-close" type="button" aria-label="Fechar estrobo">✕</button>
     </div>
   </div>
@@ -2208,10 +2212,10 @@
     /* Estrobo: tela cheia com cores aleatórias (máx. ~2,5 trocas/s, abaixo do limite de 3). */
     const strobeBtn = document.getElementById("strobe-btn");
     const strobeOverlay = document.getElementById("strobe-overlay");
-    const strobeStartBtn = document.getElementById("strobe-start");
     const strobeCloseBtn = document.getElementById("strobe-close");
     const strobeWarningEl = document.getElementById("strobe-warning");
     let strobeTimer = 0;
+    let strobeDelayTimer = 0;
     function strobeColor() {
       // Cor aleatória, evitando vermelho saturado (o mais perigoso para fotossensibilidade).
       let h;
@@ -2220,25 +2224,28 @@
     }
     function strobeStop() {
       clearInterval(strobeTimer);
+      clearTimeout(strobeDelayTimer);
       strobeTimer = 0;
+      strobeDelayTimer = 0;
       if (!strobeOverlay) return;
       strobeOverlay.hidden = true;
       strobeOverlay.style.background = "";
       if (strobeWarningEl) strobeWarningEl.hidden = false;
-      if (strobeStartBtn) strobeStartBtn.hidden = false;
     }
     function strobeStart() {
       if (!strobeOverlay) return;
       if (strobeWarningEl) strobeWarningEl.hidden = true;
-      if (strobeStartBtn) strobeStartBtn.hidden = true;
       const tick = () => { strobeOverlay.style.background = strobeColor(); };
       tick();
       strobeTimer = setInterval(tick, 400);
     }
     if (strobeBtn) strobeBtn.addEventListener("click", () => {
-      if (strobeOverlay) strobeOverlay.hidden = false;
+      if (!strobeOverlay) return;
+      strobeOverlay.hidden = false;
+      // Mostra o aviso por 2s e liga o estrobo sozinho.
+      clearTimeout(strobeDelayTimer);
+      strobeDelayTimer = setTimeout(strobeStart, 2000);
     });
-    if (strobeStartBtn) strobeStartBtn.addEventListener("click", strobeStart);
     if (strobeCloseBtn) strobeCloseBtn.addEventListener("click", strobeStop);
     document.addEventListener("keydown", (e) => {
       if (e.key === "Escape" && strobeOverlay && !strobeOverlay.hidden) strobeStop();
