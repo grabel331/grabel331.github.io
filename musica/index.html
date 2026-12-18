@@ -1956,6 +1956,7 @@
             <option value="default">Ordem: Padrão</option>
             <option value="alpha">Ordem: A–Z</option>
             <option value="numeric">Ordem: Numérica</option>
+            <option value="artist">Ordem: Cantor</option>
           </select>
         </div>
 
@@ -3591,6 +3592,31 @@
           if (numA !== null) return -1;
           if (numB !== null) return 1;
           return titleA.localeCompare(titleB, "pt-BR", { sensitivity: "base" });
+        });
+        return copy;
+      }
+
+      if (mode === "artist") {
+        /* Cantor por cantor, de A a Z: todos os cantores com A primeiro,
+           depois os com B, e assim por diante; dentro do mesmo cantor,
+           as músicas ficam de A a Z. O cantor vem de artistByFile
+           (extraído do nome do arquivo) — track.artist é sempre "Música"
+           e não serve para ordenar. Sem cantor, vai para "Outros" no fim. */
+        const artistOf = (t) => {
+          const hit = artistByFile.get(t.file);
+          const names = hit && hit.names ? hit.names : [];
+          return names.length ? names[0] : "Outros";
+        };
+        copy.sort((a, b) => {
+          const artistA = artistOf(a);
+          const artistB = artistOf(b);
+          if (artistA === "Outros" && artistB !== "Outros") return 1;
+          if (artistB === "Outros" && artistA !== "Outros") return -1;
+          const byArtist = artistA.localeCompare(artistB, "pt-BR", { sensitivity: "base" });
+          if (byArtist !== 0) return byArtist;
+          return (a.title || a.file || "").localeCompare(b.title || b.file || "", "pt-BR", {
+            sensitivity: "base"
+          });
         });
         return copy;
       }
