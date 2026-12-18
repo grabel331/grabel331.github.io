@@ -1433,7 +1433,7 @@
       left: 50%;
       transform: translate(-50%, -50%);
       z-index: 200;
-      width: min(340px, calc(100vw - 24px));
+      width: min(440px, calc(100vw - 24px));
       max-height: min(80vh, 520px);
       display: flex;
       flex-direction: column;
@@ -1470,35 +1470,38 @@
     .eq-bands {
       display: flex;
       justify-content: space-around;
-      gap: 4px;
-      padding: 10px 4px 4px;
+      gap: 2px;
+      padding: 10px 2px 4px;
     }
     .eq-band {
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 6px;
+      gap: 5px;
       min-width: 0;
+      flex: 1;
     }
     .eq-band-value {
-      font-size: 0.72rem;
+      font-size: 0.62rem;
       font-weight: 700;
       color: var(--muted);
       min-height: 1em;
+      white-space: nowrap;
     }
     .eq-band-slider {
       writing-mode: vertical-lr;
       direction: rtl;
-      width: 22px;
+      width: 18px;
       height: 130px;
       accent-color: var(--accent);
       cursor: pointer;
     }
     .eq-band-label {
-      font-size: 0.72rem;
+      font-size: 0.66rem;
       font-weight: 700;
       color: var(--text);
       text-align: center;
+      white-space: nowrap;
     }
     .eq-open-btn {
       font-size: 0.95rem;
@@ -4225,23 +4228,32 @@
     let eqReady = false;
     let eqRafId = 0;
     // Equalizador: 5 bandas (grave a agudo), ganho de -12 a +12 dB.
+    /* 10 bandas (padrão de equalizador gráfico): 31 Hz a 16 kHz. */
     const EQ_BANDS = [
-      { label: "Grave", freq: 60, type: "lowshelf" },
-      { label: "Médio-grave", freq: 230, type: "peaking" },
-      { label: "Médio", freq: 910, type: "peaking" },
-      { label: "Médio-agudo", freq: 3600, type: "peaking" },
-      { label: "Agudo", freq: 14000, type: "highshelf" },
+      { label: "31", freq: 31, type: "lowshelf" },
+      { label: "62", freq: 62, type: "peaking" },
+      { label: "125", freq: 125, type: "peaking" },
+      { label: "250", freq: 250, type: "peaking" },
+      { label: "500", freq: 500, type: "peaking" },
+      { label: "1k", freq: 1000, type: "peaking" },
+      { label: "2k", freq: 2000, type: "peaking" },
+      { label: "4k", freq: 4000, type: "peaking" },
+      { label: "8k", freq: 8000, type: "peaking" },
+      { label: "16k", freq: 16000, type: "highshelf" },
     ];
     const EQ_PRESETS = {
-      "Normal": [0, 0, 0, 0, 0],
-      "Pop": [2, 1, -1, 2, 3],
-      "Rock": [4, 2, -2, 2, 4],
-      "Rap": [6, 3, 1, 1, 2],
-      "Trap": [8, 3, -1, 0, 2],
-      "Drill": [5, 2, 1, 3, 2],
+      "Normal": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+      "Pop": [1, 2, 3, 1, 0, -2, -1, 1, 3, 4],
+      "Rock": [2, 4, 3, 2, 0, -2, 0, 2, 4, 5],
+      "Rap": [3, 6, 5, 3, 1, 0, 0, 1, 3, 3],
+      "Trap": [4, 8, 6, 3, 0, -2, -1, 0, 2, 3],
+      "Drill": [3, 5, 4, 2, 1, 0, 1, 2, 3, 3],
+      "Hip Hop": [4, 7, 5, 3, 1, 0, 0, 1, 2, 3],
+      "Jazz": [2, 3, 2, 1, 0, 0, 1, 2, 3, 4],
+      "Blues": [2, 3, 2, 1, 1, 0, 0, 1, 2, 3],
     };
     let eqFilters = [];
-    let eqGains = [0, 0, 0, 0, 0];
+    let eqGains = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
     let eqPreset = "Normal";
 
     function eqSizeCanvas() {
