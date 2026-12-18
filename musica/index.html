@@ -1363,6 +1363,55 @@
       .artists-panel { width: calc(100vw - 16px); }
     }
 </style>
+
+  <style>
+    /* ===== COMPACTO (celular): interface mais enxuta para caber mais musica
+       na tela e a lista ficar mais facil de ler e rolar. Nada foi removido e
+       nenhuma funcao mudou — so tamanhos, paddings e margens no celular.
+       O player (capa, equalizador) nao foi tocado, a ordem dos controles nao
+       mudou e os temas proprios do Musicas continuam iguais. ===== */
+    @media (max-width: 820px) {
+      /* Barra de controles: botoes um pouco menores, menos margem embaixo. */
+      .controls { gap: 6px; margin-bottom: 10px; }
+      .icon-btn { width: 36px; height: 36px; }
+      .icon-btn.play-main { width: 44px; height: 44px; }
+      .icon-btn svg { width: 17px; height: 17px; }
+      .icon-btn.play-main svg { width: 19px; height: 19px; }
+      /* Volume: menos espaco acima da linha. */
+      .volume-area { padding-top: 8px; gap: 8px; }
+      /* Caixa de ferramentas (busca, abas, playlists): menos padding e menos
+         espaco entre as linhas; some o enfeite ":)" e o espacador do topo. */
+      .library-tools { padding: 8px 10px; gap: 8px; }
+      .library-tools::before, .library-tools::after { display: none; }
+      /* Busca mais discreta (continua la, funcionando igual). */
+      .search-row { gap: 6px; }
+      .search-input, .playlist-input, .playlist-select, .sort-select { padding: 7px 9px; font-size: 0.82rem; }
+      .sort-select { padding: 6px 8px; font-size: 0.76rem; }
+      /* Abas (Cantores, Todas, Favoritos) e botoes de playlist menores. */
+      .view-tabs-row { gap: 6px; }
+      .view-tabs { gap: 5px; }
+      .tab-btn, .mini-btn { padding: 4px 7px; font-size: 0.72rem; }
+      .track-count { font-size: 0.72rem; }
+      /* Barras de playlist: menos espaco entre as linhas e os botoes. */
+      .playlist-bar { gap: 6px; }
+      .playlist-create-row, .playlist-actions-row { gap: 6px; }
+      /* Linhas da lista um pouco mais baixas, para caber mais musica na tela. */
+      .playlist li { padding: 9px 10px; }
+      .track-title { font-size: 0.86rem; }
+    }
+    @media (max-width: 480px) {
+      .controls { gap: 5px; margin-bottom: 8px; }
+      .icon-btn { width: 34px; height: 34px; }
+      .icon-btn.play-main { width: 42px; height: 42px; }
+      .library-tools { padding: 7px 8px; gap: 7px; }
+      .search-input, .playlist-input, .playlist-select, .sort-select { padding: 6px 8px; }
+      .tab-btn, .mini-btn { padding: 4px 6px; font-size: 0.7rem; }
+      .playlist li { padding: 8px 10px; }
+      .play-track-btn, .add-pl-btn { padding: 5px 6px; font-size: 0.68rem; min-height: 28px; }
+      .fav-btn { padding: 3px 8px; font-size: 1.15rem; min-width: 36px; min-height: 28px; }
+      .track-actions { gap: 3px; }
+    }
+  </style>
 </head>
 <body>
   <div class="std-bar">
