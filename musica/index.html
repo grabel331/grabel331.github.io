@@ -1034,7 +1034,7 @@
       content: "spotgab";
       position: absolute;
       top: 22px;
-      right: 24px;
+      right: 60px;
       color: var(--muted);
       font-size: .62rem;
       letter-spacing: .18em;
@@ -1103,7 +1103,7 @@
       .library-tools::before { font-size: 1rem; }
       .playlist { border-radius: 15px; }
       .player { border-radius: 18px; padding: 14px; }
-      .player::after { top: 14px; right: 16px; font-size: .52rem; }
+      .player::after { top: 14px; right: 54px; font-size: .52rem; }
       .now-playing { margin-top: 7px; }
       .cover { width: 52px; height: 52px; border-radius: 14px; }
       .controls { gap: 7px; }
@@ -1274,7 +1274,7 @@
       #theme-select { min-width: 112px; max-width: 34vw; font-size: .72rem; }
       .player-stage { padding: 8px; gap: 8px; }
       .player-stage > .player { padding: 13px 11px; border-radius: 16px; }
-      .player::after { content: "spotgab"; top: 12px; right: 13px; }
+      .player::after { content: "spotgab"; top: 12px; right: 52px; }
       .cover { width: 48px; height: 48px; border-radius: 12px; }
       .title { font-size: .93rem; }
       .artist { font-size: .76rem; }
@@ -3363,9 +3363,7 @@
       if (pendingAutoPlayAfterSeek) {
         pendingAutoPlayAfterSeek = false;
         eqStart();
-        audio.play().catch(() => {
-          setStatus("Clique no botão Play para continuar de onde parou.");
-        });
+        audio.play().catch(() => {});
       }
     });
 
