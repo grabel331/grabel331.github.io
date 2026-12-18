@@ -175,6 +175,19 @@
   .v-fader-top { color: #38bdf8; }
   .v-fader-bottom { color: #fb923c; }
   .v-fader-val { font-size: 0.7rem; font-weight: 700; color: #8b98ad; min-height: 1em; }
+  .fader-wrap { position: relative; display: flex; justify-content: center; }
+  .tick {
+    position: absolute;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 10px;
+    height: 2px;
+    background: #8b98ad;
+    border-radius: 1px;
+    pointer-events: none;
+    z-index: 1;
+  }
+  .tick.mid { width: 14px; height: 3px; background: #e8eaf0; }
   .library { margin-top: 14px; background: #141926; border: 1px solid #232a38; border-radius: 12px; padding: 12px; }
   .lib-head { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
   .lib-head strong { font-size: 0.95rem; }
@@ -209,17 +222,32 @@
   }
   .lib-load.load-a { border-color: #38bdf8; color: #38bdf8; }
   .lib-load.load-b { border-color: #fb923c; color: #fb923c; }
-  .rotate-hint {
-    display: none;
-    text-align: center;
-    font-size: 0.85rem;
-    color: #fbbf24;
-    background: #1c1917;
-    border: 1px solid #44403c;
+  .rotate-hint { display: none; text-align: center; margin-bottom: 10px; }
+  .rotate-hint button {
+    background: #f59e0b;
+    color: #1c1917;
+    border: none;
     border-radius: 8px;
-    padding: 8px 10px;
-    margin-bottom: 10px;
+    padding: 10px 16px;
+    font-size: 0.9rem;
+    font-weight: 800;
+    cursor: pointer;
   }
+  .exit-fs {
+    display: none;
+    position: fixed;
+    top: 10px;
+    right: 10px;
+    z-index: 999;
+    background: rgba(0,0,0,0.75);
+    color: #fff;
+    border: 1px solid #555;
+    border-radius: 8px;
+    padding: 8px 12px;
+    font-size: 0.85rem;
+    cursor: pointer;
+  }
+  .exit-fs.show { display: block; }
   @media (max-width: 760px) and (orientation: portrait) {
     .mixer-right { flex: 1 1 100%; order: 3; }
     .jog { width: 110px; height: 110px; }
@@ -246,7 +274,8 @@
   <h1>🎧 Modo DJ</h1>
 </header>
 <main>
-  <div class="rotate-hint">📱 Gire o celular para o modo DJ ficar deitado (2 decks lado a lado).</div>
+  <div class="rotate-hint"><button id="rotate-btn" type="button">🔄 Girar a tela (deitar)</button></div>
+  <button id="exit-fs-btn" type="button" class="exit-fs" hidden>✕ Sair da tela cheia</button>
   <section class="decks">
     <div class="deck deck-a" data-deck="A">
       <div class="deck-title"><span class="deck-name">Deck A</span><span class="deck-track" id="track-a">Nenhuma música</span></div>
@@ -305,7 +334,12 @@
       <div class="mixer-faders">
         <div class="v-fader">
           <span class="v-fader-top">A</span>
-          <input type="range" id="xfade" min="0" max="1" step="0.01" value="0.5" aria-label="Crossfader">
+          <div class="fader-wrap">
+            <input type="range" id="xfade" min="0" max="1" step="0.01" value="0.5" aria-label="Crossfader">
+            <span class="tick" style="top: 25%;"></span>
+            <span class="tick mid" style="top: 50%;"></span>
+            <span class="tick" style="top: 75%;"></span>
+          </div>
           <span class="v-fader-bottom">B</span>
           <label for="xfade">Crossfader</label>
         </div>
@@ -679,6 +713,44 @@ setInterval(saveDJState, 2000);
 window.addEventListener("pagehide", saveDJState);
 // Restaura o estado salvo (músicas, posição, controles) depois do reload.
 restoreDJState();
+
+/* ---------- Girar a tela: entra em tela cheia e trava em paisagem ---------- */
+const rotateBtn = $("rotate-btn");
+const exitFsBtn = $("exit-fs-btn");
+if (rotateBtn) {
+  rotateBtn.addEventListener("click", async () => {
+    try {
+      if (!document.fullscreenElement && document.documentElement.requestFullscreen) {
+        await document.documentElement.requestFullscreen();
+      }
+      if (screen.orientation && screen.orientation.lock) {
+        await screen.orientation.lock("landscape");
+      }
+      exitFsBtn.hidden = false;
+      exitFsBtn.classList.add("show");
+    } catch (_) {
+      // Não deu pra girar sozinho (navegador sem suporte): gira o celular na mão.
+      rotateBtn.textContent = "📱 Gire o celular para deitar a tela";
+    }
+  });
+}
+if (exitFsBtn) {
+  exitFsBtn.addEventListener("click", async () => {
+    try {
+      if (screen.orientation && screen.orientation.unlock) screen.orientation.unlock();
+      if (document.fullscreenElement) await document.exitFullscreen();
+    } catch (_) {}
+    exitFsBtn.classList.remove("show");
+    exitFsBtn.hidden = true;
+  });
+}
+document.addEventListener("fullscreenchange", () => {
+  if (!document.fullscreenElement) {
+    if (screen.orientation && screen.orientation.unlock) screen.orientation.unlock();
+    exitFsBtn.classList.remove("show");
+    exitFsBtn.hidden = true;
+  }
+});
 
 /* ---------- Biblioteca: mesma lista de /musica/ (GitHub API + cache) ---------- */
 let allTracks = [];
