@@ -186,6 +186,17 @@
       z-index: 0;
       pointer-events: none;
     }
+    /* Vidro fosco sobre as barrinhas: elas ficam embaçadas e menos visíveis,
+       e as letras/números ganham destaque. */
+    .player .eq-frost {
+      position: absolute;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      background: rgba(var(--panel-rgb), 0.55);
+      -webkit-backdrop-filter: blur(4px) saturate(1.1);
+      backdrop-filter: blur(4px) saturate(1.1);
+    }
     .player-top,
     .player > .status {
       position: relative;
@@ -1672,6 +1683,7 @@
 
     <section class="player" aria-label="Controles do player">
       <canvas id="eq-canvas" class="eq-canvas" aria-hidden="true"></canvas>
+      <div class="eq-frost" aria-hidden="true"></div>
       <div class="player-top">
         <div class="player-main">
       <div class="now-playing">
