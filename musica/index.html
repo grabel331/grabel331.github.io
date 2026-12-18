@@ -481,7 +481,12 @@
     }
 
     .playlist-select {
-      flex: 1 1 160px;
+      /* O seletor é filho direto da caixa de ferramentas (coluna flex), então
+         não pode ter flex-basis/grow: numa coluna, isso vira altura e o
+         seletor esticava até virar uma caixa gigante. Largura total, altura
+         natural de um seletor. */
+      flex: none;
+      width: 100%;
       max-width: 100%;
     }
 
