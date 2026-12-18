@@ -54,6 +54,20 @@
       background-color: #e8eef5;
     }
 
+    /* Só no Notícias: a engrenagem fica presa na borda direita da barrinha,
+       sempre visível no celular (ela é o último item e a barrinha rola para
+       o lado, então ficava fora da tela e só aparecia no fim da rolagem).
+       O fundo é o mesmo da barrinha para os links não aparecerem por trás. */
+    .menu-bar.std-bar ul li.gp-tema-gear-li {
+      position: sticky;
+      right: 0;
+      z-index: 2;
+      background-color: var(--gp-navbg, #fff);
+      background-image: var(--gp-pattern, none);
+      background-size: var(--gp-pattern-size, auto);
+      background-repeat: repeat;
+    }
+
     /* revisao7 (ajustado): a barrinha branca esconde a rolagem; a barra escura dos sites mostra a caixinha para rolar no PC */
     .menu-bar { scrollbar-width: thin; }
     .menu-bar::-webkit-scrollbar {
@@ -300,6 +314,6 @@
     };
   </script>
 
-  <script src="/tema.js?v=17" defer></script>
+  <script src="/tema.js?v=18" defer></script>
 </body>
 </html>
