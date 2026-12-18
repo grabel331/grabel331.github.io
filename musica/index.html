@@ -551,13 +551,15 @@
       color: var(--text);
       border: 1px solid var(--border);
       border-radius: 7px;
-      padding: 6px 9px;
+      padding: 4px 10px;
+      min-width: 40px;
       min-height: 32px;
-      font-size: 0.78rem;
+      font-size: 1.3rem;
+      line-height: 1;
       cursor: pointer;
-      white-space: nowrap;
       display: inline-flex;
       align-items: center;
+      justify-content: center;
       flex-shrink: 0;
       -webkit-tap-highlight-color: transparent;
     }
@@ -611,15 +613,21 @@
       color: var(--muted);
       border: 1px solid var(--border);
       border-radius: 7px;
-      padding: 6px 8px;
+      padding: 4px 10px;
+      min-width: 40px;
       min-height: 32px;
-      font-size: 0.78rem;
       cursor: pointer;
-      white-space: nowrap;
       display: inline-flex;
       align-items: center;
+      justify-content: center;
       flex-shrink: 0;
       -webkit-tap-highlight-color: transparent;
+    }
+
+    .add-pl-btn svg {
+      width: 18px;
+      height: 18px;
+      fill: currentColor;
     }
 
     .add-pl-btn.in-pl {
@@ -1298,7 +1306,8 @@
       .tab-btn, .mini-btn { padding: 6px 7px; font-size: .72rem; }
       .playlist li { padding: 11px 10px; }
       .track-actions { gap: 3px; }
-      .play-track-btn, .add-pl-btn { padding: 6px 6px; font-size: .7rem; min-height: 30px; }
+      .play-track-btn, .add-pl-btn { padding: 4px 8px; font-size: 1.15rem; min-width: 38px; min-height: 30px; }
+      .add-pl-btn svg { width: 17px; height: 17px; }
       .fav-btn { padding: 4px 8px; font-size: 1.15rem; min-width: 38px; min-height: 30px; }
     }
 
@@ -1835,7 +1844,7 @@
       .search-input, .playlist-input, .playlist-select, .sort-select { padding: 6px 8px; }
       .tab-btn, .mini-btn { padding: 4px 6px; font-size: 0.7rem; }
       .playlist li { padding: 8px 10px; }
-      .play-track-btn, .add-pl-btn { padding: 5px 6px; font-size: 0.68rem; min-height: 28px; }
+      .play-track-btn, .add-pl-btn { padding: 3px 8px; font-size: 1.15rem; min-width: 36px; min-height: 28px; }
       .fav-btn { padding: 3px 8px; font-size: 1.15rem; min-width: 36px; min-height: 28px; }
       .track-actions { gap: 3px; }
     }
@@ -3868,21 +3877,23 @@
         titleSpan.className = "track-title";
         titleSpan.textContent = track.title;
 
-        // Botão tocar/pausar à esquerda, antes do nome da música.
+        infoArea.append(titleSpan);
+
+        const actions = document.createElement("div");
+        actions.className = "track-actions";
+
+        // Botão tocar/pausar só com o símbolo (▶/⏸), depois do nome e antes
+        // do coração — igual aos outros botões da linha, sem texto.
         const playTrackBtn = document.createElement("button");
         playTrackBtn.type = "button";
         playTrackBtn.className = `play-track-btn${isThisPlaying ? " is-playing" : ""}`;
         playTrackBtn.title = isThisPlaying ? "Pausar faixa" : "Tocar faixa";
         playTrackBtn.setAttribute("aria-label", isThisPlaying ? `Pausar ${track.title}` : `Tocar ${track.title}`);
-        playTrackBtn.textContent = isThisPlaying ? "⏸ Pausar" : "▶ Tocar";
+        playTrackBtn.textContent = isThisPlaying ? "⏸" : "▶";
         playTrackBtn.addEventListener("click", (e) => {
           e.stopPropagation();
           playTrackFromList(idx);
         });
-        infoArea.append(playTrackBtn, titleSpan);
-
-        const actions = document.createElement("div");
-        actions.className = "track-actions";
 
         const isFav = favorites.has(track.file);
         const favBtn = document.createElement("button");
@@ -3896,6 +3907,9 @@
           toggleFavorite(track.file);
         });
 
+        // Botão de playlist só com o símbolo, igual ao do player lá embaixo
+        // (mesmo ícone de lista com +). A função não muda: adiciona/remove
+        // a faixa da playlist ativa (ou pede para selecionar uma).
         const addPlBtn = document.createElement("button");
         addPlBtn.type = "button";
         const inPl = activePlSet.has(track.file);
@@ -3905,13 +3919,14 @@
             ? `Remover de "${selectedPlaylistName}"`
             : `Adicionar a "${selectedPlaylistName}"`
           : "Selecione uma playlist primeiro";
-        addPlBtn.textContent = inPl ? "✓ Playlist" : "+ Playlist";
+        addPlBtn.setAttribute("aria-label", addPlBtn.title);
+        addPlBtn.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h10v2H3zM3 11h10v2H3zM3 17h7v2H3zM18 14h2v3h3v2h-3v3h-2v-3h-3v-2h3z"/></svg>';
         addPlBtn.addEventListener("click", (e) => {
           e.stopPropagation();
           toggleTrackInSelectedPlaylist(track.file);
         });
 
-        actions.append(favBtn, addPlBtn);
+        actions.append(playTrackBtn, favBtn, addPlBtn);
         li.append(infoArea, actions);
         playlistEl.appendChild(li);
       });
