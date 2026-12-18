@@ -1399,6 +1399,11 @@
       .playlist li { padding: 9px 10px; }
       .track-title { font-size: 0.86rem; }
     }
+    @media (max-width: 820px) and (orientation: portrait) {
+      /* Inverte no celular (retrato): lista de musicas em cima, player embaixo. */
+      .player-stage > .tracks-panel { order: 1; }
+      .player-stage > .player { order: 2; }
+    }
     @media (max-width: 480px) {
       .controls { gap: 5px; margin-bottom: 8px; }
       .icon-btn { width: 34px; height: 34px; }
