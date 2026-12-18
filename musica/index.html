@@ -1447,6 +1447,42 @@
       pointer-events: none;
     }
     .toast[hidden] { display: none; }
+    .strobe-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 400;
+      display: grid;
+      place-items: center;
+      background: #000;
+    }
+    .strobe-overlay[hidden] { display: none; }
+    .strobe-center {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+      padding: 16px;
+      text-align: center;
+    }
+    .strobe-warning {
+      color: #fff;
+      font-size: 0.95rem;
+      line-height: 1.5;
+      margin: 0;
+      text-shadow: 0 1px 4px rgba(0,0,0,.8);
+    }
+    .strobe-close {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      border: 1px solid rgba(255,255,255,.55);
+      background: rgba(90,90,90,.8);
+      color: #fff;
+      font-size: 16px;
+      line-height: 1;
+      cursor: pointer;
+      box-shadow: 0 2px 10px rgba(0,0,0,.5);
+    }
     .playlist-select.attention {
       outline: 2px solid var(--accent);
       animation: pl-attention 0.9s ease-in-out 3;
@@ -1616,6 +1652,7 @@
           <option value="midnight">Azul meia-noite</option>
         </select>
       </label>
+      <button id="strobe-btn" class="mini-btn strobe-btn" type="button" title="Estrobo — luzes piscando em tela cheia">Estrobo</button>
     </div>
   </header>
 
@@ -1641,6 +1678,14 @@
   </div>
 
   <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+  <div id="strobe-overlay" class="strobe-overlay" hidden role="dialog" aria-label="Estrobo">
+    <div class="strobe-center">
+      <p id="strobe-warning" class="strobe-warning">⚠️ Luzes piscando rapidamente.<br>Não use se você tem epilepsia fotossensível.</p>
+      <button id="strobe-start" class="mini-btn" type="button">Ligar estrobo</button>
+      <button id="strobe-close" class="strobe-close" type="button" aria-label="Fechar estrobo">✕</button>
+    </div>
+  </div>
 
   <main class="player-stage">
     <section class="tracks-panel" aria-label="Lista de faixas">
@@ -2159,6 +2204,45 @@
       setTimeout(() => activePlaylistSelect.classList.remove("attention"), 3000);
       activePlaylistSelect.focus();
     }
+
+    /* Estrobo: tela cheia com cores aleatórias (máx. ~2,5 trocas/s, abaixo do limite de 3). */
+    const strobeBtn = document.getElementById("strobe-btn");
+    const strobeOverlay = document.getElementById("strobe-overlay");
+    const strobeStartBtn = document.getElementById("strobe-start");
+    const strobeCloseBtn = document.getElementById("strobe-close");
+    const strobeWarningEl = document.getElementById("strobe-warning");
+    let strobeTimer = 0;
+    function strobeColor() {
+      // Cor aleatória, evitando vermelho saturado (o mais perigoso para fotossensibilidade).
+      let h;
+      do { h = Math.floor(Math.random() * 360); } while (h < 20 || h > 340);
+      return `hsl(${h} 100% 55%)`;
+    }
+    function strobeStop() {
+      clearInterval(strobeTimer);
+      strobeTimer = 0;
+      if (!strobeOverlay) return;
+      strobeOverlay.hidden = true;
+      strobeOverlay.style.background = "";
+      if (strobeWarningEl) strobeWarningEl.hidden = false;
+      if (strobeStartBtn) strobeStartBtn.hidden = false;
+    }
+    function strobeStart() {
+      if (!strobeOverlay) return;
+      if (strobeWarningEl) strobeWarningEl.hidden = true;
+      if (strobeStartBtn) strobeStartBtn.hidden = true;
+      const tick = () => { strobeOverlay.style.background = strobeColor(); };
+      tick();
+      strobeTimer = setInterval(tick, 400);
+    }
+    if (strobeBtn) strobeBtn.addEventListener("click", () => {
+      if (strobeOverlay) strobeOverlay.hidden = false;
+    });
+    if (strobeStartBtn) strobeStartBtn.addEventListener("click", strobeStart);
+    if (strobeCloseBtn) strobeCloseBtn.addEventListener("click", strobeStop);
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && strobeOverlay && !strobeOverlay.hidden) strobeStop();
+    });
 
     function updateTrackCount() {
       if (!trackCountEl) return;
