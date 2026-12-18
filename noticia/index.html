@@ -121,6 +121,14 @@
         padding: 4px 6px;
         max-width: 110px;
       }
+      /* Barrinha de cima igual às outras páginas no celular (13px):
+         sem essa regra, a regra .menu-bar.std-bar ul li a (16px) ganha
+         da regra acima por especificidade e a fonte fica grande demais. */
+      .menu-bar.std-bar ul li a {
+        font-size: 13px;
+        padding: 3px 5px;
+        margin: 0 6px;
+      }
     }
   </style>
 </head>
