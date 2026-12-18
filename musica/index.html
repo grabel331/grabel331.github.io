@@ -140,6 +140,8 @@
       padding: 18px;
       box-shadow: 0 14px 35px rgba(0, 0, 0, 0.45);
       flex-shrink: 0;
+      position: relative;
+      overflow: hidden;
     }
 
     .now-playing {
@@ -174,11 +176,20 @@
       box-shadow: 0 0 18px rgba(var(--accent-rgb), 0.15);
     }
 
-    /* Equalizador da capa: barrinhas que sobem e descem com o som. */
-    .eq-canvas {
+    /* Equalizador: barrinhas que sobem e descem com o som, por trás de todo o player. */
+    .player .eq-canvas {
+      position: absolute;
+      inset: 0;
       width: 100%;
       height: 100%;
       display: block;
+      z-index: 0;
+      pointer-events: none;
+    }
+    .player-top,
+    .player > .status {
+      position: relative;
+      z-index: 1;
     }
 
     .title {
@@ -1660,12 +1671,10 @@
     </section>
 
     <section class="player" aria-label="Controles do player">
+      <canvas id="eq-canvas" class="eq-canvas" aria-hidden="true"></canvas>
       <div class="player-top">
         <div class="player-main">
       <div class="now-playing">
-        <div id="cover" class="cover" aria-hidden="true">
-          <canvas id="eq-canvas" class="eq-canvas" width="72" height="72" aria-hidden="true"></canvas>
-        </div>
         <div>
           <h1 id="title" class="title">Carregando...</h1>
           <p id="artist" class="artist"></p>
@@ -1756,7 +1765,6 @@
     const MAX_PLAYLIST_NAME_LEN = 80;
 
     const audio = document.getElementById("audio");
-    const coverEl = document.getElementById("cover");
     const titleEl = document.getElementById("title");
     const artistEl = document.getElementById("artist");
     const currentTimeEl = document.getElementById("current-time");
@@ -2073,9 +2081,6 @@
       playIcon.innerHTML = isPlaying
         ? '<path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/>'
         : '<path d="M8 5v14l11-7z"/>';
-      if (coverEl) {
-        coverEl.classList.toggle("is-playing", Boolean(isPlaying));
-      }
     }
 
     function setRepeatIcon(mode) {
@@ -3238,7 +3243,7 @@
     // as barrinhas só ficam paradas (baixas) e o resto funciona.
     const eqCanvas = document.getElementById("eq-canvas");
     const eqCtx = eqCanvas ? eqCanvas.getContext("2d") : null;
-    const EQ_COLS = 10;
+    const playerEl = document.querySelector(".player");
     const EQ_SEGMENTS = 15; // 5 verdes + 5 amarelos + 5 vermelhos
     let eqAudioCtx = null;
     let eqAnalyser = null;
@@ -3247,10 +3252,10 @@
     let eqRafId = 0;
 
     function eqSizeCanvas() {
-      if (!eqCanvas || !coverEl) return;
+      if (!eqCanvas || !playerEl) return;
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      const w = Math.max(1, Math.round(coverEl.clientWidth * dpr));
-      const h = Math.max(1, Math.round(coverEl.clientHeight * dpr));
+      const w = Math.max(1, Math.round(playerEl.clientWidth * dpr));
+      const h = Math.max(1, Math.round(playerEl.clientHeight * dpr));
       if (eqCanvas.width !== w || eqCanvas.height !== h) {
         eqCanvas.width = w;
         eqCanvas.height = h;
@@ -3286,21 +3291,24 @@
       const w = eqCanvas.width;
       const h = eqCanvas.height;
       eqCtx.clearRect(0, 0, w, h);
-      const pad = Math.max(2, Math.round(w * 0.06));
-      const gap = Math.max(1, Math.round(w * 0.02));
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const pad = Math.round(6 * dpr);
+      const gap = Math.round(2 * dpr);
       const innerW = w - pad * 2;
-      const colW = (innerW - gap * (EQ_COLS - 1)) / EQ_COLS;
+      // Colunas: ~12px CSS cada (barra + vão), preenche a largura toda.
+      const cols = Math.max(10, Math.floor((innerW + gap) / Math.round(12 * dpr)));
+      const colW = (innerW - gap * (cols - 1)) / cols;
       const innerH = h - pad * 2;
       const segH = innerH / EQ_SEGMENTS;
       const segGap = Math.max(1, segH * 0.18);
       // Pausado (ou sem áudio): sem dados — barrinhas baixas/paradas.
       const live = !audio.paused && eqAnalyser && eqFreqData;
       if (live) eqAnalyser.getByteFrequencyData(eqFreqData);
-      for (let c = 0; c < EQ_COLS; c++) {
+      for (let c = 0; c < cols; c++) {
         let level = 0;
         if (live) {
           // Frequências baixas/médias, as mais presentes na música.
-          const bin = 1 + Math.floor((c / EQ_COLS) * (eqFreqData.length * 0.6));
+          const bin = 1 + Math.floor((c / cols) * (eqFreqData.length * 0.6));
           level = eqFreqData[Math.min(bin, eqFreqData.length - 1)] / 255;
         }
         const lit = Math.round(level * EQ_SEGMENTS);
