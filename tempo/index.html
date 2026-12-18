@@ -41,7 +41,9 @@
         }
 
         /* Linha de navegação no estilo da barrinha padrão do site:
-           fundo branco, links azuis, uma linha só, rolagem lateral. */
+           uma linha só, rolagem lateral. Sem fundo próprio: o fundo é o do
+           tema, que vem do .tempo-head (tema.js) — antes era branco fixo
+           (#fff) e ficava diferente das outras páginas, que seguem o tema. */
         .header-left {
             display: flex;
             align-items: center;
@@ -51,8 +53,8 @@
             flex-wrap: nowrap;
             overflow-x: auto;
             white-space: nowrap;
-            background: #fff;
-            border-bottom: 2px solid #0b2545;
+            background: transparent;
+            border-bottom: 2px solid var(--gp-navborder, #0b2545);
             margin: -6px -8px 0;
             padding: 8px 0;
         }
