@@ -1027,13 +1027,23 @@
     }
 
     .icon-btn.play-main {
-      width: 58px;
-      height: 58px;
+      width: 52px;
+      height: 52px;
       border-radius: 18px;
       background: linear-gradient(135deg, var(--accent-strong), var(--violet));
       border-color: transparent;
       color: #07111d;
       box-shadow: 0 12px 28px rgba(56,189,248,.24);
+    }
+
+    /* Anterior/Próxima maiores que o play/pause. */
+    .icon-btn#prev-btn, .icon-btn#next-btn {
+      width: 58px;
+      height: 58px;
+    }
+    .icon-btn#prev-btn svg, .icon-btn#next-btn svg {
+      width: 22px;
+      height: 22px;
     }
 
     .icon-btn.play-main:hover { color: #07111d; transform: translateY(-2px) scale(1.02); }
@@ -1219,7 +1229,7 @@
       #theme-select { min-width: 112px; max-width: 34vw; font-size: .72rem; }
       .player-stage { padding: 8px; gap: 8px; }
       .player-stage > .player { padding: 13px 11px; border-radius: 16px; }
-      .player::after { content: "PLAYER"; top: 12px; right: 13px; }
+      .player::after { content: "spotgab"; top: 12px; right: 13px; }
       .cover { width: 48px; height: 48px; border-radius: 12px; }
       .title { font-size: .93rem; }
       .artist { font-size: .76rem; }
@@ -1444,9 +1454,11 @@
       /* Barra de controles: botoes um pouco menores, menos margem embaixo. */
       .controls { gap: 6px; margin-bottom: 10px; }
       .icon-btn { width: 36px; height: 36px; }
-      .icon-btn.play-main { width: 44px; height: 44px; }
+      .icon-btn.play-main { width: 42px; height: 42px; }
+      .icon-btn#prev-btn, .icon-btn#next-btn { width: 48px; height: 48px; }
       .icon-btn svg { width: 17px; height: 17px; }
       .icon-btn.play-main svg { width: 19px; height: 19px; }
+      .icon-btn#prev-btn svg, .icon-btn#next-btn svg { width: 20px; height: 20px; }
       /* Volume: menos espaco acima da linha. */
       .volume-area { padding-top: 8px; gap: 8px; }
       /* Caixa de ferramentas (busca, abas, playlists): menos padding e menos
@@ -1477,7 +1489,8 @@
     @media (max-width: 480px) {
       .controls { gap: 5px; margin-bottom: 8px; }
       .icon-btn { width: 34px; height: 34px; }
-      .icon-btn.play-main { width: 42px; height: 42px; }
+      .icon-btn.play-main { width: 40px; height: 40px; }
+      .icon-btn#prev-btn, .icon-btn#next-btn { width: 46px; height: 46px; }
       .library-tools { padding: 7px 8px; gap: 7px; }
       .search-input, .playlist-input, .playlist-select, .sort-select { padding: 6px 8px; }
       .tab-btn, .mini-btn { padding: 4px 6px; font-size: 0.7rem; }
@@ -1700,6 +1713,7 @@
     const STORAGE_FAVS_KEY = "gp_player_favorites_v1";
     const STORAGE_PLAYLISTS_KEY = "gp_player_playlists_v1";
     const STORAGE_TRACKS_CACHE_KEY = "gp_player_tracks_cache_v1";
+    const STORAGE_STATE_KEY = "gp_player_state_v1";
     const TRACKS_CACHE_TTL_MS = 6 * 60 * 60 * 1000; // 6 horas
     const FORBIDDEN_KEYS = new Set(["__proto__", "prototype", "constructor"]);
     const MAX_PLAYLIST_NAME_LEN = 80;
@@ -1772,6 +1786,9 @@
     let currentIndex = 0;
     let isShuffle = false;
     let repeatMode = "none";
+    let pendingSeekTime = null;
+    let pendingAutoPlayAfterSeek = false;
+    let lastStateSaveAt = 0;
     let activePlayingFile = null;
     let consecutiveErrorSkips = 0;
     let loadSequence = 0;
@@ -1878,6 +1895,41 @@
         }
         localStorage.setItem(STORAGE_PLAYLISTS_KEY, JSON.stringify(plain));
       } catch (_) {}
+    }
+
+    /* Estado do player (continua de onde parou depois de atualizar a página). */
+    function savePlayerState() {
+      try {
+        const file = activePlayingFile || currentTrack()?.file || null;
+        if (!file) return;
+        localStorage.setItem(STORAGE_STATE_KEY, JSON.stringify({
+          file,
+          time: Number.isFinite(audio.currentTime) ? audio.currentTime : 0,
+          playing: !audio.paused,
+          volume: Number.isFinite(audio.volume) ? audio.volume : 0.8,
+          shuffle: isShuffle,
+          repeat: repeatMode
+        }));
+        lastStateSaveAt = Date.now();
+      } catch (_) {}
+    }
+
+    function readPlayerState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_STATE_KEY);
+        if (!raw) return null;
+        const s = JSON.parse(raw);
+        if (!s || typeof s.file !== "string" || !s.file.trim()) return null;
+        return {
+          file: s.file,
+          time: Number.isFinite(s.time) && s.time > 0 ? s.time : 0,
+          playing: s.playing === true,
+          volume: Number.isFinite(s.volume) && s.volume >= 0 && s.volume <= 1 ? s.volume : null,
+          shuffle: s.shuffle === true,
+          repeat: ["none", "all", "one"].includes(s.repeat) ? s.repeat : "none"
+        };
+      } catch (_) {}
+      return null;
     }
 
     function exportPlaylistsData() {
@@ -2795,11 +2847,7 @@
         titleSpan.className = "track-title";
         titleSpan.textContent = track.title;
 
-        infoArea.appendChild(titleSpan);
-
-        // UM SÓ botão tocar/pausar, no lugar onde ficava o selo "Pausado":
-        // mostra o estado e alterna ao clicar. O destaque verde da faixa
-        // atual continua no li.active.
+        // Botão tocar/pausar à esquerda, antes do nome da música.
         const playTrackBtn = document.createElement("button");
         playTrackBtn.type = "button";
         playTrackBtn.className = `play-track-btn${isThisPlaying ? " is-playing" : ""}`;
@@ -2810,7 +2858,7 @@
           e.stopPropagation();
           playTrackFromList(idx);
         });
-        infoArea.appendChild(playTrackBtn);
+        infoArea.append(playTrackBtn, titleSpan);
 
         const actions = document.createElement("div");
         actions.className = "track-actions";
@@ -3132,7 +3180,10 @@
 
     volumeEl.addEventListener("input", () => {
       audio.volume = Number(volumeEl.value);
+      savePlayerState();
     });
+
+    window.addEventListener("beforeunload", savePlayerState);
 
     seekEl.addEventListener("input", () => {
       if (Number.isFinite(audio.duration) && audio.duration > 0) {
@@ -3258,6 +3309,19 @@
     audio.addEventListener("loadedmetadata", () => {
       consecutiveErrorSkips = 0;
       durationEl.textContent = formatTime(audio.duration);
+      if (pendingSeekTime !== null && Number.isFinite(audio.duration) && audio.duration > 0) {
+        if (pendingSeekTime > 0 && pendingSeekTime < audio.duration) {
+          audio.currentTime = pendingSeekTime;
+        }
+        pendingSeekTime = null;
+      }
+      if (pendingAutoPlayAfterSeek) {
+        pendingAutoPlayAfterSeek = false;
+        eqStart();
+        audio.play().catch(() => {
+          setStatus("Clique no botão Play para continuar de onde parou.");
+        });
+      }
     });
 
     audio.addEventListener("timeupdate", () => {
@@ -3265,6 +3329,7 @@
       if (Number.isFinite(audio.duration) && audio.duration > 0) {
         seekEl.value = ((audio.currentTime / audio.duration) * 100).toFixed(2);
       }
+      if (Date.now() - lastStateSaveAt >= 2000) savePlayerState();
     });
 
     audio.addEventListener("play", () => {
@@ -3273,6 +3338,7 @@
       eqStart();
       renderPlaylist();
       if ("mediaSession" in navigator) navigator.mediaSession.playbackState = "playing";
+      savePlayerState();
     });
 
     audio.addEventListener("pause", () => {
@@ -3280,6 +3346,7 @@
       eqStop();
       renderPlaylist();
       if ("mediaSession" in navigator) navigator.mediaSession.playbackState = "paused";
+      savePlayerState();
     });
 
     audio.addEventListener("ended", () => playNext(true));
@@ -3424,8 +3491,38 @@
 
       rebuildArtistIndex();
       visibleTracks = computeVisibleTracks();
+
+      /* Restaura o estado salvo: volume, aleatório e repetir (antes da fila, que depende deles). */
+      const savedState = readPlayerState();
+      if (savedState) {
+        if (savedState.volume !== null) {
+          volumeEl.value = String(savedState.volume);
+          audio.volume = savedState.volume;
+        }
+        if (savedState.shuffle) {
+          isShuffle = true;
+          shuffleBtn.classList.add("active-mode");
+        }
+        if (savedState.repeat !== "none") {
+          repeatMode = savedState.repeat;
+          repeatBtn.classList.add("active-mode");
+          setRepeatIcon(repeatMode);
+        }
+      }
       buildQueue();
       renderPlaylist();
+
+      /* Restaura a faixa e a posição salvas. */
+      let restoreAutoPlay = false;
+      if (savedState) {
+        const savedPos = queue.indexOf(visibleTracks.findIndex((t) => t.file === savedState.file));
+        if (savedPos >= 0) {
+          currentIndex = savedPos;
+          if (savedState.time > 0) pendingSeekTime = savedState.time;
+          restoreAutoPlay = savedState.playing;
+        }
+      }
+      pendingAutoPlayAfterSeek = restoreAutoPlay;
       loadTrack(false);
     }
 
