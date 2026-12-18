@@ -1489,8 +1489,21 @@
     }
     .strobe-controls {
       display: flex;
+      flex-wrap: wrap;
       align-items: center;
+      justify-content: center;
       gap: 8px;
+    }
+    .strobe-mode-btn {
+      border-radius: 18px;
+      border: 1px solid rgba(255,255,255,.55);
+      background: rgba(90,90,90,.8);
+      color: #fff;
+      font-size: 0.85rem;
+      font-weight: 700;
+      padding: 9px 12px;
+      cursor: pointer;
+      box-shadow: 0 2px 10px rgba(0,0,0,.5);
     }
     .strobe-speed-btn {
       width: 36px;
@@ -1713,6 +1726,7 @@
     <div class="strobe-center">
       <p id="strobe-warning" class="strobe-warning">⚠️ Luzes piscando rapidamente.<br>Não use se você tem epilepsia fotossensível.</p>
       <div class="strobe-controls">
+        <button id="strobe-mode" class="strobe-mode-btn" type="button" title="Trocar o modo do estrobo">Aleatório</button>
         <button id="strobe-slower" class="strobe-speed-btn" type="button" aria-label="Mais devagar">−</button>
         <span id="strobe-speed" class="strobe-speed">2,5/s</span>
         <button id="strobe-faster" class="strobe-speed-btn" type="button" aria-label="Mais rápido">+</button>
@@ -2247,21 +2261,44 @@
     const strobeSpeedEl = document.getElementById("strobe-speed");
     const strobeSlowerBtn = document.getElementById("strobe-slower");
     const strobeFasterBtn = document.getElementById("strobe-faster");
+    const strobeModeBtn = document.getElementById("strobe-mode");
     // Velocidades: 2/s, 2,5/s e 3/s. O nível mais rápido usa 350ms (2,86/s) para ficar abaixo do limite de 3.
     const strobeSpeeds = [500, 400, 350];
     const strobeSpeedLabels = ["2/s", "2,5/s", "3/s"];
+    // Modos: 0 Aleatório, 1 Fade (gradual), 2 P&B, 3 Arco-íris.
+    const strobeModes = ["Aleatório", "Fade", "P&B", "Arco-íris"];
+    let strobeMode = 0;
     let strobeSpeedIdx = 1; // começa em 2,5/s
     let strobeTimer = 0;
     let strobeDelayTimer = 0;
+    let strobeHue = 0;
+    let strobeBW = false;
     function strobeColor() {
-      // Cor aleatória, evitando vermelho saturado (o mais perigoso para fotossensibilidade).
+      if (strobeMode === 2) { // P&B: alterna preto e branco.
+        strobeBW = !strobeBW;
+        return strobeBW ? "#ffffff" : "#000000";
+      }
+      if (strobeMode === 3) { // Arco-íris: gira o matiz em ordem.
+        strobeHue = (strobeHue + 30) % 360;
+        return `hsl(${strobeHue} 100% 55%)`;
+      }
+      // Aleatório e Fade: cor aleatória, evitando vermelho saturado (o mais perigoso para fotossensibilidade).
       let h;
       do { h = Math.floor(Math.random() * 360); } while (h < 20 || h > 340);
       return `hsl(${h} 100% 55%)`;
     }
     function strobeTick() { if (strobeOverlay) strobeOverlay.style.background = strobeColor(); }
+    function strobeApplyMode() {
+      if (!strobeOverlay) return;
+      // Fade: a cor muda de forma gradual; outros modos: troca instantânea.
+      strobeOverlay.style.transition = strobeMode === 1
+        ? `background-color ${strobeSpeeds[strobeSpeedIdx]}ms ease-in-out`
+        : "none";
+      if (strobeModeBtn) strobeModeBtn.textContent = strobeModes[strobeMode];
+    }
     function strobeApplySpeed() {
       if (strobeSpeedEl) strobeSpeedEl.textContent = strobeSpeedLabels[strobeSpeedIdx];
+      strobeApplyMode(); // a duração do Fade acompanha a velocidade
       if (strobeTimer) {
         clearInterval(strobeTimer);
         strobeTimer = setInterval(strobeTick, strobeSpeeds[strobeSpeedIdx]);
@@ -2275,11 +2312,13 @@
       if (!strobeOverlay) return;
       strobeOverlay.hidden = true;
       strobeOverlay.style.background = "";
+      strobeOverlay.style.transition = "";
       if (strobeWarningEl) strobeWarningEl.hidden = false;
     }
     function strobeStart() {
       if (!strobeOverlay) return;
       if (strobeWarningEl) strobeWarningEl.hidden = true;
+      strobeApplyMode();
       strobeTick();
       strobeTimer = setInterval(strobeTick, strobeSpeeds[strobeSpeedIdx]);
     }
@@ -2290,6 +2329,11 @@
       // Mostra o aviso por 2s e liga o estrobo sozinho.
       clearTimeout(strobeDelayTimer);
       strobeDelayTimer = setTimeout(strobeStart, 2000);
+    });
+    if (strobeModeBtn) strobeModeBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      strobeMode = (strobeMode + 1) % strobeModes.length;
+      strobeApplyMode();
     });
     if (strobeSlowerBtn) strobeSlowerBtn.addEventListener("click", (e) => {
       e.stopPropagation();
