@@ -3608,9 +3608,7 @@
 
       if (autoPlay) {
         eqStart(); // retoma o AudioContext antes de tocar
-        audio.play().catch(() => {
-          if (requestId === loadSequence) setStatus("Clique no botão Play para iniciar a reprodução.");
-        });
+        audio.play().catch(() => {}); // se o navegador bloquear, fica pausado — é só apertar play
       }
     }
 
