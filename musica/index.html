@@ -1341,6 +1341,76 @@
       text-align: center;
     }
 
+    /* ===== Caixinha "Adicionar à playlist" (botão do player, depois do coração) ===== */
+    .add-pl-panel {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      z-index: 200;
+      width: min(300px, calc(100vw - 24px));
+      max-height: min(60vh, 420px);
+      display: flex;
+      flex-direction: column;
+      background: rgba(var(--panel-rgb), 0.8);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      box-shadow: 0 18px 50px rgba(0, 0, 0, 0.5);
+      overflow: hidden;
+    }
+    .add-pl-panel[hidden] { display: none; }
+    .add-pl-panel-head {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+    .add-pl-panel-head strong { font-size: 0.95rem; }
+    .add-pl-panel-head .mini-btn { margin-left: auto; }
+    .add-pl-list {
+      list-style: none;
+      margin: 0;
+      padding: 6px;
+      overflow-y: auto;
+      min-height: 0;
+    }
+    .add-pl-list li button {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      width: 100%;
+      background: none;
+      border: 1px solid transparent;
+      border-radius: 8px;
+      color: var(--text);
+      padding: 8px 10px;
+      font-size: 0.9rem;
+      text-align: left;
+      cursor: pointer;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .add-pl-list li button:hover { background: var(--panel-2); }
+    .add-pl-list .pl-name {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .add-pl-list .pl-check {
+      color: var(--accent);
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+    .add-pl-empty {
+      padding: 12px;
+      color: var(--muted);
+      font-size: 0.85rem;
+    }
+
     /* ===== Chip do filtro por cantor ===== */
     .artist-filter-chip {
       display: flex;
@@ -1463,6 +1533,14 @@
       <button id="artists-clear-filter" class="mini-btn" type="button" title="Mostrar todas as músicas">Ver todas</button>
     </div>
     <ul id="artists-list" class="artists-list"></ul>
+  </div>
+
+  <div id="add-pl-panel" class="add-pl-panel" hidden role="dialog" aria-label="Adicionar à playlist">
+    <div class="add-pl-panel-head">
+      <strong>Adicionar à playlist</strong>
+      <button id="add-pl-panel-close" class="mini-btn" type="button" aria-label="Fechar">✕</button>
+    </div>
+    <ul id="add-pl-list" class="add-pl-list"></ul>
   </div>
 
   <main class="player-stage">
@@ -1589,6 +1667,12 @@
             <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.53L12 21.35z"/>
           </svg>
         </button>
+
+        <button id="player-add-pl-btn" class="icon-btn player-add-pl-btn" type="button" title="Adicionar à playlist" aria-label="Adicionar à playlist" aria-expanded="false" aria-haspopup="true">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M3 5h10v2H3zM3 11h10v2H3zM3 17h7v2H3zM18 14h2v3h3v2h-3v3h-2v-3h-3v-2h3z"/>
+          </svg>
+        </button>
       </div>
 
       <div class="volume-area">
@@ -1664,6 +1748,10 @@
     const prevBtn = document.getElementById("prev-btn");
     const nextBtn = document.getElementById("next-btn");
     const playerFavBtn = document.getElementById("player-fav-btn");
+    const playerAddPlBtn = document.getElementById("player-add-pl-btn");
+    const addPlPanel = document.getElementById("add-pl-panel");
+    const addPlList = document.getElementById("add-pl-list");
+    const addPlPanelClose = document.getElementById("add-pl-panel-close");
     const shuffleBtn = document.getElementById("shuffle-btn");
     const repeatBtn = document.getElementById("repeat-btn");
     const repeatIcon = document.getElementById("repeat-icon");
@@ -2584,6 +2672,81 @@
       applyFilters(activePlayingFile || currentTrack()?.file || null, false);
     }
 
+    /* ===== Caixinha "Adicionar à playlist" (botão do player) ===== */
+    function renderAddPlPanel() {
+      if (!addPlList) return;
+      const file = activePlayingFile || currentTrack()?.file || null;
+      const names = Object.keys(playlists);
+      addPlList.innerHTML = "";
+      if (!names.length) {
+        const li = document.createElement("li");
+        li.className = "add-pl-empty";
+        li.textContent = "Nenhuma playlist ainda — crie uma na caixa de ferramentas.";
+        addPlList.appendChild(li);
+        return;
+      }
+      names.forEach((name) => {
+        const inPl = !!file && (playlists[name] || []).includes(file);
+        const li = document.createElement("li");
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.setAttribute("aria-label", inPl ? `Remover de "${name}"` : `Adicionar a "${name}"`);
+        const nameSpan = document.createElement("span");
+        nameSpan.className = "pl-name";
+        nameSpan.textContent = name;
+        const checkSpan = document.createElement("span");
+        checkSpan.className = "pl-check";
+        checkSpan.textContent = inPl ? "✓" : "";
+        btn.append(nameSpan, checkSpan);
+        btn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          toggleCurrentTrackInPlaylist(name);
+        });
+        li.appendChild(btn);
+        addPlList.appendChild(li);
+      });
+    }
+
+    function openAddPlPanel() {
+      if (!addPlPanel) return;
+      renderAddPlPanel();
+      addPlPanel.hidden = false;
+      if (playerAddPlBtn) playerAddPlBtn.setAttribute("aria-expanded", "true");
+    }
+
+    function closeAddPlPanel() {
+      if (!addPlPanel) return;
+      addPlPanel.hidden = true;
+      if (playerAddPlBtn) playerAddPlBtn.setAttribute("aria-expanded", "false");
+    }
+
+    function toggleAddPlPanel() {
+      if (!addPlPanel) return;
+      if (addPlPanel.hidden) openAddPlPanel();
+      else closeAddPlPanel();
+    }
+
+    function toggleCurrentTrackInPlaylist(name) {
+      const file = activePlayingFile || currentTrack()?.file || null;
+      if (!file) {
+        setStatus("Nenhuma faixa tocando no momento.");
+        return;
+      }
+      if (!playlists[name]) return;
+      const list = playlists[name];
+      const idx = list.indexOf(file);
+      if (idx >= 0) {
+        list.splice(idx, 1);
+        setStatus(`Removida de "${name}".`);
+      } else {
+        list.push(file);
+        setStatus(`Adicionada a "${name}".`);
+      }
+      savePlaylists();
+      renderAddPlPanel();
+      applyFilters(activePlayingFile || currentTrack()?.file || null, false);
+    }
+
     function playTrackFromList(idx) {
       const target = visibleTracks[idx];
       if (!target) return;
@@ -2837,10 +3000,14 @@
       if (!artistsPanel.hidden && !artistsPanel.contains(e.target) && !artistsBtn.contains(e.target)) {
         closeArtistsPanel();
       }
+      if (addPlPanel && !addPlPanel.hidden && !addPlPanel.contains(e.target) && !(playerAddPlBtn && playerAddPlBtn.contains(e.target))) {
+        closeAddPlPanel();
+      }
     });
 
     document.addEventListener("keydown", (e) => {
       if (e.key === "Escape" && !artistsPanel.hidden) closeArtistsPanel();
+      if (e.key === "Escape" && addPlPanel && !addPlPanel.hidden) closeAddPlPanel();
     });
 
     sortSelect.addEventListener("change", () => {
@@ -2940,6 +3107,13 @@
       const file = activePlayingFile || currentTrack()?.file || null;
       if (file) toggleFavorite(file);
     });
+
+    if (playerAddPlBtn) playerAddPlBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      toggleAddPlPanel();
+    });
+
+    if (addPlPanelClose) addPlPanelClose.addEventListener("click", closeAddPlPanel);
 
     shuffleBtn.addEventListener("click", () => {
       const activeFile = activePlayingFile || currentTrack()?.file || null;
