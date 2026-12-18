@@ -399,8 +399,21 @@
       ev.preventDefault();
       if (overlay) overlay.hidden = !overlay.hidden;
     });
-    if (sobre && sobre.parentNode === nav) {
-      nav.insertBefore(btn, sobre.nextSibling);
+    if (sobre) {
+      /* "Sobre" pode estar dentro de um <li> (ex.: Notícias usa <ul><li><a>):
+         nesse caso a engrenagem vai num <li> novo, logo depois do <li> do
+         "Sobre", dentro do mesmo <ul> — senão ela cai para baixo da barra,
+         fora da lista, com tamanho diferente. */
+      var li = sobre.closest ? sobre.closest('li') : null;
+      if (li && li.parentNode) {
+        var gearLi = document.createElement('li');
+        gearLi.appendChild(btn);
+        li.parentNode.insertBefore(gearLi, li.nextSibling);
+      } else if (sobre.parentNode === nav) {
+        nav.insertBefore(btn, sobre.nextSibling);
+      } else {
+        nav.appendChild(btn);
+      }
     } else {
       nav.appendChild(btn);
     }

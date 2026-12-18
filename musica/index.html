@@ -46,8 +46,8 @@
       position: sticky;
       top: 0;
       z-index: 100;
-      background: #fff;
-      border-bottom: 2px solid #0b2545;
+      background: var(--panel);
+      border-bottom: 2px solid var(--border);
       padding: 8px 0;
       display: flex;
       justify-content: flex-start;
@@ -61,7 +61,7 @@
     .std-bar::-webkit-scrollbar { display: none; }
     .std-bar a {
       margin: 0 10px;
-      color: #0b2545;
+      color: var(--text);
       text-decoration: none;
       font-family: 'Segoe UI', Arial, sans-serif;
       font-weight: 600;
@@ -73,7 +73,7 @@
       border-radius: 3px;
     }
     .std-bar a:hover {
-      background-color: #e8eef5;
+      background-color: var(--panel-2);
     }
 
     .topbar {
