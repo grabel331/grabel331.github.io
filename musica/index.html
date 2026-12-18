@@ -1487,6 +1487,31 @@
       cursor: pointer;
       box-shadow: 0 2px 10px rgba(0,0,0,.5);
     }
+    .strobe-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .strobe-speed-btn {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      border: 1px solid rgba(255,255,255,.55);
+      background: rgba(90,90,90,.8);
+      color: #fff;
+      font-size: 18px;
+      line-height: 1;
+      cursor: pointer;
+      box-shadow: 0 2px 10px rgba(0,0,0,.5);
+    }
+    .strobe-speed {
+      color: #fff;
+      font-size: 0.9rem;
+      font-weight: 700;
+      min-width: 46px;
+      text-align: center;
+      text-shadow: 0 1px 4px rgba(0,0,0,.8);
+    }
     .playlist-select.attention {
       outline: 2px solid var(--accent);
       animation: pl-attention 0.9s ease-in-out 3;
@@ -1687,7 +1712,12 @@
   <div id="strobe-overlay" class="strobe-overlay" hidden role="dialog" aria-label="Estrobo">
     <div class="strobe-center">
       <p id="strobe-warning" class="strobe-warning">⚠️ Luzes piscando rapidamente.<br>Não use se você tem epilepsia fotossensível.</p>
-      <button id="strobe-close" class="strobe-close" type="button" aria-label="Fechar estrobo">✕</button>
+      <div class="strobe-controls">
+        <button id="strobe-slower" class="strobe-speed-btn" type="button" aria-label="Mais devagar">−</button>
+        <span id="strobe-speed" class="strobe-speed">2,5/s</span>
+        <button id="strobe-faster" class="strobe-speed-btn" type="button" aria-label="Mais rápido">+</button>
+        <button id="strobe-close" class="strobe-close" type="button" aria-label="Fechar estrobo">✕</button>
+      </div>
     </div>
   </div>
 
@@ -2214,6 +2244,13 @@
     const strobeOverlay = document.getElementById("strobe-overlay");
     const strobeCloseBtn = document.getElementById("strobe-close");
     const strobeWarningEl = document.getElementById("strobe-warning");
+    const strobeSpeedEl = document.getElementById("strobe-speed");
+    const strobeSlowerBtn = document.getElementById("strobe-slower");
+    const strobeFasterBtn = document.getElementById("strobe-faster");
+    // Velocidades: 2/s, 2,5/s e 3/s. O nível mais rápido usa 350ms (2,86/s) para ficar abaixo do limite de 3.
+    const strobeSpeeds = [500, 400, 350];
+    const strobeSpeedLabels = ["2/s", "2,5/s", "3/s"];
+    let strobeSpeedIdx = 1; // começa em 2,5/s
     let strobeTimer = 0;
     let strobeDelayTimer = 0;
     function strobeColor() {
@@ -2221,6 +2258,14 @@
       let h;
       do { h = Math.floor(Math.random() * 360); } while (h < 20 || h > 340);
       return `hsl(${h} 100% 55%)`;
+    }
+    function strobeTick() { if (strobeOverlay) strobeOverlay.style.background = strobeColor(); }
+    function strobeApplySpeed() {
+      if (strobeSpeedEl) strobeSpeedEl.textContent = strobeSpeedLabels[strobeSpeedIdx];
+      if (strobeTimer) {
+        clearInterval(strobeTimer);
+        strobeTimer = setInterval(strobeTick, strobeSpeeds[strobeSpeedIdx]);
+      }
     }
     function strobeStop() {
       clearInterval(strobeTimer);
@@ -2235,16 +2280,24 @@
     function strobeStart() {
       if (!strobeOverlay) return;
       if (strobeWarningEl) strobeWarningEl.hidden = true;
-      const tick = () => { strobeOverlay.style.background = strobeColor(); };
-      tick();
-      strobeTimer = setInterval(tick, 400);
+      strobeTick();
+      strobeTimer = setInterval(strobeTick, strobeSpeeds[strobeSpeedIdx]);
     }
     if (strobeBtn) strobeBtn.addEventListener("click", () => {
       if (!strobeOverlay) return;
       strobeOverlay.hidden = false;
+      strobeApplySpeed();
       // Mostra o aviso por 2s e liga o estrobo sozinho.
       clearTimeout(strobeDelayTimer);
       strobeDelayTimer = setTimeout(strobeStart, 2000);
+    });
+    if (strobeSlowerBtn) strobeSlowerBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      if (strobeSpeedIdx > 0) { strobeSpeedIdx--; strobeApplySpeed(); }
+    });
+    if (strobeFasterBtn) strobeFasterBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      if (strobeSpeedIdx < strobeSpeeds.length - 1) { strobeSpeedIdx++; strobeApplySpeed(); }
     });
     if (strobeCloseBtn) strobeCloseBtn.addEventListener("click", strobeStop);
     document.addEventListener("keydown", (e) => {
