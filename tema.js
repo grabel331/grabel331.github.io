@@ -183,10 +183,59 @@
       card: 'rgba(10,10,15,0.72)', cardborder: 'rgba(255,255,255,0.14)', accent: '#ffffff', scheme: 'dark',
       pattern: 'repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.025) 0, rgba(255, 255, 255, 0.025) 1px, transparent 0, transparent 20px)',
       patternSize: '30px 30px'
+    },
+    /* ---- Cores sólidas (sem padrão, cor chapada) ---- */
+    'preto-solido': {
+      /* Preto sólido — as mesmas cores do Preto total, sem o pontilhado. */
+      nome: 'Preto sólido', bg: '#0d0f12', text: '#eaeaea', navbg: 'rgba(13,15,18,0.72)',
+      navlink: '#b5e853', navborder: 'rgba(181,232,83,0.40)', navhover: 'rgba(181,232,83,0.14)',
+      heading: '#ffffff', link: '#63c0f5', muted: '#a8b0a8',
+      card: 'rgba(13,15,18,0.72)', cardborder: 'rgba(181,232,83,0.35)', accent: '#b5e853', scheme: 'dark',
+      pattern: 'none', patternSize: 'auto'
+    },
+    'azul-solido': {
+      /* Azul sólido — as mesmas cores do Azul do Lab, sem a grade. */
+      nome: 'Azul sólido', bg: '#030712', text: '#dbeafe', navbg: 'rgba(3,7,18,0.72)',
+      navlink: '#63c0f5', navborder: 'rgba(99,192,245,0.40)', navhover: 'rgba(99,192,245,0.14)',
+      heading: '#ffffff', link: '#b5e853', muted: '#93c5fd',
+      card: 'rgba(3,7,18,0.72)', cardborder: 'rgba(99,192,245,0.35)', accent: '#63c0f5', scheme: 'dark',
+      pattern: 'none', patternSize: 'auto'
+    },
+    'verde-solido': {
+      /* Verde sólido — as mesmas cores do Verde do Lab, sem a grade. */
+      nome: 'Verde sólido', bg: '#050508', text: '#eaeaea', navbg: 'rgba(5,5,8,0.72)',
+      navlink: '#b5e853', navborder: 'rgba(181,232,83,0.40)', navhover: 'rgba(181,232,83,0.14)',
+      heading: '#ffffff', link: '#63c0f5', muted: '#a8b0a8',
+      card: 'rgba(5,5,8,0.72)', cardborder: 'rgba(181,232,83,0.35)', accent: '#b5e853', scheme: 'dark',
+      pattern: 'none', patternSize: 'auto'
+    },
+    'vermelho-solido': {
+      /* Vermelho sólido — vermelho escuro, cor chapada. */
+      nome: 'Vermelho sólido', bg: '#1c0808', text: '#fee2e2', navbg: 'rgba(28,8,8,0.72)',
+      navlink: '#f87171', navborder: 'rgba(248,113,113,0.40)', navhover: 'rgba(248,113,113,0.14)',
+      heading: '#ffffff', link: '#fca5a5', muted: '#e8b0b0',
+      card: 'rgba(28,8,8,0.72)', cardborder: 'rgba(248,113,113,0.35)', accent: '#f87171', scheme: 'dark',
+      pattern: 'none', patternSize: 'auto'
+    },
+    'roxo-solido': {
+      /* Roxo sólido — as mesmas cores do Roxo, sem o brilho e o pontilhado. */
+      nome: 'Roxo sólido', bg: '#12081c', text: '#f3e8ff', navbg: 'rgba(28,16,40,0.72)',
+      navlink: '#c084fc', navborder: 'rgba(192,132,252,0.40)', navhover: 'rgba(192,132,252,0.14)',
+      heading: '#ffffff', link: '#f472b6', muted: '#d8c8ee',
+      card: 'rgba(38,26,58,0.72)', cardborder: 'rgba(192,132,252,0.35)', accent: '#c084fc', scheme: 'dark',
+      pattern: 'none', patternSize: 'auto'
+    },
+    'cinza-solido': {
+      /* Cinza sólido — as mesmas cores do Cinza, sem o xadrez. */
+      nome: 'Cinza sólido', bg: '#57534e', text: '#f5f2ec', navbg: 'rgba(68,64,58,0.72)',
+      navlink: '#ffffff', navborder: 'rgba(255,255,255,0.20)', navhover: 'rgba(255,255,255,0.12)',
+      heading: '#ffffff', link: '#d6e4ff', muted: '#d8d2c4',
+      card: 'rgba(88,84,76,0.72)', cardborder: 'rgba(255,255,255,0.18)', accent: '#f5f2ec', scheme: 'dark',
+      pattern: 'none', patternSize: 'auto'
     }
   };
 
-  var ORDER = ['claro', 'preto', 'cinza-escuro', 'cinza', 'bege', 'areia', 'azul', 'mar', 'verde', 'roxo', 'neon', 'verde-lab', 'azul-lab', 'grafite'];
+  var ORDER = ['claro', 'preto', 'cinza-escuro', 'cinza', 'bege', 'areia', 'azul', 'mar', 'verde', 'roxo', 'neon', 'verde-lab', 'azul-lab', 'grafite', 'preto-solido', 'azul-solido', 'verde-solido', 'vermelho-solido', 'roxo-solido', 'cinza-solido'];
 
   var CSS = [
     '/* Tema do site (injetado por tema.js): vale quando <html> tem data-tema */',
@@ -247,14 +296,19 @@
     '/* Painel de temas */',
     '.gp-tema-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.55); z-index: 10000; display: flex; align-items: center; justify-content: center; padding: 16px; }',
     '.gp-tema-overlay[hidden] { display: none; }',
-    '.gp-tema-panel { background: var(--gp-card); color: var(--gp-text); border: 1px solid var(--gp-cardborder); border-radius: 14px; width: 100%; max-width: 360px; max-height: 92vh; overflow-y: auto; padding: 16px 16px 12px; box-shadow: 0 12px 40px rgba(0,0,0,0.4); font-family: "Segoe UI", Arial, sans-serif; backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }',
+    '.gp-tema-panel { background: var(--gp-card); color: var(--gp-text); border: 1px solid var(--gp-cardborder); border-radius: 14px; width: 100%; max-width: 400px; max-height: 92vh; overflow-y: auto; padding: 16px 16px 12px; box-shadow: 0 12px 40px rgba(0,0,0,0.4); font-family: "Segoe UI", Arial, sans-serif; backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }',
+    '/* A lista de temas é uma grade de 2 colunas, para todos os temas caberem ',
+    '   no painel sem rolar (eram 14 e agora são 20; numa coluna só, os últimos ',
+    '   ficavam escondidos e parecia que só havia poucos temas). */',
+    '.gp-tema-list { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 10px; }',
     '.gp-tema-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }',
     '.gp-tema-head strong { font-size: 17px; }',
     '.gp-tema-close { border: 1px solid var(--gp-cardborder); background: transparent; color: var(--gp-text); border-radius: 8px; width: 32px; height: 32px; font-size: 16px; cursor: pointer; flex-shrink: 0; }',
-    '.gp-tema-opt { display: flex; align-items: center; gap: 12px; width: 100%; padding: 8px 12px; margin: 5px 0; border: 1px solid var(--gp-cardborder); border-radius: 10px; background: transparent; color: var(--gp-text); font: inherit; font-size: 15px; cursor: pointer; text-align: left; }',
+    '.gp-tema-opt { display: flex; align-items: center; gap: 8px; width: 100%; padding: 6px 8px; margin: 0; border: 1px solid var(--gp-cardborder); border-radius: 10px; background: transparent; color: var(--gp-text); font: inherit; font-size: 13px; cursor: pointer; text-align: left; min-width: 0; }',
     '.gp-tema-opt:hover { border-color: var(--gp-accent); }',
-    '.gp-tema-opt.ativo { border: 2px solid var(--gp-accent); padding: 7px 11px; }',
-    '.gp-tema-swatch { width: 72px; height: 48px; border-radius: 8px; flex-shrink: 0; border: 1px solid rgba(0,0,0,0.25); background-repeat: repeat; }',
+    '.gp-tema-opt.ativo { border: 2px solid var(--gp-accent); padding: 5px 7px; }',
+    '.gp-tema-swatch { width: 40px; height: 28px; border-radius: 6px; flex-shrink: 0; border: 1px solid rgba(0,0,0,0.25); background-repeat: repeat; }',
+    '.gp-tema-nome { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; flex: 1; }',
     '.gp-tema-nome { flex: 1; }',
     '.gp-tema-check { font-weight: bold; width: 20px; text-align: center; }'
   ].join('\n');
@@ -344,6 +398,10 @@
     head.appendChild(close);
     panel.appendChild(head);
 
+    var list = document.createElement('div');
+    list.className = 'gp-tema-list';
+    panel.appendChild(list);
+
     ORDER.forEach(function (key) {
       var t = THEMES[key];
       var opt = document.createElement('button');
@@ -368,7 +426,7 @@
       opt.appendChild(nm);
       opt.appendChild(chk);
       opt.addEventListener('click', function () { apply(key); });
-      panel.appendChild(opt);
+      list.appendChild(opt);
     });
 
     overlay.appendChild(panel);
