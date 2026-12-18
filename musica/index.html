@@ -1427,6 +1427,34 @@
       overflow: hidden;
     }
     .add-pl-panel[hidden] { display: none; }
+
+    /* Aviso rápido (toast) e destaque do seletor de playlist. */
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: 24px;
+      transform: translateX(-50%);
+      z-index: 300;
+      max-width: calc(100vw - 32px);
+      padding: 10px 16px;
+      border-radius: 10px;
+      background: var(--panel-2);
+      color: var(--text);
+      border: 1px solid var(--accent);
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+      font-size: 0.9rem;
+      text-align: center;
+      pointer-events: none;
+    }
+    .toast[hidden] { display: none; }
+    .playlist-select.attention {
+      outline: 2px solid var(--accent);
+      animation: pl-attention 0.9s ease-in-out 3;
+    }
+    @keyframes pl-attention {
+      0%, 100% { box-shadow: 0 0 0 2px rgba(var(--accent-rgb), 0.25); }
+      50% { box-shadow: 0 0 0 6px rgba(var(--accent-rgb), 0.6); }
+    }
     .add-pl-panel-head {
       display: flex;
       align-items: center;
@@ -1611,6 +1639,8 @@
     </div>
     <ul id="add-pl-list" class="add-pl-list"></ul>
   </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 
   <main class="player-stage">
     <section class="tracks-panel" aria-label="Lista de faixas">
@@ -2107,6 +2137,17 @@
 
     function setStatus(msg) {
       statusEl.textContent = msg || "";
+    }
+
+    /* Aviso rápido (toast) que some sozinho. */
+    const toastEl = document.getElementById("toast");
+    let toastTimer = 0;
+    function showToast(msg) {
+      if (!toastEl) return;
+      toastEl.textContent = msg;
+      toastEl.hidden = false;
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => { toastEl.hidden = true; }, 3000);
     }
 
     function updateTrackCount() {
@@ -3212,6 +3253,18 @@
 
     if (playerAddPlBtn) playerAddPlBtn.addEventListener("click", (e) => {
       e.stopPropagation();
+      // Sem playlist ativa (e existem playlists): avisa e destaca o seletor.
+      if (!selectedPlaylistName && Object.keys(playlists).length) {
+        showToast("Sem playlist ativa — selecione uma playlist.");
+        if (activePlaylistSelect) {
+          activePlaylistSelect.classList.remove("attention");
+          void activePlaylistSelect.offsetWidth; // reinicia a animação
+          activePlaylistSelect.classList.add("attention");
+          setTimeout(() => activePlaylistSelect.classList.remove("attention"), 3000);
+          activePlaylistSelect.focus();
+        }
+        return;
+      }
       toggleAddPlPanel();
     });
 
