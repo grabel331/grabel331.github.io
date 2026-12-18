@@ -1539,6 +1539,47 @@
       font-size: 0.95rem;
       padding: 10px 14px;
     }
+    .theme-gear-btn {
+      font-size: 1rem;
+      padding: 8px 10px;
+    }
+    .theme-panel {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      z-index: 200;
+      width: min(300px, calc(100vw - 24px));
+      max-height: min(80vh, 520px);
+      display: flex;
+      flex-direction: column;
+      background: rgba(var(--panel-rgb), 0.8);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      box-shadow: 0 18px 50px rgba(0, 0, 0, 0.5);
+      overflow: auto;
+      padding: 12px;
+    }
+    .theme-panel[hidden] { display: none; }
+    .theme-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-top: 10px;
+    }
+    .theme-btn {
+      background: var(--panel-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 9px 12px;
+      font-size: 0.9rem;
+      text-align: left;
+      cursor: pointer;
+    }
+    .theme-btn.active { border-color: var(--accent); color: var(--accent); }
     .viz-overlay {
       position: fixed;
       inset: 0;
@@ -1810,31 +1851,21 @@
   </div>
   <header class="topbar">
     <div class="topbar-left">
+      <button id="theme-gear-btn" class="mini-btn theme-gear-btn" type="button" title="Tema" aria-label="Escolher tema visual">⚙️</button>
       <button id="strobe-btn" class="mini-btn strobe-btn" type="button" title="Estrobo — luzes piscando em tela cheia">⚡ Estrobo</button>
-      <button id="eq-btn" class="mini-btn eq-open-btn" type="button" title="Equalizador">🎚️ Equalizador</button>
-      <button id="viz-btn" class="mini-btn viz-open-btn" type="button" title="Visualizador — animações em tela cheia que reagem à música">✨ Visualizador</button>
+      <button id="eq-btn" class="mini-btn eq-open-btn" type="button" title="Equalizador">🎚️ EQ</button>
+      <button id="viz-btn" class="mini-btn viz-open-btn" type="button" title="Visualizador — animações em tela cheia que reagem à música">✨ Visual</button>
       <a id="dj-btn" class="mini-btn dj-open-btn" href="dj/" title="Modo DJ — 2 decks, mixer e biblioteca">🎧 Modo DJ</a>
     </div>
-    <div class="topbar-right">
-      <label class="theme-picker" title="Escolher tema">
-        <span aria-hidden="true">Tema</span>
-        <select id="theme-select" aria-label="Escolher tema visual">
-          <option value="aurora">Aurora</option>
-          <option value="ocean">Oceano</option>
-          <option value="purple">Nebulosa</option>
-          <option value="sunset">Pôr do sol</option>
-          <option value="forest">Floresta</option>
-          <option value="rose">Rosa noturno</option>
-          <option value="cyber">Cyber neon</option>
-          <option value="amber">Âmbar</option>
-          <option value="mono">Monocromático</option>
-          <option value="dracula">Drácula</option>
-          <option value="matcha">Matcha</option>
-          <option value="midnight">Azul meia-noite</option>
-        </select>
-      </label>
-    </div>
   </header>
+
+  <div id="theme-panel" class="theme-panel" hidden role="dialog" aria-label="Temas">
+    <div class="add-pl-panel-head">
+      <strong>Tema</strong>
+      <button id="theme-panel-close" class="mini-btn" type="button" aria-label="Fechar">✕</button>
+    </div>
+    <div id="theme-list" class="theme-list" role="group" aria-label="Temas"></div>
+  </div>
 
   <div id="artists-panel" class="artists-panel" hidden role="dialog" aria-label="Cantores">
     <div class="artists-panel-head">
@@ -2510,7 +2541,7 @@
     const vizCanvas = document.getElementById("viz-canvas");
     const vizCloseBtn = document.getElementById("viz-close");
     const vizModeBtn = document.getElementById("viz-mode");
-    const vizModes = ["Ondas", "Barras", "Círculo", "Túnel 3D"];
+    const vizModes = ["Ondas", "Barras", "Círculo", "Túnel 3D", "Espiral", "Grade", "Chuva", "Estrelas", "Espelho", "Fogo", "Bolhas", "Radar", "Hélice", "Partículas", "Ondulação"];
     let vizMode = 0;
     let vizRaf = 0;
     let vizCtx = null;
@@ -2518,6 +2549,11 @@
     let vizTime = null;
     let vizT = 0;
     let vizRings = [];
+    let vizDrops = [];
+    let vizStars = [];
+    let vizBubbles = [];
+    let vizParts = [];
+    let vizRipples = [];
     function vizSize() {
       if (!vizCanvas) return;
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -2537,6 +2573,7 @@
     }
     function vizApplyMode() {
       if (vizModeBtn) vizModeBtn.textContent = vizModes[vizMode];
+      vizDrops = []; vizStars = []; vizBubbles = []; vizParts = []; vizRipples = [];
       if (vizMode === 3) {
         vizRings = [];
         for (let i = 0; i < 14; i++) vizRings.push(i / 14);
@@ -2650,6 +2687,307 @@
       vizCtx.arc(cx, cy, glowR, 0, Math.PI * 2);
       vizCtx.fill();
     }
+    function vizDrawSpiral(w, h, live) {
+      vizCtx.fillStyle = "#000";
+      vizCtx.fillRect(0, 0, w, h);
+      const cx = w / 2, cy = h / 2;
+      const maxR = Math.min(w, h) * 0.42;
+      const turns = 3;
+      const steps = 220;
+      for (let i = 0; i < steps; i++) {
+        const t = i / steps;
+        const a = t * Math.PI * 2 * turns + vizT * 0.6;
+        let level = 0.3;
+        if (live && vizFreq) {
+          const bin = Math.floor(t * (vizFreq.length * 0.7));
+          level = vizFreq[bin] / 255;
+        }
+        const r = t * maxR * (0.5 + level * 0.7);
+        const x = cx + Math.cos(a) * r;
+        const y = cy + Math.sin(a) * r;
+        const hue = (t * 360 + vizT * 40) % 360;
+        vizCtx.fillStyle = `hsl(${hue}, 90%, ${45 + level * 30}%)`;
+        vizCtx.beginPath();
+        vizCtx.arc(x, y, Math.max(1, 1 + level * 4), 0, Math.PI * 2);
+        vizCtx.fill();
+      }
+    }
+    function vizDrawGrid(w, h, live) {
+      vizCtx.fillStyle = "#000";
+      vizCtx.fillRect(0, 0, w, h);
+      const cols = 16, rows = 9;
+      const cw = w / cols, ch = h / rows;
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          let level = 0;
+          if (live && vizFreq) {
+            const bin = Math.floor(((r * cols + c) / (rows * cols)) * (vizFreq.length * 0.7));
+            level = vizFreq[bin] / 255;
+          } else {
+            level = 0.05 + 0.04 * Math.sin(vizT * 2 + r * 0.7 + c * 0.5);
+          }
+          const hue = ((r * cols + c) / (rows * cols)) * 280;
+          vizCtx.fillStyle = `hsla(${hue}, 90%, ${20 + level * 45}%, ${0.35 + level * 0.65})`;
+          vizCtx.fillRect(c * cw + 1, r * ch + 1, cw - 2, ch - 2);
+        }
+      }
+    }
+    function vizDrawRain(w, h, live) {
+      vizCtx.fillStyle = "rgba(0,0,0,0.35)";
+      vizCtx.fillRect(0, 0, w, h);
+      const bass = live ? vizBass() : 0.15;
+      if (!vizDrops.length) {
+        for (let i = 0; i < 90; i++) vizDrops.push({ x: Math.random() * w, y: Math.random() * h, s: 2 + Math.random() * 4, l: 10 + Math.random() * 30 });
+      }
+      const count = Math.floor(30 + bass * 60);
+      vizCtx.lineWidth = 2;
+      for (let i = 0; i < count && i < vizDrops.length; i++) {
+        const d = vizDrops[i];
+        d.y += d.s * (1 + bass * 2);
+        if (d.y > h) { d.y = -d.l; d.x = Math.random() * w; }
+        const hue = (d.x / w) * 280;
+        vizCtx.strokeStyle = `hsla(${hue}, 90%, 65%, 0.8)`;
+        vizCtx.beginPath();
+        vizCtx.moveTo(d.x, d.y);
+        vizCtx.lineTo(d.x, d.y + d.l);
+        vizCtx.stroke();
+      }
+    }
+    function vizDrawStars(w, h, live) {
+      vizCtx.fillStyle = "#000";
+      vizCtx.fillRect(0, 0, w, h);
+      const bass = live ? vizBass() : 0.15;
+      if (!vizStars.length) {
+        for (let i = 0; i < 160; i++) vizStars.push({ x: (Math.random() - 0.5), y: (Math.random() - 0.5), z: Math.random() });
+      }
+      const cx = w / 2, cy = h / 2;
+      const speed = 0.004 + bass * 0.02;
+      vizStars.forEach((s) => {
+        s.z -= speed;
+        if (s.z <= 0.01) { s.z = 1; s.x = Math.random() - 0.5; s.y = Math.random() - 0.5; }
+        const scale = 1 / s.z;
+        const x = cx + s.x * scale * Math.min(w, h) * 0.5;
+        const y = cy + s.y * scale * Math.min(w, h) * 0.5;
+        const size = Math.max(0.5, (1 - s.z) * 3);
+        const alpha = Math.min(1, (1 - s.z) * 1.2);
+        vizCtx.fillStyle = `rgba(255,255,255,${alpha})`;
+        vizCtx.beginPath();
+        vizCtx.arc(x, y, size, 0, Math.PI * 2);
+        vizCtx.fill();
+      });
+    }
+    function vizDrawMirror(w, h, live) {
+      vizCtx.fillStyle = "rgba(0,0,0,0.30)";
+      vizCtx.fillRect(0, 0, w, h);
+      const midY = h / 2;
+      const colors = ["#38bdf8", "#f472b6"];
+      for (let side = 0; side < 2; side++) {
+        vizCtx.beginPath();
+        vizCtx.strokeStyle = colors[side];
+        vizCtx.lineWidth = Math.max(2, h * 0.004);
+        vizCtx.shadowColor = colors[side];
+        vizCtx.shadowBlur = 10;
+        for (let x = 0; x <= w; x += 4) {
+          const t = x / w;
+          let amp = 0;
+          if (live && vizTime) {
+            const idx = Math.floor(t * (vizTime.length - 1));
+            amp = (vizTime[idx] - 128) / 128;
+          } else {
+            amp = Math.sin(t * Math.PI * 4 + vizT * 2) * 0.25;
+          }
+          const y = side === 0 ? midY - amp * h * 0.35 : midY + amp * h * 0.35;
+          if (x === 0) vizCtx.moveTo(x, y);
+          else vizCtx.lineTo(x, y);
+        }
+        vizCtx.stroke();
+      }
+      vizCtx.shadowBlur = 0;
+    }
+    function vizDrawFire(w, h, live) {
+      vizCtx.fillStyle = "#000";
+      vizCtx.fillRect(0, 0, w, h);
+      const n = 48;
+      const bw = w / n;
+      for (let i = 0; i < n; i++) {
+        let level = 0;
+        if (live && vizFreq) {
+          const bin = Math.floor((i / n) * (vizFreq.length * 0.5));
+          level = vizFreq[bin] / 255;
+        } else {
+          level = 0.15 + 0.1 * Math.sin(vizT * 3 + i * 0.6);
+        }
+        const fh = Math.max(4, level * h * 0.75);
+        const grad = vizCtx.createLinearGradient(0, h, 0, h - fh);
+        grad.addColorStop(0, "#ff3d00");
+        grad.addColorStop(0.5, "#ff9100");
+        grad.addColorStop(1, "#ffee00");
+        vizCtx.fillStyle = grad;
+        vizCtx.beginPath();
+        vizCtx.moveTo(i * bw, h);
+        vizCtx.quadraticCurveTo(i * bw + bw / 2, h - fh * 1.15, (i + 1) * bw, h);
+        vizCtx.closePath();
+        vizCtx.fill();
+      }
+    }
+    function vizDrawBubbles(w, h, live) {
+      vizCtx.fillStyle = "rgba(0,0,0,0.25)";
+      vizCtx.fillRect(0, 0, w, h);
+      if (!vizBubbles.length) {
+        for (let i = 0; i < 40; i++) vizBubbles.push({ x: Math.random() * w, y: Math.random() * h, r: 4 + Math.random() * 14, s: 0.5 + Math.random() * 1.5, ph: Math.random() * Math.PI * 2 });
+      }
+      const bass = live ? vizBass() : 0.15;
+      vizBubbles.forEach((b, i) => {
+        let level = 0.3;
+        if (live && vizFreq) {
+          const bin = Math.floor((i / vizBubbles.length) * (vizFreq.length * 0.6));
+          level = vizFreq[bin] / 255;
+        }
+        b.y -= b.s * (0.6 + bass * 2);
+        b.x += Math.sin(vizT * 2 + b.ph) * 0.4;
+        if (b.y < -b.r) { b.y = h + b.r; b.x = Math.random() * w; }
+        const r = b.r * (0.6 + level);
+        const hue = (i / vizBubbles.length) * 360;
+        vizCtx.beginPath();
+        vizCtx.arc(b.x, b.y, r, 0, Math.PI * 2);
+        vizCtx.fillStyle = `hsla(${hue}, 85%, 65%, 0.35)`;
+        vizCtx.fill();
+        vizCtx.strokeStyle = `hsla(${hue}, 90%, 75%, 0.8)`;
+        vizCtx.lineWidth = 1.5;
+        vizCtx.stroke();
+      });
+    }
+    function vizDrawRadar(w, h, live) {
+      vizCtx.fillStyle = "rgba(0,0,0,0.18)";
+      vizCtx.fillRect(0, 0, w, h);
+      const cx = w / 2, cy = h / 2;
+      const R = Math.min(w, h) * 0.38;
+      vizCtx.strokeStyle = "rgba(56,189,248,0.5)";
+      vizCtx.lineWidth = 1;
+      [0.33, 0.66, 1].forEach((f) => {
+        vizCtx.beginPath();
+        vizCtx.arc(cx, cy, R * f, 0, Math.PI * 2);
+        vizCtx.stroke();
+      });
+      const a = vizT * 1.2;
+      vizCtx.beginPath();
+      vizCtx.moveTo(cx, cy);
+      vizCtx.arc(cx, cy, R, a - 0.5, a);
+      vizCtx.closePath();
+      vizCtx.fillStyle = "rgba(56,189,248,0.15)";
+      vizCtx.fill();
+      vizCtx.beginPath();
+      vizCtx.moveTo(cx, cy);
+      vizCtx.lineTo(cx + Math.cos(a) * R, cy + Math.sin(a) * R);
+      vizCtx.strokeStyle = "#38bdf8";
+      vizCtx.lineWidth = 2;
+      vizCtx.stroke();
+      if (live && vizFreq) {
+        for (let i = 0; i < 12; i++) {
+          const bin = Math.floor((i / 12) * (vizFreq.length * 0.6));
+          const level = vizFreq[bin] / 255;
+          if (level > 0.55) {
+            const ba = (i / 12) * Math.PI * 2;
+            const br = R * (0.2 + level * 0.7);
+            vizCtx.beginPath();
+            vizCtx.arc(cx + Math.cos(ba) * br, cy + Math.sin(ba) * br, 3 + level * 4, 0, Math.PI * 2);
+            vizCtx.fillStyle = "#f472b6";
+            vizCtx.fill();
+          }
+        }
+      }
+    }
+    function vizDrawHelix(w, h, live) {
+      vizCtx.fillStyle = "rgba(0,0,0,0.30)";
+      vizCtx.fillRect(0, 0, w, h);
+      const midY = h / 2;
+      const amp = h * 0.22;
+      const steps = 120;
+      const hues = [190, 320];
+      for (let s = 0; s < 2; s++) {
+        for (let i = 0; i < steps; i++) {
+          const t = i / steps;
+          const x = t * w;
+          const ph = t * Math.PI * 6 + vizT * 1.5 + s * Math.PI;
+          let level = 0.4;
+          if (live && vizFreq) {
+            const bin = Math.floor(t * (vizFreq.length * 0.6));
+            level = 0.2 + vizFreq[bin] / 255 * 0.8;
+          }
+          const y = midY + Math.sin(ph) * amp * level;
+          vizCtx.fillStyle = `hsl(${hues[s]}, 90%, 60%)`;
+          vizCtx.beginPath();
+          vizCtx.arc(x, y, Math.max(1.5, 2 + level * 3), 0, Math.PI * 2);
+          vizCtx.fill();
+        }
+      }
+      vizCtx.strokeStyle = "rgba(255,255,255,0.25)";
+      vizCtx.lineWidth = 1;
+      for (let i = 0; i < steps; i += 8) {
+        const t = i / steps;
+        const x = t * w;
+        const ph = t * Math.PI * 6 + vizT * 1.5;
+        const y1 = midY + Math.sin(ph) * amp * 0.8;
+        const y2 = midY + Math.sin(ph + Math.PI) * amp * 0.8;
+        vizCtx.beginPath();
+        vizCtx.moveTo(x, y1);
+        vizCtx.lineTo(x, y2);
+        vizCtx.stroke();
+      }
+    }
+    function vizDrawParticles(w, h, live) {
+      vizCtx.fillStyle = "rgba(0,0,0,0.35)";
+      vizCtx.fillRect(0, 0, w, h);
+      const bass = live ? vizBass() : 0.15;
+      const cx = w / 2, cy = h / 2;
+      if (bass > 0.45 && vizParts.length < 300) {
+        const n = Math.floor((bass - 0.4) * 40);
+        for (let i = 0; i < n; i++) {
+          const a = Math.random() * Math.PI * 2;
+          const sp = 1 + Math.random() * (2 + bass * 6);
+          vizParts.push({ x: cx, y: cy, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: 1, hue: Math.random() * 360 });
+        }
+      }
+      vizParts = vizParts.filter((p) => p.life > 0);
+      vizParts.forEach((p) => {
+        p.x += p.vx;
+        p.y += p.vy;
+        p.vy += 0.02;
+        p.life -= 0.012;
+        vizCtx.fillStyle = `hsla(${p.hue}, 90%, 60%, ${Math.max(0, p.life)})`;
+        vizCtx.beginPath();
+        vizCtx.arc(p.x, p.y, Math.max(0.5, p.life * 3), 0, Math.PI * 2);
+        vizCtx.fill();
+      });
+      vizCtx.beginPath();
+      vizCtx.arc(cx, cy, 8 + bass * 30, 0, Math.PI * 2);
+      vizCtx.fillStyle = "rgba(255,255,255,0.9)";
+      vizCtx.fill();
+    }
+    function vizDrawRipples(w, h, live) {
+      vizCtx.fillStyle = "rgba(0,0,0,0.30)";
+      vizCtx.fillRect(0, 0, w, h);
+      const cx = w / 2, cy = h / 2;
+      const bass = live ? vizBass() : 0.15;
+      const maxR = Math.hypot(w, h) * 0.55;
+      if (bass > 0.5 && (!vizRipples.length || vizRipples[vizRipples.length - 1].r > maxR * 0.12)) {
+        vizRipples.push({ r: 4, hue: Math.random() * 360 });
+      }
+      vizRipples = vizRipples.filter((rp) => rp.r < maxR);
+      vizRipples.forEach((rp) => {
+        rp.r += 2 + bass * 6;
+        const alpha = Math.max(0, 1 - rp.r / maxR);
+        vizCtx.beginPath();
+        vizCtx.arc(cx, cy, rp.r, 0, Math.PI * 2);
+        vizCtx.strokeStyle = `hsla(${rp.hue}, 90%, 65%, ${alpha})`;
+        vizCtx.lineWidth = 3;
+        vizCtx.stroke();
+      });
+      vizCtx.beginPath();
+      vizCtx.arc(cx, cy, 6 + bass * 24, 0, Math.PI * 2);
+      vizCtx.fillStyle = "rgba(255,255,255,0.85)";
+      vizCtx.fill();
+    }
     function vizDraw() {
       if (!vizOverlay || vizOverlay.hidden) return;
       vizRaf = requestAnimationFrame(vizDraw);
@@ -2665,7 +3003,18 @@
       if (vizMode === 0) vizDrawWaves(w, h, live);
       else if (vizMode === 1) vizDrawBars(w, h, live);
       else if (vizMode === 2) vizDrawCircle(w, h, live);
-      else vizDrawTunnel(w, h, live);
+      else if (vizMode === 3) vizDrawTunnel(w, h, live);
+      else if (vizMode === 4) vizDrawSpiral(w, h, live);
+      else if (vizMode === 5) vizDrawGrid(w, h, live);
+      else if (vizMode === 6) vizDrawRain(w, h, live);
+      else if (vizMode === 7) vizDrawStars(w, h, live);
+      else if (vizMode === 8) vizDrawMirror(w, h, live);
+      else if (vizMode === 9) vizDrawFire(w, h, live);
+      else if (vizMode === 10) vizDrawBubbles(w, h, live);
+      else if (vizMode === 11) vizDrawRadar(w, h, live);
+      else if (vizMode === 12) vizDrawHelix(w, h, live);
+      else if (vizMode === 13) vizDrawParticles(w, h, live);
+      else vizDrawRipples(w, h, live);
     }
     function vizOpen() {
       if (!vizOverlay) return;
@@ -4155,6 +4504,11 @@
       midnight:{ bg: "#070d1d", panel: "rgba(17,30,62,.84)", panelRgb: "17,30,62", panel2: "rgba(26,48,95,.86)", text: "#eff6ff", muted: "#9bb2d4", accent: "#93c5fd", accentStrong: "#3b82f6", violet: "#818cf8", border: "rgba(147,197,253,.22)", accentRgb: "147,197,253", violetRgb: "129,140,248" }
     };
 
+    const THEME_LABELS = {
+      aurora: "Aurora", ocean: "Oceano", purple: "Nebulosa", sunset: "Pôr do sol",
+      forest: "Floresta", rose: "Rosa noturno", cyber: "Cyber neon", amber: "Âmbar",
+      mono: "Monocromático", dracula: "Drácula", matcha: "Matcha", midnight: "Azul meia-noite"
+    };
     function applyPlayerTheme(themeName, announce = false) {
       const name = PLAYER_THEMES[themeName] ? themeName : "aurora";
       const theme = PLAYER_THEMES[name];
@@ -4172,13 +4526,41 @@
       root.style.setProperty("--accent-rgb", theme.accentRgb);
       root.style.setProperty("--violet-rgb", theme.violetRgb);
       document.body.dataset.theme = name;
-      if (themeSelect) themeSelect.value = name;
+      document.querySelectorAll("#theme-list .theme-btn").forEach((b) => {
+        b.classList.toggle("active", b.dataset.theme === name);
+      });
       try { localStorage.setItem(THEME_STORAGE_KEY, name); } catch (_) {}
-      if (announce) setStatus(`Tema "${themeSelect?.selectedOptions?.[0]?.textContent || name}" aplicado.`);
+      if (announce) setStatus(`Tema "${THEME_LABELS[name] || name}" aplicado.`);
     }
 
-    const themeSelect = document.getElementById("theme-select");
-    themeSelect?.addEventListener("change", () => applyPlayerTheme(themeSelect.value, true));
+    /* Engrenagem de tema: abre o painel com os 12 temas. */
+    const themeGearBtn = document.getElementById("theme-gear-btn");
+    const themePanel = document.getElementById("theme-panel");
+    const themePanelClose = document.getElementById("theme-panel-close");
+    const themeList = document.getElementById("theme-list");
+    if (themeList) {
+      Object.keys(PLAYER_THEMES).forEach((key) => {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "theme-btn";
+        b.dataset.theme = key;
+        b.textContent = THEME_LABELS[key] || key;
+        b.addEventListener("click", () => {
+          applyPlayerTheme(key, true);
+          if (themePanel) themePanel.hidden = true;
+        });
+        themeList.appendChild(b);
+      });
+    }
+    if (themeGearBtn) themeGearBtn.addEventListener("click", () => {
+      if (themePanel) themePanel.hidden = !themePanel.hidden;
+    });
+    if (themePanelClose) themePanelClose.addEventListener("click", () => {
+      if (themePanel) themePanel.hidden = true;
+    });
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && themePanel && !themePanel.hidden) themePanel.hidden = true;
+    });
     let savedTheme = "aurora";
     try { savedTheme = localStorage.getItem(THEME_STORAGE_KEY) || "aurora"; } catch (_) {}
     applyPlayerTheme(savedTheme, false);
