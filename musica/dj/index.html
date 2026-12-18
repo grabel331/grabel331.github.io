@@ -380,6 +380,23 @@ const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 let actx = null;
 let masterGain = null;
 const decks = {};
+/* Ruído de vinil do scratch: um buffer de ruído marrom (grave, como o atrito
+   da agulha no sulco) compartilhado pelos decks e pelos estalos. */
+let scratchNoiseBuf = null;
+function makeScratchNoiseBuffer(ctx) {
+  if (scratchNoiseBuf) return scratchNoiseBuf;
+  const len = ctx.sampleRate * 2;
+  const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+  const data = buf.getChannelData(0);
+  let last = 0;
+  for (let i = 0; i < len; i++) {
+    const white = Math.random() * 2 - 1;
+    last = (last + 0.02 * white) / 1.02;
+    data[i] = last * 3.5;
+  }
+  scratchNoiseBuf = buf;
+  return buf;
+}
 function initAudio() {
   if (actx) return true;
   try {
@@ -406,11 +423,43 @@ function initAudio() {
       xGain.gain.value = 0.707;
       source.connect(low); low.connect(mid); mid.connect(high);
       high.connect(deckGain); deckGain.connect(xGain); xGain.connect(masterGain);
-      decks[name] = { audio, source, low, mid, high, deckGain, xGain, cue: 0, peaks: null, duration: 0, loaded: false };
+      /* Camada de vinil do scratch (sobreposta à música): ruído em loop por
+         um passa-banda; ganho 0 quando não está riscando. A frequência e o
+         volume seguem a velocidade da mão — rápido = agudo e alto, devagar
+         = grave e baixo. Entra no deckGain, então respeita volume do deck,
+         crossfader e volume geral. */
+      const scratchSrc = actx.createBufferSource();
+      scratchSrc.buffer = makeScratchNoiseBuffer(actx);
+      scratchSrc.loop = true;
+      const scratchFilter = actx.createBiquadFilter();
+      scratchFilter.type = "bandpass";
+      scratchFilter.frequency.value = 1200;
+      scratchFilter.Q.value = 1.2;
+      const scratchGain = actx.createGain();
+      scratchGain.gain.value = 0;
+      scratchSrc.connect(scratchFilter); scratchFilter.connect(scratchGain); scratchGain.connect(deckGain);
+      scratchSrc.start();
+      decks[name] = { audio, source, low, mid, high, deckGain, xGain, scratchFilter, scratchGain, cue: 0, peaks: null, duration: 0, loaded: false };
     });
     applyXfade();
     return true;
   } catch (_) { actx = null; return false; }
+}
+/* Estalo de vinil (crackle): um grãozinho de ruído agudo, curto, por cima. */
+function scratchPop(d) {
+  if (!actx || !d || !d.deckGain) return;
+  const t = actx.currentTime;
+  const src = actx.createBufferSource();
+  src.buffer = makeScratchNoiseBuffer(actx);
+  const hp = actx.createBiquadFilter();
+  hp.type = "highpass"; hp.frequency.value = 2500 + Math.random() * 3000;
+  const g = actx.createGain();
+  g.gain.setValueAtTime(0, t);
+  g.gain.linearRampToValueAtTime(0.15 + Math.random() * 0.2, t + 0.002);
+  g.gain.exponentialRampToValueAtTime(0.001, t + 0.02 + Math.random() * 0.02);
+  src.connect(hp); hp.connect(g); g.connect(d.deckGain);
+  src.start(t, Math.random() * 1.5, 0.05);
+  src.stop(t + 0.06);
 }
 function resumeAudio() {
   if (actx && actx.state === "suspended") actx.resume().catch(() => {});
@@ -654,13 +703,17 @@ function bindDeck(name) {
     saveDJState();
   });
   // Jog wheel: arrastar risca (scratch) — o áudio continua tocando enquanto
-  // arrasta, então o "esfregar" faz o barulho de scratch de verdade.
+  // arrasta, então o "esfregar" faz o barulho de scratch de verdade, e por
+  // cima vai o som do disco: ruído de vinil cuja frequência e volume seguem
+  // a velocidade da mão, mais estalos (crackle) aleatórios.
   const jog = $("jog-" + lower);
   let scratching = false, startX = 0, startTime = 0, wasPlaying = false;
+  let lastX = 0, lastT = 0, lastPop = 0;
   jog.addEventListener("pointerdown", (e) => {
     initAudio(); resumeAudio();
     if (!decks[name] || !decks[name].audio.src) return;
     scratching = true; startX = e.clientX; startTime = decks[name].audio.currentTime;
+    lastX = e.clientX; lastT = performance.now(); lastPop = 0;
     wasPlaying = !decks[name].audio.paused;
     if (!wasPlaying) decks[name].audio.play().catch(() => {}); // toca pra riscar com som
     jog.setPointerCapture(e.pointerId);
@@ -671,10 +724,31 @@ function bindDeck(name) {
     const dur = decks[name].audio.duration || 0;
     if (!dur) return;
     decks[name].audio.currentTime = clamp(startTime + dx * 0.02, 0, dur);
+    /* Velocidade da mão (px/ms) -> som do disco: rápido = agudo e alto. */
+    const now = performance.now();
+    const dt = Math.max(1, now - lastT);
+    const speed = Math.abs(e.clientX - lastX) / dt;
+    lastX = e.clientX; lastT = now;
+    const d = decks[name];
+    if (actx && d && d.scratchFilter && d.scratchGain) {
+      const t = actx.currentTime;
+      const freq = 600 + Math.min(speed, 6) * 500; // 600–3600 Hz
+      const vol = Math.min(0.45, speed * 0.12);
+      d.scratchFilter.frequency.setTargetAtTime(freq, t, 0.03);
+      d.scratchGain.gain.setTargetAtTime(vol, t, 0.03);
+    }
+    if (now - lastPop > 40 && Math.random() < 0.35) {
+      lastPop = now;
+      scratchPop(d);
+    }
   });
   const endScratch = () => {
     if (!scratching) return;
     scratching = false;
+    const d = decks[name];
+    if (actx && d && d.scratchGain) {
+      d.scratchGain.gain.setTargetAtTime(0, actx.currentTime, 0.05); // some o disco
+    }
     if (!wasPlaying) decks[name].audio.pause(); // volta ao estado de antes
     saveDJState();
   };
