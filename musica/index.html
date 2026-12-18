@@ -1811,11 +1811,11 @@
 
   <div id="strobe-overlay" class="strobe-overlay" hidden role="dialog" aria-label="Estrobo">
     <div class="strobe-center">
-      <p id="strobe-warning" class="strobe-warning">⚠️ Luzes piscando rapidamente.<br>Não use se você tem epilepsia fotossensível.</p>
+      <p id="strobe-warning" class="strobe-warning">⚠️ Luzes piscando 4 a 5 vezes por segundo.<br>Não use se você tem epilepsia fotossensível.</p>
       <div class="strobe-controls">
         <button id="strobe-mode" class="strobe-mode-btn" type="button" title="Trocar o modo do estrobo">Aleatório</button>
         <button id="strobe-slower" class="strobe-speed-btn" type="button" aria-label="Mais devagar">−</button>
-        <span id="strobe-speed" class="strobe-speed">2,5/s</span>
+        <span id="strobe-speed" class="strobe-speed">4,5/s</span>
         <button id="strobe-faster" class="strobe-speed-btn" type="button" aria-label="Mais rápido">+</button>
         <button id="strobe-close" class="strobe-close" type="button" aria-label="Fechar estrobo">✕</button>
       </div>
@@ -2349,9 +2349,10 @@
     const strobeSlowerBtn = document.getElementById("strobe-slower");
     const strobeFasterBtn = document.getElementById("strobe-faster");
     const strobeModeBtn = document.getElementById("strobe-mode");
-    // Velocidades: 2/s, 2,5/s e 3/s. O nível mais rápido usa 350ms (2,86/s) para ficar abaixo do limite de 3.
-    const strobeSpeeds = [500, 400, 350];
-    const strobeSpeedLabels = ["2/s", "2,5/s", "3/s"];
+    // Velocidades: 4/s, 4,5/s e 5/s. Atenção: acima de 3/s entra na faixa
+    // que pode desencadear convulsão em quem tem epilepsia fotossensível (3 a 30 Hz).
+    const strobeSpeeds = [250, 222, 200];
+    const strobeSpeedLabels = ["4/s", "4,5/s", "5/s"];
     // Modos: 0 Aleatório, 1 Fade (gradual), 2 P&B, 3 Arco-íris.
     const strobeModes = ["Aleatório", "Fade", "P&B", "Arco-íris"];
     let strobeMode = 0;
