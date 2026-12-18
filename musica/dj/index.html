@@ -66,8 +66,10 @@
     width: 130px;
     height: 130px;
     border-radius: 50%;
-    background: radial-gradient(circle at 35% 35%, #2a3348, #12161f 70%);
-    border: 2px solid #2b3548;
+    background: #0a0a0a;
+    background-image: repeating-radial-gradient(circle at 50% 50%, #0a0a0a 0 2px, #1f1f1f 2px 3px, #0a0a0a 3px 5px);
+    border: 2px solid #262626;
+    box-shadow: 0 0 0 3px #101010, inset 0 0 24px rgba(0,0,0,0.9);
     position: relative;
     cursor: grab;
     touch-action: none;
@@ -79,23 +81,31 @@
     content: "";
     position: absolute;
     left: 50%;
-    top: 6px;
-    width: 4px;
-    height: 26px;
-    margin-left: -2px;
-    background: #e8eaf0;
+    top: 50%;
+    width: 3px;
+    height: 50%;
+    margin-left: -1.5px;
+    background: rgba(255,255,255,0.9);
     border-radius: 2px;
   }
   .jog-label {
     position: absolute;
-    inset: 0;
+    left: 50%;
+    top: 50%;
+    width: 46px;
+    height: 46px;
+    margin: -23px 0 0 -23px;
+    border-radius: 50%;
     display: grid;
     place-items: center;
-    font-size: 0.8rem;
-    font-weight: 800;
-    color: #8b98ad;
+    font-size: 0.95rem;
+    font-weight: 900;
+    color: #fff;
     pointer-events: none;
+    box-shadow: 0 0 0 2px rgba(0,0,0,0.4);
   }
+  .deck-a .jog-label { background: #0ea5e9; }
+  .deck-b .jog-label { background: #f97316; }
   .deck-controls { display: flex; gap: 8px; justify-content: center; }
   .dj-btn {
     background: #1d2536;
@@ -110,9 +120,9 @@
   .dj-btn.play { background: #16a34a; border-color: #16a34a; min-width: 64px; }
   .dj-btn.play.playing { background: #dc2626; border-color: #dc2626; }
   .dj-btn.active { border-color: #38bdf8; color: #38bdf8; }
-  .pitch-row, .xfade-row { display: flex; align-items: center; gap: 8px; }
-  .pitch-row label, .xfade-row label { font-size: 0.8rem; color: #aab4c8; min-width: 52px; }
-  .pitch-row input[type="range"], .xfade-row input[type="range"] { flex: 1; accent-color: #38bdf8; }
+  .pitch-row { display: flex; align-items: center; gap: 8px; }
+  .pitch-row label { font-size: 0.8rem; color: #aab4c8; min-width: 52px; }
+  .pitch-row input[type="range"] { flex: 1; accent-color: #38bdf8; }
   .pitch-val { font-size: 0.8rem; font-weight: 700; min-width: 44px; text-align: right; }
   .eq-row { display: flex; justify-content: space-around; gap: 4px; }
   .eq-knob { display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 0; }
@@ -138,19 +148,33 @@
     font-weight: 700;
     cursor: pointer;
   }
-  .mixer {
-    flex: 0 0 170px;
+  .mixer-right {
+    flex: 0 0 110px;
     background: #141926;
     border: 1px solid #232a38;
     border-radius: 12px;
-    padding: 12px;
+    padding: 12px 8px;
     display: flex;
     flex-direction: column;
     gap: 10px;
-    justify-content: center;
+    align-items: center;
   }
-  .mixer h2 { font-size: 0.95rem; margin: 0; text-align: center; }
-  .xfade-labels { display: flex; justify-content: space-between; font-size: 0.75rem; color: #8b98ad; }
+  .mixer-right h2 { font-size: 0.95rem; margin: 0; text-align: center; }
+  .mixer-faders { display: flex; gap: 14px; justify-content: center; flex: 1; }
+  .v-fader { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+  .v-fader input[type="range"] {
+    writing-mode: vertical-lr;
+    direction: rtl;
+    width: 22px;
+    height: 150px;
+    accent-color: #38bdf8;
+    cursor: pointer;
+  }
+  .v-fader label { font-size: 0.72rem; font-weight: 700; }
+  .v-fader-top, .v-fader-bottom { font-size: 0.85rem; font-weight: 800; }
+  .v-fader-top { color: #38bdf8; }
+  .v-fader-bottom { color: #fb923c; }
+  .v-fader-val { font-size: 0.7rem; font-weight: 700; color: #8b98ad; min-height: 1em; }
   .library { margin-top: 14px; background: #141926; border: 1px solid #232a38; border-radius: 12px; padding: 12px; }
   .lib-head { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
   .lib-head strong { font-size: 0.95rem; }
@@ -185,9 +209,34 @@
   }
   .lib-load.load-a { border-color: #38bdf8; color: #38bdf8; }
   .lib-load.load-b { border-color: #fb923c; color: #fb923c; }
-  @media (max-width: 760px) {
-    .mixer { flex: 1 1 100%; order: 3; }
+  .rotate-hint {
+    display: none;
+    text-align: center;
+    font-size: 0.85rem;
+    color: #fbbf24;
+    background: #1c1917;
+    border: 1px solid #44403c;
+    border-radius: 8px;
+    padding: 8px 10px;
+    margin-bottom: 10px;
+  }
+  @media (max-width: 760px) and (orientation: portrait) {
+    .mixer-right { flex: 1 1 100%; order: 3; }
     .jog { width: 110px; height: 110px; }
+    .rotate-hint { display: block; }
+  }
+  /* Celular deitado (paisagem): 2 decks lado a lado, tudo mais compacto. */
+  @media (max-width: 900px) and (orientation: landscape) {
+    .decks { flex-wrap: nowrap; }
+    .deck { flex: 1 1 0; min-width: 0; padding: 8px; gap: 6px; }
+    .jog { width: 84px; height: 84px; }
+    .jog-label { width: 36px; height: 36px; margin: -18px 0 0 -18px; font-size: 0.8rem; }
+    .wave { height: 52px; }
+    .eq-knob input[type="range"] { height: 64px; }
+    .mixer-right { flex: 0 0 96px; order: 0; padding: 8px 4px; }
+    .v-fader input[type="range"] { height: 110px; }
+    .library { margin-top: 8px; }
+    .lib-list { max-height: 200px; }
   }
 </style>
 </head>
@@ -197,6 +246,7 @@
   <h1>🎧 Modo DJ</h1>
 </header>
 <main>
+  <div class="rotate-hint">📱 Gire o celular para o modo DJ ficar deitado (2 decks lado a lado).</div>
   <section class="decks">
     <div class="deck deck-a" data-deck="A">
       <div class="deck-title"><span class="deck-name">Deck A</span><span class="deck-track" id="track-a">Nenhuma música</span></div>
@@ -224,19 +274,6 @@
       </div>
     </div>
 
-    <div class="mixer">
-      <h2>Mixer</h2>
-      <div class="xfade-row">
-        <label for="xfade">Crossfader</label>
-        <input type="range" id="xfade" min="0" max="1" step="0.01" value="0.5">
-      </div>
-      <div class="xfade-labels"><span>◀ A</span><span>B ▶</span></div>
-      <div class="xfade-row">
-        <label for="master">Geral</label>
-        <input type="range" id="master" min="0" max="1" step="0.01" value="0.9">
-      </div>
-    </div>
-
     <div class="deck deck-b" data-deck="B">
       <div class="deck-title"><span class="deck-name">Deck B</span><span class="deck-track" id="track-b">Nenhuma música</span></div>
       <canvas class="wave" id="wave-b" width="600" height="70"></canvas>
@@ -260,6 +297,23 @@
       <div class="load-row">
         <button class="load-btn" id="file-b" type="button">📁 Arquivo local</button>
         <input id="file-input-b" type="file" accept="audio/*" hidden>
+      </div>
+    </div>
+
+    <div class="mixer mixer-right">
+      <h2>Mixer</h2>
+      <div class="mixer-faders">
+        <div class="v-fader">
+          <span class="v-fader-top">A</span>
+          <input type="range" id="xfade" min="0" max="1" step="0.01" value="0.5" aria-label="Crossfader">
+          <span class="v-fader-bottom">B</span>
+          <label for="xfade">Crossfader</label>
+        </div>
+        <div class="v-fader">
+          <span class="v-fader-val" id="master-val">90%</span>
+          <input type="range" id="master" min="0" max="1" step="0.01" value="0.9" aria-label="Volume geral">
+          <label for="master">Geral</label>
+        </div>
       </div>
     </div>
   </section>
@@ -329,16 +383,78 @@ function resumeAudio() {
 }
 function applyXfade() {
   if (!actx) return;
-  const x = Number($("xfade").value); // 0 = só A, 1 = só B (equal power)
+  // Crossfader vertical: em cima = A, embaixo = B (o slider tem o máximo em cima).
+  const x = 1 - Number($("xfade").value); // 0 = só A, 1 = só B (equal power)
   decks.A.xGain.gain.value = Math.cos(x * Math.PI / 2);
   decks.B.xGain.gain.value = Math.sin(x * Math.PI / 2);
+}
+
+/* ---------- Estado salvo: atualizar a página continua como estava ---------- */
+const DJ_STATE_KEY = "gp_dj_state_v1";
+const pendingRestore = {};
+function saveDJState() {
+  try {
+    const state = { xfade: Number($("xfade").value), master: Number($("master").value), decks: {} };
+    ["A", "B"].forEach((name) => {
+      const d = decks[name];
+      const lower = name.toLowerCase();
+      if (!d || !d.audio.src) return;
+      state.decks[name] = {
+        src: d.audio.src,
+        title: $("track-" + lower).textContent,
+        currentTime: d.audio.currentTime,
+        playbackRate: d.audio.playbackRate,
+        eqLow: Number($("eq-low-" + lower).value),
+        eqMid: Number($("eq-mid-" + lower).value),
+        eqHigh: Number($("eq-high-" + lower).value),
+        gain: Number($("gain-" + lower).value),
+        cue: d.cue,
+        playing: !d.audio.paused,
+      };
+    });
+    localStorage.setItem(DJ_STATE_KEY, JSON.stringify(state));
+  } catch (_) {}
+}
+function restoreDJState() {
+  let state = null;
+  try { state = JSON.parse(localStorage.getItem(DJ_STATE_KEY) || "null"); } catch (_) {}
+  if (!state) return;
+  if (typeof state.xfade === "number") $("xfade").value = String(state.xfade);
+  if (typeof state.master === "number") $("master").value = String(state.master);
+  Object.keys(state.decks || {}).forEach((name) => {
+    const s = state.decks[name];
+    const lower = name.toLowerCase();
+    if (!s || !s.src) return;
+    if (s.src.indexOf("blob:") === 0) {
+      // Arquivo local não sobrevive ao reload.
+      $("track-" + lower).textContent = s.title + " (arquivo local — selecione de novo)";
+      return;
+    }
+    pendingRestore[name] = s;
+    // Restaura os controles (pitch, EQ, volume) via os handlers existentes.
+    if (typeof s.playbackRate === "number") {
+      $("pitch-" + lower).value = String(s.playbackRate);
+      $("pitch-" + lower).dispatchEvent(new Event("input", { bubbles: true }));
+    }
+    [["eq-low", "eqLow"], ["eq-mid", "eqMid"], ["eq-high", "eqHigh"], ["gain", "gain"]].forEach(([id, key]) => {
+      const val = s[key];
+      if (typeof val === "number") {
+        $(id + "-" + lower).value = String(val);
+        $(id + "-" + lower).dispatchEvent(new Event("input", { bubbles: true }));
+      }
+    });
+    loadTrack(name, s.src, s.title, { autoplay: false, restore: true });
+  });
+  initAudio();
+  applyXfade();
+  if (masterGain && typeof state.master === "number") masterGain.gain.value = state.master;
 }
 
 /* ---------- Carregar faixa num deck ---------- */
 function formatTitle(name) {
   return name.replace(/\.(mp3|ogg|wav|m4a|flac)$/i, "").replace(/[-_]+/g, " ").trim();
 }
-function loadTrack(name, url, title) {
+function loadTrack(name, url, title, opts) {
   initAudio(); resumeAudio();
   const d = decks[name];
   if (!d) return;
@@ -347,8 +463,10 @@ function loadTrack(name, url, title) {
   d.cue = 0; d.peaks = null; d.duration = 0; d.loaded = false;
   $("track-" + name.toLowerCase()).textContent = title;
   setPlayUI(name, false);
-  d.audio.play().catch(() => {});
+  if (!opts || opts.autoplay !== false) d.audio.play().catch(() => {});
   drawWave(name);
+  // Não salva durante a restauração, senão sobrescreve a posição salva com 0.
+  if (!opts || !opts.restore) saveDJState();
 }
 async function loadPeaks(name) {
   const d = decks[name];
@@ -429,6 +547,7 @@ function togglePlay(name) {
   if (!d || !d.audio.src) return;
   if (d.audio.paused) d.audio.play().catch(() => {});
   else d.audio.pause();
+  saveDJState();
 }
 function cuePress(name) {
   initAudio(); resumeAudio();
@@ -441,6 +560,7 @@ function cuePress(name) {
     d.audio.pause();
     d.audio.currentTime = d.cue;
   }
+  saveDJState();
 }
 function syncDeck(name) {
   const other = name === "A" ? "B" : "A";
@@ -460,12 +580,25 @@ function bindDeck(name) {
   const audio = $("audio-" + lower);
   audio.addEventListener("play", () => setPlayUI(name, true));
   audio.addEventListener("pause", () => setPlayUI(name, false));
-  audio.addEventListener("loadedmetadata", () => { decks[name].duration = audio.duration; });
+  audio.addEventListener("loadedmetadata", () => {
+    decks[name].duration = audio.duration;
+    // Restaura posição e play/pause salvos (depois do reload).
+    const s = pendingRestore[name];
+    if (s) {
+      delete pendingRestore[name];
+      if (typeof s.currentTime === "number" && audio.duration) {
+        audio.currentTime = Math.min(s.currentTime, audio.duration);
+      }
+      if (typeof s.cue === "number") decks[name].cue = s.cue;
+      if (s.playing) audio.play().catch(() => {});
+    }
+  });
   audio.addEventListener("loadeddata", () => { decks[name].loaded = true; loadPeaks(name).then(() => drawWave(name)); });
   $("pitch-" + lower).addEventListener("input", (e) => {
     const rate = Number(e.target.value);
     audio.playbackRate = rate;
     $("pitch-val-" + lower).textContent = Math.round((rate - 1) * 100) + "%";
+    saveDJState();
   });
   const bindEq = (id, node, valId, fmt) => {
     $(id).addEventListener("input", (e) => {
@@ -473,6 +606,7 @@ function bindDeck(name) {
       initAudio(); resumeAudio();
       if (decks[name]) decks[name][node].gain.value = v;
       $(valId).textContent = fmt(v);
+      saveDJState();
     });
   };
   bindEq("eq-low-" + lower, "low", "eq-low-val-" + lower, (v) => (v > 0 ? "+" : "") + v + " dB");
@@ -483,8 +617,10 @@ function bindDeck(name) {
     initAudio();
     if (decks[name]) decks[name].deckGain.gain.value = v;
     $("gain-val-" + lower).textContent = Math.round(v * 100) + "%";
+    saveDJState();
   });
-  // Jog wheel: arrastar risca (scratch) — pausa, move o tempo, solta e volta.
+  // Jog wheel: arrastar risca (scratch) — o áudio continua tocando enquanto
+  // arrasta, então o "esfregar" faz o barulho de scratch de verdade.
   const jog = $("jog-" + lower);
   let scratching = false, startX = 0, startTime = 0, wasPlaying = false;
   jog.addEventListener("pointerdown", (e) => {
@@ -492,7 +628,7 @@ function bindDeck(name) {
     if (!decks[name] || !decks[name].audio.src) return;
     scratching = true; startX = e.clientX; startTime = decks[name].audio.currentTime;
     wasPlaying = !decks[name].audio.paused;
-    decks[name].audio.pause();
+    if (!wasPlaying) decks[name].audio.play().catch(() => {}); // toca pra riscar com som
     jog.setPointerCapture(e.pointerId);
   });
   jog.addEventListener("pointermove", (e) => {
@@ -505,7 +641,8 @@ function bindDeck(name) {
   const endScratch = () => {
     if (!scratching) return;
     scratching = false;
-    if (wasPlaying) decks[name].audio.play().catch(() => {});
+    if (!wasPlaying) decks[name].audio.pause(); // volta ao estado de antes
+    saveDJState();
   };
   jog.addEventListener("pointerup", endScratch);
   jog.addEventListener("pointercancel", endScratch);
@@ -529,12 +666,19 @@ function bindDeck(name) {
   });
 }
 ["A", "B"].forEach(bindDeck);
-$("xfade").addEventListener("input", () => { initAudio(); applyXfade(); });
+$("xfade").addEventListener("input", () => { initAudio(); applyXfade(); saveDJState(); });
 $("master").addEventListener("input", (e) => {
   initAudio();
   if (masterGain) masterGain.gain.value = Number(e.target.value);
+  $("master-val").textContent = Math.round(Number(e.target.value) * 100) + "%";
+  saveDJState();
 });
 requestAnimationFrame(tickWaves);
+// Salva o estado a cada 2s (pra posição acompanhar) e ao sair da página.
+setInterval(saveDJState, 2000);
+window.addEventListener("pagehide", saveDJState);
+// Restaura o estado salvo (músicas, posição, controles) depois do reload.
+restoreDJState();
 
 /* ---------- Biblioteca: mesma lista de /musica/ (GitHub API + cache) ---------- */
 let allTracks = [];
