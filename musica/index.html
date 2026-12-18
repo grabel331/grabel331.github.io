@@ -1427,6 +1427,83 @@
       overflow: hidden;
     }
     .add-pl-panel[hidden] { display: none; }
+    .eq-panel {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      z-index: 200;
+      width: min(340px, calc(100vw - 24px));
+      max-height: min(80vh, 520px);
+      display: flex;
+      flex-direction: column;
+      background: rgba(var(--panel-rgb), 0.8);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      box-shadow: 0 18px 50px rgba(0, 0, 0, 0.5);
+      overflow: auto;
+      padding: 12px;
+    }
+    .eq-panel[hidden] { display: none; }
+    .eq-presets {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin: 10px 0 4px;
+    }
+    .eq-preset-btn {
+      background: var(--panel-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 6px 12px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .eq-preset-btn.active {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+    .eq-bands {
+      display: flex;
+      justify-content: space-around;
+      gap: 4px;
+      padding: 10px 4px 4px;
+    }
+    .eq-band {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
+    }
+    .eq-band-value {
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: var(--muted);
+      min-height: 1em;
+    }
+    .eq-band-slider {
+      writing-mode: vertical-lr;
+      direction: rtl;
+      width: 22px;
+      height: 130px;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+    .eq-band-label {
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: var(--text);
+      text-align: center;
+    }
+    .eq-open-btn {
+      font-size: 0.95rem;
+      padding: 10px 14px;
+    }
 
     /* Aviso rápido (toast) e destaque do seletor de playlist. */
     .toast {
@@ -1677,6 +1754,7 @@
   <header class="topbar">
     <div class="topbar-left">
       <button id="strobe-btn" class="mini-btn strobe-btn" type="button" title="Estrobo — luzes piscando em tela cheia">⚡ Estrobo</button>
+      <button id="eq-btn" class="mini-btn eq-open-btn" type="button" title="Equalizador">🎚️ Equalizador</button>
     </div>
     <div class="topbar-right">
       <label class="theme-picker" title="Escolher tema">
@@ -1718,6 +1796,15 @@
       <button id="add-pl-panel-close" class="mini-btn" type="button" aria-label="Fechar">✕</button>
     </div>
     <ul id="add-pl-list" class="add-pl-list"></ul>
+  </div>
+
+  <div id="eq-panel" class="eq-panel" hidden role="dialog" aria-label="Equalizador">
+    <div class="add-pl-panel-head">
+      <strong>Equalizador</strong>
+      <button id="eq-panel-close" class="mini-btn" type="button" aria-label="Fechar">✕</button>
+    </div>
+    <div id="eq-presets" class="eq-presets" role="group" aria-label="Predefinições"></div>
+    <div id="eq-bands" class="eq-bands"></div>
   </div>
 
   <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
@@ -3502,6 +3589,25 @@
     let eqFreqData = null;
     let eqReady = false;
     let eqRafId = 0;
+    // Equalizador: 5 bandas (grave a agudo), ganho de -12 a +12 dB.
+    const EQ_BANDS = [
+      { label: "Grave", freq: 60, type: "lowshelf" },
+      { label: "Médio-grave", freq: 230, type: "peaking" },
+      { label: "Médio", freq: 910, type: "peaking" },
+      { label: "Médio-agudo", freq: 3600, type: "peaking" },
+      { label: "Agudo", freq: 14000, type: "highshelf" },
+    ];
+    const EQ_PRESETS = {
+      "Normal": [0, 0, 0, 0, 0],
+      "Pop": [2, 1, -1, 2, 3],
+      "Rock": [4, 2, -2, 2, 4],
+      "Rap": [6, 3, 1, 1, 2],
+      "Trap": [8, 3, -1, 0, 2],
+      "Drill": [5, 2, 1, 3, 2],
+    };
+    let eqFilters = [];
+    let eqGains = [0, 0, 0, 0, 0];
+    let eqPreset = "Normal";
 
     function eqSizeCanvas() {
       if (!eqCanvas || !playerEl) return;
@@ -3524,7 +3630,17 @@
         eqAnalyser = eqAudioCtx.createAnalyser();
         eqAnalyser.fftSize = 256;
         eqAnalyser.smoothingTimeConstant = 0.75;
-        source.connect(eqAnalyser);
+        // Equalizador: 5 filtros em série entre a fonte e o analisador.
+        eqFilters = EQ_BANDS.map((band, i) => {
+          const f = eqAudioCtx.createBiquadFilter();
+          f.type = band.type;
+          f.frequency.value = band.freq;
+          f.gain.value = eqGains[i] || 0;
+          return f;
+        });
+        let node = source;
+        eqFilters.forEach((f) => { node.connect(f); node = f; });
+        node.connect(eqAnalyser);
         eqAnalyser.connect(eqAudioCtx.destination);
         eqFreqData = new Uint8Array(eqAnalyser.frequencyBinCount);
         eqReady = true;
@@ -3533,9 +3649,17 @@
         eqAudioCtx = null;
         eqAnalyser = null;
         eqFreqData = null;
+        eqFilters = [];
         eqReady = false;
         return false;
       }
+    }
+
+    /* Aplica os ganhos do equalizador aos filtros (cria o áudio se preciso). */
+    function eqApplyGains() {
+      if (!eqInitAudio()) return;
+      eqFilters.forEach((f, i) => { if (f) f.gain.value = eqGains[i] || 0; });
+      if (eqAudioCtx && eqAudioCtx.state === "suspended") eqAudioCtx.resume().catch(() => {});
     }
 
     function eqDraw() {
@@ -3598,6 +3722,85 @@
       // som sempre passa. Só paramos a animação e desenhamos as barrinhas baixas.
       eqDraw(); // barrinhas baixas/paradas
     }
+
+    /* Painel do equalizador: predefinições + 5 barras verticais. */
+    const eqBtn = document.getElementById("eq-btn");
+    const eqPanel = document.getElementById("eq-panel");
+    const eqPanelClose = document.getElementById("eq-panel-close");
+    const eqPresetsEl = document.getElementById("eq-presets");
+    const eqBandsEl = document.getElementById("eq-bands");
+    function eqFormatGain(v) { return (v > 0 ? "+" : "") + v + " dB"; }
+    function eqBuildPanel() {
+      if (!eqPresetsEl || !eqBandsEl || eqBandsEl.children.length) return;
+      Object.keys(EQ_PRESETS).forEach((name) => {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "eq-preset-btn" + (name === eqPreset ? " active" : "");
+        b.textContent = name;
+        b.dataset.preset = name;
+        b.addEventListener("click", () => eqApplyPreset(name));
+        eqPresetsEl.appendChild(b);
+      });
+      EQ_BANDS.forEach((band, i) => {
+        const wrap = document.createElement("div");
+        wrap.className = "eq-band";
+        const val = document.createElement("span");
+        val.className = "eq-band-value";
+        val.textContent = eqFormatGain(eqGains[i]);
+        const slider = document.createElement("input");
+        slider.type = "range";
+        slider.className = "eq-band-slider";
+        slider.min = "-12";
+        slider.max = "12";
+        slider.step = "1";
+        slider.value = String(eqGains[i]);
+        slider.setAttribute("aria-label", band.label);
+        slider.addEventListener("input", () => {
+          eqGains[i] = Number(slider.value);
+          val.textContent = eqFormatGain(eqGains[i]);
+          eqPreset = "Manual";
+          eqMarkPreset();
+          eqApplyGains();
+        });
+        const label = document.createElement("span");
+        label.className = "eq-band-label";
+        label.textContent = band.label;
+        wrap.append(val, slider, label);
+        eqBandsEl.appendChild(wrap);
+      });
+    }
+    function eqMarkPreset() {
+      if (!eqPresetsEl) return;
+      eqPresetsEl.querySelectorAll(".eq-preset-btn").forEach((b) => {
+        b.classList.toggle("active", b.dataset.preset === eqPreset);
+      });
+    }
+    function eqApplyPreset(name) {
+      const gains = EQ_PRESETS[name];
+      if (!gains) return;
+      eqPreset = name;
+      eqGains = gains.slice();
+      eqMarkPreset();
+      if (eqBandsEl) {
+        [...eqBandsEl.querySelectorAll(".eq-band")].forEach((wrap, i) => {
+          const slider = wrap.querySelector(".eq-band-slider");
+          const val = wrap.querySelector(".eq-band-value");
+          if (slider) slider.value = String(eqGains[i]);
+          if (val) val.textContent = eqFormatGain(eqGains[i]);
+        });
+      }
+      eqApplyGains();
+    }
+    function eqTogglePanel() {
+      if (!eqPanel) return;
+      if (eqPanel.hidden) { eqBuildPanel(); eqPanel.hidden = false; }
+      else eqPanel.hidden = true;
+    }
+    if (eqBtn) eqBtn.addEventListener("click", (e) => { e.stopPropagation(); eqTogglePanel(); });
+    if (eqPanelClose) eqPanelClose.addEventListener("click", () => { if (eqPanel) eqPanel.hidden = true; });
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && eqPanel && !eqPanel.hidden) eqPanel.hidden = true;
+    });
 
     window.addEventListener("resize", () => { eqSizeCanvas(); eqDraw(); });
     eqSizeCanvas();
