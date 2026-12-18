@@ -481,12 +481,11 @@
     }
 
     .playlist-select {
-      /* O seletor é filho direto da caixa de ferramentas (coluna flex), então
-         não pode ter flex-basis/grow: numa coluna, isso vira altura e o
-         seletor esticava até virar uma caixa gigante. Largura total, altura
-         natural de um seletor. */
-      flex: none;
-      width: 100%;
+      /* O seletor está dentro da linha de ações (flex em linha), então o
+         flex-basis vale para a largura: ele cresce para ocupar o espaço
+         depois do M3U. Não usar flex aqui quando ele é filho direto da
+         caixa de ferramentas (coluna), pois aí vira altura e estica. */
+      flex: 1 1 160px;
       max-width: 100%;
     }
 
@@ -1955,8 +1954,7 @@
           <button id="clear-search-btn" class="mini-btn" type="button" title="Limpar busca">Limpar</button>
         </div>
 
-        <!-- Criar playlist logo abaixo da busca, acima do seletor de playlists:
-             quando cria, a playlist aparece no seletor logo embaixo. -->
+        <!-- Criar playlist logo abaixo da busca. -->
         <div class="playlist-create-row">
           <input
             id="new-playlist-input"
@@ -1968,9 +1966,6 @@
           />
           <button id="create-playlist-btn" class="mini-btn" type="button">+ Playlist</button>
         </div>
-        <select id="active-playlist-select" class="playlist-select" aria-label="Selecionar playlist para gerenciar">
-          <option value="">Sem playlist ativa</option>
-        </select>
 
         <div id="artist-filter-chip" class="artist-filter-chip" hidden>
           <span>Cantor: <strong id="artist-filter-name"></strong></span>
@@ -2001,6 +1996,12 @@
             <button id="export-playlists-btn" class="mini-btn" type="button" title="Exportar playlists e favoritos em JSON">Exportar</button>
             <button id="import-playlists-btn" class="mini-btn" type="button" title="Importar playlists e favoritos de um JSON">Importar</button>
             <button id="export-m3u-btn" class="mini-btn" type="button" title="Baixar lista M3U com todas as músicas da raiz para o AIMP">M3U</button>
+            <!-- Seletor da playlist ativa: fica aqui, junto das ações de gerenciar
+                 e exportar (Editar, Excluir, Exportar, Importar, M3U), depois do
+                 M3U — é uma coisa separada do criar playlist, que fica lá em cima. -->
+            <select id="active-playlist-select" class="playlist-select" aria-label="Selecionar playlist para gerenciar">
+              <option value="">Sem playlist ativa</option>
+            </select>
             <input id="import-playlists-file" type="file" accept="application/json,.json" hidden />
           </div>
         </div>
