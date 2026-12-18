@@ -6,20 +6,36 @@
 <title>DJ — Músicas</title>
 <style>
   * { box-sizing: border-box; }
+  /* Mesmas variáveis do tema do player de Músicas (gp_player_theme_v1) —
+     o DJ segue o tema escolhido no player. Padrão: Aurora. */
+  :root {
+    --bg: #070b14;
+    --panel: rgba(17,25,42,.78);
+    --panel-rgb: 17,25,42;
+    --panel-2: rgba(27,38,62,.82);
+    --text: #f4f7fb;
+    --muted: #9aa9c2;
+    --accent: #67e8f9;
+    --accent-strong: #38bdf8;
+    --violet: #a78bfa;
+    --border: rgba(148,163,184,.18);
+    --accent-rgb: 103,232,249;
+    --violet-rgb: 167,139,250;
+  }
   body {
     margin: 0;
-    background: #0b0e14;
-    color: #e8eaf0;
+    background: var(--bg);
+    color: var(--text);
     font-family: "Segoe UI", system-ui, sans-serif;
   }
-  a { color: #7cc4ff; }
+  a { color: var(--accent); }
   .topbar {
     display: flex;
     align-items: center;
     gap: 12px;
     padding: 10px 14px;
-    background: #11151f;
-    border-bottom: 1px solid #232a38;
+    background: var(--panel);
+    border-bottom: 1px solid var(--border);
   }
   .topbar h1 { font-size: 1.05rem; margin: 0; }
   .topbar .back { font-size: 0.9rem; }
@@ -33,8 +49,8 @@
   .deck {
     flex: 1 1 320px;
     min-width: 0;
-    background: #141926;
-    border: 1px solid #232a38;
+    background: var(--panel);
+    border: 1px solid var(--border);
     border-radius: 12px;
     padding: 12px;
     display: flex;
@@ -47,7 +63,7 @@
   .deck-name { font-weight: 800; font-size: 0.95rem; }
   .deck-track {
     font-size: 0.85rem;
-    color: #aab4c8;
+    color: var(--muted);
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -55,8 +71,8 @@
   .wave {
     width: 100%;
     height: 70px;
-    background: #0a0d13;
-    border: 1px solid #232a38;
+    background: var(--bg);
+    border: 1px solid var(--border);
     border-radius: 8px;
     cursor: pointer;
     touch-action: none;
@@ -108,9 +124,9 @@
   .deck-b .jog-label { background: #f97316; }
   .deck-controls { display: flex; gap: 8px; justify-content: center; }
   .dj-btn {
-    background: #1d2536;
-    color: #e8eaf0;
-    border: 1px solid #2b3548;
+    background: var(--panel-2);
+    color: var(--text);
+    border: 1px solid var(--border);
     border-radius: 8px;
     padding: 10px 16px;
     font-size: 0.9rem;
@@ -119,29 +135,29 @@
   }
   .dj-btn.play { background: #16a34a; border-color: #16a34a; min-width: 64px; }
   .dj-btn.play.playing { background: #dc2626; border-color: #dc2626; }
-  .dj-btn.active { border-color: #38bdf8; color: #38bdf8; }
+  .dj-btn.active { border-color: var(--accent); color: var(--accent); }
   .pitch-row { display: flex; align-items: center; gap: 8px; }
-  .pitch-row label { font-size: 0.8rem; color: #aab4c8; min-width: 52px; }
-  .pitch-row input[type="range"] { flex: 1; accent-color: #38bdf8; }
+  .pitch-row label { font-size: 0.8rem; color: var(--muted); min-width: 52px; }
+  .pitch-row input[type="range"] { flex: 1; accent-color: var(--accent); }
   .pitch-val { font-size: 0.8rem; font-weight: 700; min-width: 44px; text-align: right; }
   .eq-row { display: flex; justify-content: space-around; gap: 4px; }
   .eq-knob { display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 0; }
-  .eq-knob .eq-val { font-size: 0.7rem; font-weight: 700; color: #8b98ad; min-height: 1em; }
+  .eq-knob .eq-val { font-size: 0.7rem; font-weight: 700; color: var(--muted); min-height: 1em; }
   .eq-knob input[type="range"] {
     writing-mode: vertical-lr;
     direction: rtl;
     width: 22px;
     height: 96px;
-    accent-color: #38bdf8;
+    accent-color: var(--accent);
     cursor: pointer;
   }
   .eq-knob label { font-size: 0.72rem; font-weight: 700; }
   .load-row { display: flex; gap: 8px; }
   .load-btn {
     flex: 1;
-    background: #1d2536;
-    color: #e8eaf0;
-    border: 1px solid #2b3548;
+    background: var(--panel-2);
+    color: var(--text);
+    border: 1px solid var(--border);
     border-radius: 8px;
     padding: 9px 10px;
     font-size: 0.85rem;
@@ -150,8 +166,8 @@
   }
   .mixer-right {
     flex: 0 0 110px;
-    background: #141926;
-    border: 1px solid #232a38;
+    background: var(--panel);
+    border: 1px solid var(--border);
     border-radius: 12px;
     padding: 12px 8px;
     display: flex;
@@ -167,14 +183,14 @@
     direction: rtl;
     width: 22px;
     height: 150px;
-    accent-color: #38bdf8;
+    accent-color: var(--accent);
     cursor: pointer;
   }
   .v-fader label { font-size: 0.72rem; font-weight: 700; }
   .v-fader-top, .v-fader-bottom { font-size: 0.85rem; font-weight: 800; }
   .v-fader-top { color: #38bdf8; }
   .v-fader-bottom { color: #fb923c; }
-  .v-fader-val { font-size: 0.7rem; font-weight: 700; color: #8b98ad; min-height: 1em; }
+  .v-fader-val { font-size: 0.7rem; font-weight: 700; color: var(--muted); min-height: 1em; }
   .fader-wrap { position: relative; display: flex; justify-content: center; }
   .tick {
     position: absolute;
@@ -182,39 +198,39 @@
     transform: translateX(-50%);
     width: 10px;
     height: 2px;
-    background: #8b98ad;
+    background: var(--muted);
     border-radius: 1px;
     pointer-events: none;
     z-index: 1;
   }
-  .tick.mid { width: 14px; height: 3px; background: #e8eaf0; }
-  .library { margin-top: 14px; background: #141926; border: 1px solid #232a38; border-radius: 12px; padding: 12px; }
+  .tick.mid { width: 14px; height: 3px; background: var(--text); }
+  .library { margin-top: 14px; background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 12px; }
   .lib-head { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
   .lib-head strong { font-size: 0.95rem; }
   .lib-head input[type="search"] {
     flex: 1;
     min-width: 140px;
-    background: #0a0d13;
-    color: #e8eaf0;
-    border: 1px solid #2b3548;
+    background: var(--bg);
+    color: var(--text);
+    border: 1px solid var(--border);
     border-radius: 8px;
     padding: 8px 10px;
     font-size: 0.9rem;
   }
-  .lib-status { font-size: 0.85rem; color: #8b98ad; margin: 8px 0; }
+  .lib-status { font-size: 0.85rem; color: var(--muted); margin: 8px 0; }
   .lib-list { list-style: none; margin: 0; padding: 0; max-height: 320px; overflow: auto; }
   .lib-list li {
     display: flex;
     align-items: center;
     gap: 8px;
     padding: 7px 4px;
-    border-bottom: 1px solid #1d2536;
+    border-bottom: 1px solid var(--border);
   }
   .lib-list .lib-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.9rem; }
   .lib-load {
-    background: #1d2536;
-    color: #e8eaf0;
-    border: 1px solid #2b3548;
+    background: var(--panel-2);
+    color: var(--text);
+    border: 1px solid var(--border);
     border-radius: 6px;
     padding: 5px 10px;
     font-weight: 800;
@@ -372,6 +388,60 @@ const GITHUB_BRANCH = "main";
 const MUSIC_FOLDER = "https://raw.githubusercontent.com/0x00g4b/musicas/main/musicas/";
 const CACHE_KEY = "gp_player_tracks_cache_v1";
 const CACHE_TTL_MS = 6 * 60 * 60 * 1000;
+
+/* ---------- Tema do player de Músicas: o DJ segue o tema salvo em
+   gp_player_theme_v1 (o mesmo que a engrenagem do player troca).
+   Não tem engrenagem aqui — troca lá no player que o DJ acompanha. ---------- */
+const THEME_STORAGE_KEY = "gp_player_theme_v1";
+const PLAYER_THEMES = {
+  aurora:  { bg: "#070b14", panel: "rgba(17,25,42,.78)", panelRgb: "17,25,42", panel2: "rgba(27,38,62,.82)", text: "#f4f7fb", muted: "#9aa9c2", accent: "#67e8f9", accentStrong: "#38bdf8", violet: "#a78bfa", border: "rgba(148,163,184,.18)", accentRgb: "103,232,249", violetRgb: "167,139,250" },
+  ocean:   { bg: "#06131b", panel: "rgba(8,35,51,.82)", panelRgb: "8,35,51", panel2: "rgba(12,57,77,.84)", text: "#e5fbff", muted: "#8fb8c5", accent: "#22d3ee", accentStrong: "#06b6d4", violet: "#60a5fa", border: "rgba(103,232,249,.2)", accentRgb: "34,211,238", violetRgb: "96,165,250" },
+  purple:  { bg: "#10091d", panel: "rgba(35,19,57,.82)", panelRgb: "35,19,57", panel2: "rgba(59,33,88,.84)", text: "#faf5ff", muted: "#b9a6cf", accent: "#d8b4fe", accentStrong: "#a855f7", violet: "#818cf8", border: "rgba(216,180,254,.2)", accentRgb: "216,180,254", violetRgb: "129,140,248" },
+  sunset:  { bg: "#1a0b0c", panel: "rgba(55,24,25,.82)", panelRgb: "55,24,25", panel2: "rgba(91,39,31,.84)", text: "#fff7ed", muted: "#d5a99a", accent: "#fdba74", accentStrong: "#f97316", violet: "#fb7185", border: "rgba(253,186,116,.22)", accentRgb: "253,186,116", violetRgb: "251,113,133" },
+  forest:  { bg: "#07130e", panel: "rgba(17,42,31,.82)", panelRgb: "17,42,31", panel2: "rgba(25,67,45,.84)", text: "#effff5", muted: "#9bc3aa", accent: "#86efac", accentStrong: "#22c55e", violet: "#2dd4bf", border: "rgba(134,239,172,.2)", accentRgb: "134,239,172", violetRgb: "45,212,191" },
+  rose:    { bg: "#180a14", panel: "rgba(57,22,47,.82)", panelRgb: "57,22,47", panel2: "rgba(92,31,67,.84)", text: "#fff1f7", muted: "#d0a7bc", accent: "#f9a8d4", accentStrong: "#ec4899", violet: "#c084fc", border: "rgba(249,168,212,.22)", accentRgb: "249,168,212", violetRgb: "192,132,252" },
+  cyber:   { bg: "#050b0d", panel: "rgba(9,30,31,.84)", panelRgb: "9,30,31", panel2: "rgba(12,57,54,.86)", text: "#eaffff", muted: "#7cc8c1", accent: "#5eead4", accentStrong: "#14b8a6", violet: "#bef264", border: "rgba(94,234,212,.25)", accentRgb: "94,234,212", violetRgb: "190,242,100" },
+  amber:   { bg: "#151006", panel: "rgba(54,39,12,.82)", panelRgb: "54,39,12", panel2: "rgba(84,60,15,.84)", text: "#fffbea", muted: "#cbb98c", accent: "#fde68a", accentStrong: "#f59e0b", violet: "#fb923c", border: "rgba(253,230,138,.22)", accentRgb: "253,230,138", violetRgb: "251,146,60" },
+  mono:    { bg: "#0d0d0e", panel: "rgba(33,33,35,.86)", panelRgb: "33,33,35", panel2: "rgba(52,52,55,.9)", text: "#fafafa", muted: "#a3a3a3", accent: "#ffffff", accentStrong: "#d4d4d4", violet: "#737373", border: "rgba(255,255,255,.2)", accentRgb: "255,255,255", violetRgb: "115,115,115" },
+  dracula: { bg: "#14131d", panel: "rgba(38,35,59,.86)", panelRgb: "38,35,59", panel2: "rgba(68,62,95,.88)", text: "#f8f8f2", muted: "#aaa8bb", accent: "#ff79c6", accentStrong: "#bd93f9", violet: "#8be9fd", border: "rgba(255,121,198,.22)", accentRgb: "255,121,198", violetRgb: "139,233,253" },
+  matcha:  { bg: "#10140c", panel: "rgba(34,48,24,.84)", panelRgb: "34,48,24", panel2: "rgba(52,73,32,.86)", text: "#f4fbe9", muted: "#adbd99", accent: "#bef264", accentStrong: "#84cc16", violet: "#a3e635", border: "rgba(190,242,100,.22)", accentRgb: "190,242,100", violetRgb: "163,230,53" },
+  midnight:{ bg: "#070d1d", panel: "rgba(17,30,62,.84)", panelRgb: "17,30,62", panel2: "rgba(26,48,95,.86)", text: "#eff6ff", muted: "#9bb2d4", accent: "#93c5fd", accentStrong: "#3b82f6", violet: "#818cf8", border: "rgba(147,197,253,.22)", accentRgb: "147,197,253", violetRgb: "129,140,248" },
+  cherry:  { bg: "#1a0810", panel: "rgba(58,18,32,.82)", panelRgb: "58,18,32", panel2: "rgba(88,28,48,.84)", text: "#fff1f2", muted: "#e5a8b5", accent: "#fb7185", accentStrong: "#e11d48", violet: "#f472b6", border: "rgba(251,113,133,.22)", accentRgb: "251,113,133", violetRgb: "244,114,182" },
+  lavender:{ bg: "#0e0a1e", panel: "rgba(38,28,68,.82)", panelRgb: "38,28,68", panel2: "rgba(58,42,98,.84)", text: "#f5f3ff", muted: "#b8a8d8", accent: "#c4b5fd", accentStrong: "#8b5cf6", violet: "#a78bfa", border: "rgba(196,181,253,.22)", accentRgb: "196,181,253", violetRgb: "167,139,250" },
+  turquoise:{ bg: "#04181a", panel: "rgba(8,48,52,.82)", panelRgb: "8,48,52", panel2: "rgba(12,72,76,.84)", text: "#ecfeff", muted: "#8fd4cf", accent: "#2dd4bf", accentStrong: "#0d9488", violet: "#22d3ee", border: "rgba(45,212,191,.22)", accentRgb: "45,212,191", violetRgb: "34,211,238" },
+  lime:    { bg: "#0d1505", panel: "rgba(32,52,14,.82)", panelRgb: "32,52,14", panel2: "rgba(48,78,20,.84)", text: "#f7fee7", muted: "#b5d18a", accent: "#a3e635", accentStrong: "#65a30d", violet: "#4ade80", border: "rgba(163,230,53,.22)", accentRgb: "163,230,53", violetRgb: "74,222,128" },
+  peach:   { bg: "#1c0f08", panel: "rgba(62,32,18,.82)", panelRgb: "62,32,18", panel2: "rgba(94,48,26,.84)", text: "#fff7ed", muted: "#e0b894", accent: "#fdba74", accentStrong: "#ea580c", violet: "#fca5a5", border: "rgba(253,186,116,.22)", accentRgb: "253,186,116", violetRgb: "252,165,165" },
+  ice:     { bg: "#0a0f16", panel: "rgba(22,38,56,.82)", panelRgb: "22,38,56", panel2: "rgba(32,56,82,.84)", text: "#f0f9ff", muted: "#a8c4d8", accent: "#bae6fd", accentStrong: "#38bdf8", violet: "#7dd3fc", border: "rgba(186,230,253,.22)", accentRgb: "186,230,253", violetRgb: "125,211,252" },
+  grape:   { bg: "#150a24", panel: "rgba(48,22,78,.82)", panelRgb: "48,22,78", panel2: "rgba(72,32,112,.84)", text: "#faf5ff", muted: "#c4a8e0", accent: "#a855f7", accentStrong: "#9333ea", violet: "#c084fc", border: "rgba(168,85,247,.22)", accentRgb: "168,85,247", violetRgb: "192,132,252" },
+  coffee:  { bg: "#140d08", panel: "rgba(52,36,22,.82)", panelRgb: "52,36,22", panel2: "rgba(78,54,32,.84)", text: "#fdf6ec", muted: "#c8a882", accent: "#e7c496", accentStrong: "#b45309", violet: "#fbbf24", border: "rgba(231,196,150,.22)", accentRgb: "231,196,150", violetRgb: "251,191,36" },
+  mint:    { bg: "#07130f", panel: "rgba(16,46,38,.82)", panelRgb: "16,46,38", panel2: "rgba(24,68,54,.84)", text: "#ecfdf5", muted: "#96c8b2", accent: "#6ee7b7", accentStrong: "#10b981", violet: "#34d399", border: "rgba(110,231,183,.22)", accentRgb: "110,231,183", violetRgb: "52,211,153" },
+  wine:    { bg: "#180608", panel: "rgba(56,16,20,.82)", panelRgb: "56,16,20", panel2: "rgba(84,24,30,.84)", text: "#fef2f2", muted: "#d8a0a4", accent: "#f87171", accentStrong: "#dc2626", violet: "#e11d48", border: "rgba(248,113,113,.22)", accentRgb: "248,113,113", violetRgb: "225,29,72" },
+  silver:  { bg: "#101014", panel: "rgba(40,40,48,.82)", panelRgb: "40,40,48", panel2: "rgba(60,60,72,.84)", text: "#f4f4f5", muted: "#b0b0b8", accent: "#d1d5db", accentStrong: "#9ca3af", violet: "#e5e7eb", border: "rgba(209,213,219,.22)", accentRgb: "209,213,219", violetRgb: "229,231,235" },
+  gold:    { bg: "#171204", panel: "rgba(58,44,10,.82)", panelRgb: "58,44,10", panel2: "rgba(88,66,14,.84)", text: "#fffbeb", muted: "#d4c48a", accent: "#facc15", accentStrong: "#ca8a04", violet: "#f59e0b", border: "rgba(250,204,21,.22)", accentRgb: "250,204,21", violetRgb: "245,158,11" }
+};
+function applyDjTheme(themeName) {
+  const name = PLAYER_THEMES[themeName] ? themeName : "aurora";
+  const t = PLAYER_THEMES[name];
+  const root = document.documentElement;
+  root.style.setProperty("--bg", t.bg);
+  root.style.setProperty("--panel", t.panel);
+  root.style.setProperty("--panel-rgb", t.panelRgb);
+  root.style.setProperty("--panel-2", t.panel2);
+  root.style.setProperty("--text", t.text);
+  root.style.setProperty("--muted", t.muted);
+  root.style.setProperty("--accent", t.accent);
+  root.style.setProperty("--accent-strong", t.accentStrong);
+  root.style.setProperty("--violet", t.violet);
+  root.style.setProperty("--border", t.border);
+  root.style.setProperty("--accent-rgb", t.accentRgb);
+  root.style.setProperty("--violet-rgb", t.violetRgb);
+  document.body.dataset.theme = name;
+}
+try { applyDjTheme(localStorage.getItem(THEME_STORAGE_KEY) || "aurora"); } catch (_) { applyDjTheme("aurora"); }
+/* Se o tema mudar no player (outra aba), o DJ acompanha na hora. */
+window.addEventListener("storage", (e) => {
+  if (e.key === THEME_STORAGE_KEY) applyDjTheme(e.newValue || "aurora");
+});
 
 const $ = (id) => document.getElementById(id);
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
