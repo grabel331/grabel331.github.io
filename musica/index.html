@@ -1535,6 +1535,56 @@
       font-size: 0.95rem;
       padding: 10px 14px;
     }
+    .viz-open-btn {
+      font-size: 0.95rem;
+      padding: 10px 14px;
+    }
+    .viz-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 400;
+      background: #000;
+    }
+    .viz-overlay[hidden] { display: none; }
+    .viz-canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+    .viz-controls {
+      position: absolute;
+      left: 50%;
+      bottom: 18px;
+      transform: translateX(-50%);
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+    .viz-mode-btn {
+      border-radius: 18px;
+      border: 1px solid rgba(255,255,255,.55);
+      background: rgba(90,90,90,.8);
+      color: #fff;
+      font-size: 0.85rem;
+      font-weight: 700;
+      padding: 9px 12px;
+      cursor: pointer;
+      box-shadow: 0 2px 10px rgba(0,0,0,.5);
+    }
+    .viz-close {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      border: 1px solid rgba(255,255,255,.55);
+      background: rgba(90,90,90,.8);
+      color: #fff;
+      font-size: 16px;
+      line-height: 1;
+      cursor: pointer;
+      box-shadow: 0 2px 10px rgba(0,0,0,.5);
+    }
     .strobe-overlay {
       position: fixed;
       inset: 0;
@@ -1762,6 +1812,7 @@
     <div class="topbar-left">
       <button id="strobe-btn" class="mini-btn strobe-btn" type="button" title="Estrobo — luzes piscando em tela cheia">⚡ Estrobo</button>
       <button id="eq-btn" class="mini-btn eq-open-btn" type="button" title="Equalizador">🎚️ Equalizador</button>
+      <button id="viz-btn" class="mini-btn viz-open-btn" type="button" title="Visualizador — animações em tela cheia que reagem à música">✨ Visualizador</button>
       <a id="dj-btn" class="mini-btn dj-open-btn" href="dj/" title="Modo DJ — 2 decks, mixer e biblioteca">🎧 Modo DJ</a>
     </div>
     <div class="topbar-right">
@@ -1827,6 +1878,14 @@
         <button id="strobe-faster" class="strobe-speed-btn" type="button" aria-label="Mais rápido">+</button>
         <button id="strobe-close" class="strobe-close" type="button" aria-label="Fechar estrobo">✕</button>
       </div>
+    </div>
+  </div>
+
+  <div id="viz-overlay" class="viz-overlay" hidden role="dialog" aria-label="Visualizador">
+    <canvas id="viz-canvas" class="viz-canvas"></canvas>
+    <div class="viz-controls">
+      <button id="viz-mode" class="viz-mode-btn" type="button" title="Trocar a visualização">Ondas</button>
+      <button id="viz-close" class="viz-close" type="button" aria-label="Fechar visualizador">✕</button>
     </div>
   </div>
 
@@ -2444,6 +2503,199 @@
     document.addEventListener("keydown", (e) => {
       if (e.key === "Escape" && strobeOverlay && !strobeOverlay.hidden) strobeStop();
     });
+
+    /* Visualizador: tela cheia com animações que reagem à música (estilo Windows Media Player). */
+    const vizBtn = document.getElementById("viz-btn");
+    const vizOverlay = document.getElementById("viz-overlay");
+    const vizCanvas = document.getElementById("viz-canvas");
+    const vizCloseBtn = document.getElementById("viz-close");
+    const vizModeBtn = document.getElementById("viz-mode");
+    const vizModes = ["Ondas", "Barras", "Círculo", "Túnel 3D"];
+    let vizMode = 0;
+    let vizRaf = 0;
+    let vizCtx = null;
+    let vizFreq = null;
+    let vizTime = null;
+    let vizT = 0;
+    let vizRings = [];
+    function vizSize() {
+      if (!vizCanvas) return;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const w = Math.floor(vizCanvas.clientWidth * dpr);
+      const h = Math.floor(vizCanvas.clientHeight * dpr);
+      if (w > 0 && h > 0 && (vizCanvas.width !== w || vizCanvas.height !== h)) {
+        vizCanvas.width = w;
+        vizCanvas.height = h;
+      }
+      vizCtx = vizCanvas.getContext("2d");
+    }
+    function vizBass() {
+      if (!vizFreq) return 0;
+      let s = 0, n = 0;
+      for (let i = 0; i < Math.min(8, vizFreq.length); i++) { s += vizFreq[i]; n++; }
+      return n ? s / n / 255 : 0;
+    }
+    function vizApplyMode() {
+      if (vizModeBtn) vizModeBtn.textContent = vizModes[vizMode];
+      if (vizMode === 3) {
+        vizRings = [];
+        for (let i = 0; i < 14; i++) vizRings.push(i / 14);
+      }
+    }
+    function vizDrawWaves(w, h, live) {
+      // Fundo com rastro: as linhas deixam rastro, estilo Windows Media Player.
+      vizCtx.fillStyle = "rgba(0,0,0,0.30)";
+      vizCtx.fillRect(0, 0, w, h);
+      const midY = h / 2;
+      const colors = ["#38bdf8", "#f472b6", "#a3e635"];
+      for (let line = 0; line < 3; line++) {
+        vizCtx.beginPath();
+        vizCtx.strokeStyle = colors[line];
+        vizCtx.lineWidth = Math.max(2, h * 0.004);
+        vizCtx.shadowColor = colors[line];
+        vizCtx.shadowBlur = 12;
+        const phase = vizT * (1 + line * 0.5) + line * 2.1;
+        for (let x = 0; x <= w; x += 4) {
+          const t = x / w;
+          let y = midY;
+          if (live && vizTime) {
+            const idx = Math.floor(t * (vizTime.length - 1));
+            y = midY + (vizTime[idx] - 128) / 128 * h * 0.32;
+          } else {
+            y = midY + Math.sin(t * Math.PI * 4 + phase) * h * 0.08;
+          }
+          y += (line - 1) * h * 0.06;
+          if (x === 0) vizCtx.moveTo(x, y);
+          else vizCtx.lineTo(x, y);
+        }
+        vizCtx.stroke();
+      }
+      vizCtx.shadowBlur = 0;
+    }
+    function vizDrawBars(w, h, live) {
+      vizCtx.fillStyle = "#000";
+      vizCtx.fillRect(0, 0, w, h);
+      const n = 64;
+      const bw = w / n;
+      for (let i = 0; i < n; i++) {
+        let level = 0;
+        if (live && vizFreq) {
+          const bin = Math.floor((i / n) * (vizFreq.length * 0.7));
+          level = vizFreq[bin] / 255;
+        } else {
+          level = 0.08 + 0.05 * Math.sin(vizT * 2 + i * 0.4);
+        }
+        const bh = Math.max(2, level * h * 0.85);
+        const hue = (i / n) * 280;
+        vizCtx.fillStyle = `hsl(${hue}, 90%, 55%)`;
+        vizCtx.fillRect(i * bw + 1, h - bh, bw - 2, bh);
+      }
+    }
+    function vizDrawCircle(w, h, live) {
+      vizCtx.fillStyle = "#000";
+      vizCtx.fillRect(0, 0, w, h);
+      const cx = w / 2, cy = h / 2;
+      const baseR = Math.min(w, h) * 0.18;
+      const n = 72;
+      for (let i = 0; i < n; i++) {
+        let level = 0;
+        if (live && vizFreq) {
+          const bin = Math.floor((i / n) * (vizFreq.length * 0.7));
+          level = vizFreq[bin] / 255;
+        } else {
+          level = 0.08 + 0.05 * Math.sin(vizT * 2 + i * 0.3);
+        }
+        const a = (i / n) * Math.PI * 2 + vizT * 0.1;
+        const len = baseR * 0.25 + level * baseR * 0.9;
+        const hue = (i / n) * 360;
+        vizCtx.strokeStyle = `hsl(${hue}, 90%, 60%)`;
+        vizCtx.lineWidth = Math.max(2, (Math.min(w, h) / n) * 0.5);
+        vizCtx.beginPath();
+        vizCtx.moveTo(cx + Math.cos(a) * baseR, cy + Math.sin(a) * baseR);
+        vizCtx.lineTo(cx + Math.cos(a) * (baseR + len), cy + Math.sin(a) * (baseR + len));
+        vizCtx.stroke();
+      }
+      vizCtx.beginPath();
+      vizCtx.arc(cx, cy, baseR * 0.55, 0, Math.PI * 2);
+      vizCtx.fillStyle = "rgba(255,255,255,0.08)";
+      vizCtx.fill();
+    }
+    function vizDrawTunnel(w, h, live) {
+      vizCtx.fillStyle = "#000";
+      vizCtx.fillRect(0, 0, w, h);
+      const cx = w / 2, cy = h / 2;
+      const bass = live ? vizBass() : 0.15;
+      const maxR = Math.hypot(w, h) * 0.6;
+      const speed = 0.12 + bass * 0.35;
+      vizRings = vizRings.map((z) => {
+        z += speed * 0.016;
+        return z >= 1 ? z - 1 : z;
+      });
+      vizRings.forEach((z, i) => {
+        const r = Math.pow(z, 2.2) * maxR;
+        const alpha = 0.12 + z * 0.7;
+        const hue = (vizT * 30 + i * 18) % 360;
+        vizCtx.beginPath();
+        vizCtx.arc(cx, cy, Math.max(1, r), 0, Math.PI * 2);
+        vizCtx.strokeStyle = `hsla(${hue}, 90%, 60%, ${alpha})`;
+        vizCtx.lineWidth = Math.max(1, z * 6 + 1);
+        vizCtx.stroke();
+      });
+      const glowR = Math.max(2, maxR * 0.12 * (0.6 + bass));
+      const g = vizCtx.createRadialGradient(cx, cy, 0, cx, cy, glowR);
+      g.addColorStop(0, "rgba(255,255,255,0.9)");
+      g.addColorStop(1, "rgba(255,255,255,0)");
+      vizCtx.fillStyle = g;
+      vizCtx.beginPath();
+      vizCtx.arc(cx, cy, glowR, 0, Math.PI * 2);
+      vizCtx.fill();
+    }
+    function vizDraw() {
+      if (!vizOverlay || vizOverlay.hidden) return;
+      vizRaf = requestAnimationFrame(vizDraw);
+      if (!vizCtx) vizSize();
+      const w = vizCanvas.width, h = vizCanvas.height;
+      if (!w || !h) return;
+      const live = !audio.paused && eqAnalyser && vizFreq && vizTime;
+      if (live) {
+        eqAnalyser.getByteFrequencyData(vizFreq);
+        eqAnalyser.getByteTimeDomainData(vizTime);
+      }
+      vizT += 0.016;
+      if (vizMode === 0) vizDrawWaves(w, h, live);
+      else if (vizMode === 1) vizDrawBars(w, h, live);
+      else if (vizMode === 2) vizDrawCircle(w, h, live);
+      else vizDrawTunnel(w, h, live);
+    }
+    function vizOpen() {
+      if (!vizOverlay) return;
+      eqInitAudio();
+      if (eqAnalyser) {
+        vizFreq = new Uint8Array(eqAnalyser.frequencyBinCount);
+        vizTime = new Uint8Array(eqAnalyser.fftSize);
+      }
+      vizOverlay.hidden = false;
+      vizSize();
+      vizApplyMode();
+      cancelAnimationFrame(vizRaf);
+      vizRaf = requestAnimationFrame(vizDraw);
+    }
+    function vizClose() {
+      if (!vizOverlay) return;
+      vizOverlay.hidden = true;
+      cancelAnimationFrame(vizRaf);
+    }
+    if (vizBtn) vizBtn.addEventListener("click", vizOpen);
+    if (vizCloseBtn) vizCloseBtn.addEventListener("click", vizClose);
+    if (vizModeBtn) vizModeBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      vizMode = (vizMode + 1) % vizModes.length;
+      vizApplyMode();
+    });
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && vizOverlay && !vizOverlay.hidden) vizClose();
+    });
+    window.addEventListener("resize", () => { if (vizOverlay && !vizOverlay.hidden) vizSize(); });
 
     function updateTrackCount() {
       if (!trackCountEl) return;
