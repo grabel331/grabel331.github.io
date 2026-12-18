@@ -302,25 +302,37 @@
       flex-shrink: 0;
     }
 
-    /* Volume vertical, à direita do nome da música (não embaixo). */
-    .now-playing .volume-area {
+    /* Player em duas colunas: conteúdo à esquerda, volume vertical à direita,
+       esticado do topo até a base dos botões play/pausa. */
+    .player-top {
+      display: flex;
+      gap: 14px;
+      align-items: stretch;
+    }
+    .player-main {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+    }
+    .player-main .controls { margin-bottom: 0; }
+    .player > .status { margin-top: 12px; }
+    .player-top .volume-area {
       flex: 0 0 auto;
-      margin-left: auto;
       display: flex;
       flex-direction: column;
       align-items: center;
-      justify-content: center;
-      gap: 4px;
+      gap: 6px;
       padding: 0;
       border-top: none;
       width: auto;
-      align-self: stretch;
     }
-    .now-playing .volume-area #volume {
+    .player-top .volume-area #volume {
       writing-mode: vertical-lr;
       direction: rtl;
       width: 20px;
-      height: 52px;
+      flex: 1;
+      min-height: 80px;
       touch-action: pan-y;
     }
 
@@ -1481,9 +1493,8 @@
       .icon-btn svg { width: 17px; height: 17px; }
       .icon-btn.play-main svg { width: 19px; height: 19px; }
       .icon-btn#prev-btn svg, .icon-btn#next-btn svg { width: 20px; height: 20px; }
-      /* Volume vertical (na now-playing): mais curto no celular. */
-      .now-playing .volume-area #volume { height: 40px; }
-      .now-playing .volume-area .volume-icon { width: 16px; height: 16px; }
+      /* Volume vertical: ícone um pouco menor no celular. */
+      .player-top .volume-area .volume-icon { width: 16px; height: 16px; }
       /* Caixa de ferramentas (busca, abas, playlists): menos padding e menos
          espaco entre as linhas; some o enfeite ":)" e o espacador do topo. */
       .library-tools { padding: 8px 10px; gap: 8px; }
@@ -1514,7 +1525,6 @@
       .icon-btn { width: 34px; height: 34px; }
       .icon-btn.play-main { width: 40px; height: 40px; }
       .icon-btn#prev-btn, .icon-btn#next-btn { width: 46px; height: 46px; }
-      .now-playing .volume-area #volume { height: 36px; }
       .library-tools { padding: 7px 8px; gap: 7px; }
       .search-input, .playlist-input, .playlist-select, .sort-select { padding: 6px 8px; }
       .tab-btn, .mini-btn { padding: 4px 6px; font-size: 0.7rem; }
@@ -1650,6 +1660,8 @@
     </section>
 
     <section class="player" aria-label="Controles do player">
+      <div class="player-top">
+        <div class="player-main">
       <div class="now-playing">
         <div id="cover" class="cover" aria-hidden="true">
           <canvas id="eq-canvas" class="eq-canvas" width="72" height="72" aria-hidden="true"></canvas>
@@ -1657,12 +1669,6 @@
         <div>
           <h1 id="title" class="title">Carregando...</h1>
           <p id="artist" class="artist"></p>
-        </div>
-        <div class="volume-area">
-          <svg class="volume-icon" viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"/>
-          </svg>
-          <input id="volume" type="range" min="0" max="1" step="0.01" value="0.8" aria-label="Volume" />
         </div>
       </div>
 
@@ -1716,6 +1722,14 @@
             <path d="M3 5h10v2H3zM3 11h10v2H3zM3 17h7v2H3zM18 14h2v3h3v2h-3v3h-2v-3h-3v-2h3z"/>
           </svg>
         </button>
+      </div>
+        </div>
+        <div class="volume-area">
+          <svg class="volume-icon" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"/>
+          </svg>
+          <input id="volume" type="range" min="0" max="1" step="0.01" value="0.8" aria-label="Volume" />
+        </div>
       </div>
 
       <div id="status" class="status"></div>
