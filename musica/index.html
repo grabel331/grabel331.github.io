@@ -2150,6 +2150,16 @@
       toastTimer = setTimeout(() => { toastEl.hidden = true; }, 3000);
     }
 
+    /* Destaca o seletor de playlist com um anel colorido que pisca. */
+    function highlightPlaylistSelect() {
+      if (!activePlaylistSelect) return;
+      activePlaylistSelect.classList.remove("attention");
+      void activePlaylistSelect.offsetWidth; // reinicia a animação
+      activePlaylistSelect.classList.add("attention");
+      setTimeout(() => activePlaylistSelect.classList.remove("attention"), 3000);
+      activePlaylistSelect.focus();
+    }
+
     function updateTrackCount() {
       if (!trackCountEl) return;
       const visibleCount = visibleTracks.length;
@@ -2805,7 +2815,8 @@
 
     function toggleTrackInSelectedPlaylist(filename) {
       if (!selectedPlaylistName || !playlists[selectedPlaylistName]) {
-        setStatus("Crie ou selecione uma playlist ao lado antes de adicionar faixas.");
+        showToast("Sem playlist ativa — selecione uma playlist.");
+        highlightPlaylistSelect();
         return;
       }
       const list = playlists[selectedPlaylistName];
@@ -3253,18 +3264,6 @@
 
     if (playerAddPlBtn) playerAddPlBtn.addEventListener("click", (e) => {
       e.stopPropagation();
-      // Sem playlist ativa (e existem playlists): avisa e destaca o seletor.
-      if (!selectedPlaylistName && Object.keys(playlists).length) {
-        showToast("Sem playlist ativa — selecione uma playlist.");
-        if (activePlaylistSelect) {
-          activePlaylistSelect.classList.remove("attention");
-          void activePlaylistSelect.offsetWidth; // reinicia a animação
-          activePlaylistSelect.classList.add("attention");
-          setTimeout(() => activePlaylistSelect.classList.remove("attention"), 3000);
-          activePlaylistSelect.focus();
-        }
-        return;
-      }
       toggleAddPlPanel();
     });
 
