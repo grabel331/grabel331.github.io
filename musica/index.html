@@ -380,11 +380,11 @@
       max-width: 720px;
       display: flex;
       flex-direction: column;
-      gap: 10px;
+      gap: 8px;
       background: var(--panel);
       border: 1px solid var(--border);
       border-radius: 12px;
-      padding: 12px;
+      padding: 10px;
       flex-shrink: 0;
     }
 
@@ -481,16 +481,24 @@
     }
 
     .playlist-select {
-      /* O seletor está dentro da linha de ações (flex em linha), então o
-         flex-basis vale para a largura: ele cresce para ocupar o espaço
-         depois do M3U. Não usar flex aqui quando ele é filho direto da
-         caixa de ferramentas (coluna), pois aí vira altura e estica. */
-      flex: 1 1 160px;
-      max-width: 100%;
+      /* Pequeno e depois do M3U, alinhado à direita: não cresce para ocupar
+         a linha toda (senão vira uma caixa grande embaixo). Não usar
+         flex-grow aqui quando ele é filho direto da caixa de ferramentas
+         (coluna), pois aí vira altura e estica. */
+      flex: 0 0 auto;
+      width: auto;
+      max-width: 160px;
+      margin-left: auto;
+      padding: 6px 8px;
+      font-size: 0.85rem;
     }
 
     .playlist-input {
-      flex: 1 1 180px;
+      /* Mais compacto: base menor, menos padding e fonte um pouco menor.
+         A busca continua grande, só o criar playlist encolhe. */
+      flex: 1 1 140px;
+      padding: 6px 8px;
+      font-size: 0.85rem;
     }
 
     .playlist {
