@@ -26,9 +26,10 @@
         }
         .tools-bar::-webkit-scrollbar { display: none; }
         .tools-bar .ui-btn { white-space: nowrap; }
-        /* Painel da rota */
+        /* Painel da rota: no canto inferior direito (como no Uber), para a
+           busca não ficar em cima da tela tapando o mapa. */
         .route-panel {
-            position: fixed; top: 52px; left: 10px; z-index: 1000; width: 320px; max-width: calc(100vw - 20px);
+            position: fixed; bottom: 10px; right: 10px; top: auto; left: auto; z-index: 1000; width: 320px; max-width: calc(100vw - 20px);
             background: rgba(15, 23, 42, 0.94); color: #f1f5f9; border: 1px solid rgba(255,255,255,0.15);
             border-radius: 14px; padding: 12px; box-shadow: 0 8px 24px rgba(0,0,0,0.5);
             backdrop-filter: blur(8px); max-height: calc(100vh - 70px); overflow-y: auto;
@@ -106,7 +107,7 @@
         .credits { font-size: 0.7rem; opacity: 0.6; margin-top: 8px; line-height: 1.5; }
         .credits a { color: #93c5fd; }
         .toggle-panel {
-            position: fixed; top: 52px; left: 10px; z-index: 1001; display: none;
+            position: fixed; bottom: 10px; right: 10px; top: auto; left: auto; z-index: 1001; display: none;
         }
         /* Faixa da navegação (modo dirigindo) */
         .nav-banner {
@@ -148,9 +149,9 @@
         .compass-btn:hover { background: #10b981; }
         .compass-btn:disabled { opacity: 0.5; cursor: default; }
         @media (max-width: 640px) {
-            .route-panel { top: auto; bottom: 10px; left: 10px; right: 10px; width: auto; max-height: 46vh; }
+            .route-panel { bottom: 10px; right: 10px; left: auto; width: min(320px, calc(100vw - 20px)); max-height: 46vh; }
             .route-panel.hidden-mobile { display: none; }
-            .toggle-panel { display: block; top: auto; bottom: 10px; left: 10px; }
+            .toggle-panel { display: block; bottom: 10px; right: 10px; left: auto; }
             .route-panel.hidden-mobile + .toggle-panel { bottom: 10px; }
         }
         #map .leaflet-top { top: 52px; }
@@ -190,7 +191,7 @@
         <h1><button class="close-panel" id="closePanel" title="Fechar painel">✕</button>🧭 Traçador de Rotas <small>navegação e rotas</small></h1>
         <div class="origin-line">📍 Saindo de: <b id="originName">buscando localização…</b></div>
         <div class="field">
-            <input type="text" id="toInput" placeholder="Para onde? (digite o endereço)" autocomplete="off">
+            <input type="text" id="toInput" placeholder="Para onde você quer ir?" autocomplete="off">
             <div class="sugg" id="toSugg"></div>
         </div>
         <button class="go-btn" id="navBtn" disabled>▶️ Partir</button>
@@ -201,7 +202,7 @@
             <button class="ui-btn mode-btn" data-mode="cycling">🚲 Bicicleta</button>
             <button class="ui-btn mode-btn" data-mode="foot">🚶 A pé</button>
         </div>
-        <div class="msg" id="msg">Digite o destino e toque em "Partir".</div>
+        <div class="msg" id="msg">Digite para onde você quer ir.</div>
         <div class="summary" id="summary"></div>
         <ol class="steps" id="steps"></ol>
         <p class="credits">Mapa: <a href="https://www.openstreetmap.org/copyright" target="_blank">OpenStreetMap</a> • Busca de endereços: <a href="https://nominatim.org/" target="_blank">Nominatim</a> • Rotas: <a href="https://project-osrm.org/" target="_blank">OSRM</a> (código aberto). Toque no mapa para marcar o destino.</p>
@@ -789,13 +790,13 @@
         window.addEventListener('resize', syncToggle);
         syncToggle();
 
-        // O padrão é partir da localização atual (como um GPS): o site pede
-        // a localização ao abrir, para a viagem partir de onde você está.
-        // Não tem Centro como padrão: sem a localização, a viagem não começa
-        // — aparece o botão "Ativar GPS" para liberar. É só digitar o destino
-        // numa caixinha só e tocar em "Traçar rota". O botão "＋ Outro endereço"
-        // revela o campo de origem (dois endereços). O destino já vem como
-        // São Francisco para testar sem digitar.
+        // O padrão é partir da localização atual (como um GPS e como o Uber):
+        // o site pede a localização ao abrir, para a viagem partir de onde
+        // você está. Não tem destino padrão: a caixinha começa vazia, "Para
+        // onde você quer ir?", e a rota só aparece quando você digita o
+        // destino. Sem a localização, a viagem não começa — aparece o botão
+        // "Ativar GPS" para liberar. O botão "Traçador de Rotas" abre a
+        // janelinha com endereço A e B.
         function requestGps() {
             if (!navigator.geolocation) {
                 document.getElementById('originName').textContent = 'ative o GPS';
@@ -813,7 +814,6 @@
                 setGpsActive(false);
             }, GEO_OPTS);
         }
-        setTo({ lat: -23.7552617, lon: -45.4158655, name: 'São Francisco, São Sebastião - SP' });
         requestGps();
     </script>
     <script src="/tema.js?v=21" defer></script>
