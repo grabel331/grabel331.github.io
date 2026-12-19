@@ -232,10 +232,20 @@
       heading: '#ffffff', link: '#d6e4ff', muted: '#d8d2c4',
       card: 'rgba(88,84,76,0.72)', cardborder: 'rgba(255,255,255,0.18)', accent: '#f5f2ec', scheme: 'dark',
       pattern: 'none', patternSize: 'auto'
+    },
+    estrelas: {
+      /* Estrelas — céu 3D animado, igual ao modo Estrelas do visualizador de
+         Músicas: as estrelas voam em direção a você. O fundo é transparente
+         para o canvas de estrelas aparecer; sem ele, a página seria preta. */
+      nome: 'Estrelas', bg: 'transparent', text: '#f4f4f5', navbg: 'rgba(0,0,0,0.72)',
+      navlink: '#ffffff', navborder: 'rgba(255,255,255,0.25)', navhover: 'rgba(255,255,255,0.12)',
+      heading: '#ffffff', link: '#93c5fd', muted: '#c8c8d0',
+      card: 'rgba(10,10,16,0.78)', cardborder: 'rgba(255,255,255,0.20)', accent: '#ffffff', scheme: 'dark',
+      pattern: 'none', patternSize: 'auto'
     }
   };
 
-  var ORDER = ['claro', 'preto', 'cinza-escuro', 'cinza', 'bege', 'areia', 'azul', 'mar', 'verde', 'roxo', 'neon', 'verde-lab', 'azul-lab', 'grafite', 'preto-solido', 'azul-solido', 'verde-solido', 'vermelho-solido', 'roxo-solido', 'cinza-solido'];
+  var ORDER = ['claro', 'preto', 'cinza-escuro', 'cinza', 'bege', 'areia', 'azul', 'mar', 'verde', 'roxo', 'neon', 'verde-lab', 'azul-lab', 'grafite', 'preto-solido', 'azul-solido', 'verde-solido', 'vermelho-solido', 'roxo-solido', 'cinza-solido', 'estrelas'];
 
   var CSS = [
     '/* Tema do site (injetado por tema.js): vale quando <html> tem data-tema */',
@@ -328,9 +338,65 @@
     } catch (e) { return false; }
   }
 
+  /* Céu 3D animado do tema Estrelas: as estrelas voam em direção a você,
+     igual ao modo Estrelas do visualizador de Músicas. Um canvas fixo atrás
+     do conteúdo desenha o céu; trocar de tema para ele. */
+  var starCanvas = null, starCtx = null, starRaf = 0, starStars = [];
+  function starSize() {
+    if (!starCanvas) return;
+    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    var w = Math.floor(window.innerWidth * dpr);
+    var h = Math.floor(window.innerHeight * dpr);
+    if (starCanvas.width !== w || starCanvas.height !== h) {
+      starCanvas.width = w; starCanvas.height = h;
+    }
+  }
+  function starDraw() {
+    if (!starCanvas || !starCtx) return;
+    starSize();
+    var w = starCanvas.width, h = starCanvas.height;
+    starCtx.fillStyle = '#000';
+    starCtx.fillRect(0, 0, w, h);
+    var cx = w / 2, cy = h / 2;
+    var speed = 0.0035; // devagar e suave
+    for (var i = 0; i < starStars.length; i++) {
+      var s = starStars[i];
+      s.z -= speed;
+      if (s.z <= 0.01) { s.z = 1; s.x = Math.random() - 0.5; s.y = Math.random() - 0.5; }
+      var scale = 1 / s.z;
+      var x = cx + s.x * scale * Math.min(w, h) * 0.5;
+      var y = cy + s.y * scale * Math.min(w, h) * 0.5;
+      var size = Math.max(0.5, (1 - s.z) * 3);
+      var alpha = Math.min(1, (1 - s.z) * 1.2);
+      starCtx.fillStyle = 'rgba(255,255,255,' + alpha + ')';
+      starCtx.beginPath();
+      starCtx.arc(x, y, size, 0, Math.PI * 2);
+      starCtx.fill();
+    }
+    starRaf = requestAnimationFrame(starDraw);
+  }
+  function startStars() {
+    stopStars();
+    starCanvas = document.createElement('canvas');
+    starCanvas.id = 'gp-estrelas-canvas';
+    starCanvas.style.cssText = 'position:fixed;inset:0;width:100vw;height:100vh;z-index:-1;pointer-events:none;';
+    document.body.appendChild(starCanvas);
+    starCtx = starCanvas.getContext('2d');
+    starStars = [];
+    for (var i = 0; i < 120; i++) starStars.push({ x: Math.random() - 0.5, y: Math.random() - 0.5, z: Math.random() });
+    starSize();
+    starRaf = requestAnimationFrame(starDraw);
+  }
+  function stopStars() {
+    if (starRaf) { cancelAnimationFrame(starRaf); starRaf = 0; }
+    if (starCanvas && starCanvas.parentNode) starCanvas.parentNode.removeChild(starCanvas);
+    starCanvas = null; starCtx = null; starStars = [];
+  }
+
   function apply(name) {
     if (!THEMES[name]) name = 'claro';
     var t = THEMES[name];
+    if (name === 'estrelas' && !somenteBarra()) { startStars(); } else { stopStars(); }
     var root = document.documentElement;
     if (somenteBarra()) { root.classList.add('gp-somente-barra'); }
     else { root.classList.remove('gp-somente-barra'); }
