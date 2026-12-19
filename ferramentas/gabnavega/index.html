@@ -73,6 +73,25 @@
             background: #2563eb; border-color: #2563eb; color: #fff;
         }
         .gps-btn:hover { background: #1d4ed8; }
+        /* Janelinha do Traçador de Rotas (endereço A e B) */
+        .modal-overlay {
+            position: fixed; inset: 0; z-index: 2000; display: none;
+            background: rgba(0,0,0,0.6); align-items: center; justify-content: center;
+            padding: 16px;
+        }
+        .modal-overlay.on { display: flex; }
+        .modal-card {
+            width: min(420px, calc(100vw - 32px));
+            background: rgba(15, 23, 42, 0.97); color: #f1f5f9;
+            border: 1px solid rgba(255,255,255,0.2); border-radius: 16px;
+            padding: 16px; box-shadow: 0 12px 40px rgba(0,0,0,0.6);
+        }
+        .modal-card h2 { font-size: 1.1rem; margin-bottom: 10px; }
+        .modal-card .close-modal {
+            float: right; background: none; border: none; color: #f1f5f9;
+            font-size: 1.2rem; cursor: pointer; padding: 0 4px; line-height: 1; opacity: 0.8;
+        }
+        .modal-card .close-modal:hover { opacity: 1; }
         .summary { font-size: 0.95rem; font-weight: 700; margin: 6px 0; display: none; }
         .summary span { opacity: 0.75; font-weight: 400; }
         .steps { list-style: none; display: none; }
@@ -174,23 +193,35 @@
             <input type="text" id="toInput" placeholder="Para onde? (digite o endereço)" autocomplete="off">
             <div class="sugg" id="toSugg"></div>
         </div>
-        <button class="go-btn" id="goBtn">Traçar rota</button>
-        <button class="ui-btn origin-toggle" id="originToggle">＋ Outro endereço</button>
-        <div class="field" id="fromField" style="display:none">
-            <input type="text" id="fromInput" placeholder="De onde? (endereço ou cidade)" autocomplete="off">
-            <div class="sugg" id="fromSugg"></div>
-        </div>
+        <button class="go-btn" id="navBtn" disabled>▶️ Partir</button>
+        <button class="ui-btn origin-toggle" id="tracerBtn">🧭 Traçador de Rotas</button>
         <button class="ui-btn gps-btn" id="gpsBtn" style="display:none">📍 Ativar GPS</button>
         <div class="row">
             <button class="ui-btn mode-btn active" data-mode="driving">🚗 Carro</button>
             <button class="ui-btn mode-btn" data-mode="cycling">🚲 Bicicleta</button>
             <button class="ui-btn mode-btn" data-mode="foot">🚶 A pé</button>
         </div>
-        <button class="nav-btn" id="navBtn" disabled>▶️ Navegar (dirigindo)</button>
-        <div class="msg" id="msg">Digite o destino e toque em "Traçar rota".</div>
+        <div class="msg" id="msg">Digite o destino e toque em "Partir".</div>
         <div class="summary" id="summary"></div>
         <ol class="steps" id="steps"></ol>
         <p class="credits">Mapa: <a href="https://www.openstreetmap.org/copyright" target="_blank">OpenStreetMap</a> • Busca de endereços: <a href="https://nominatim.org/" target="_blank">Nominatim</a> • Rotas: <a href="https://project-osrm.org/" target="_blank">OSRM</a> (código aberto). Toque no mapa para marcar o destino.</p>
+    </div>
+
+    <!-- Janelinha do Traçador de Rotas (endereço A e B) -->
+    <div class="modal-overlay" id="tracerModal">
+        <div class="modal-card">
+            <h2><button class="close-modal" id="closeTracer" title="Fechar">✕</button>🧭 Traçador de Rotas</h2>
+            <div class="field">
+                <input type="text" id="popAInput" placeholder="Endereço A — de onde?" autocomplete="off">
+                <div class="sugg" id="popASugg"></div>
+            </div>
+            <div class="field">
+                <input type="text" id="popBInput" placeholder="Endereço B — para onde?" autocomplete="off">
+                <div class="sugg" id="popBSugg"></div>
+            </div>
+            <button class="go-btn" id="popGoBtn">Traçar rota</button>
+            <div class="msg" id="popMsg">Digite os dois endereços e toque em "Traçar rota".</div>
+        </div>
     </div>
 
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
@@ -206,14 +237,15 @@
         var mode = 'driving';
         var routeLayer = null, fromMarker = null, toMarker = null, stepMarkers = [];
 
-        var fromInput = document.getElementById('fromInput');
         var toInput = document.getElementById('toInput');
-        var fromSugg = document.getElementById('fromSugg');
         var toSugg = document.getElementById('toSugg');
+        var popAInput = document.getElementById('popAInput');
+        var popASugg = document.getElementById('popASugg');
+        var popBInput = document.getElementById('popBInput');
+        var popBSugg = document.getElementById('popBSugg');
         var msgEl = document.getElementById('msg');
         var summaryEl = document.getElementById('summary');
         var stepsEl = document.getElementById('steps');
-        var goBtn = document.getElementById('goBtn');
 
         function msg(t) { msgEl.textContent = t; }
 
@@ -264,10 +296,14 @@
             } catch (e) { /* sem rede: ignora */ }
         }
         document.addEventListener('click', function (e) {
-            if (!e.target.closest('.field')) { fromSugg.style.display = 'none'; toSugg.style.display = 'none'; }
+            if (!e.target.closest('.field')) {
+                toSugg.style.display = 'none';
+                if (popASugg) popASugg.style.display = 'none';
+                if (popBSugg) popBSugg.style.display = 'none';
+            }
         });
-        bindSearch(fromInput, fromSugg, function (p) { setFrom(p); });
-        bindSearch(toInput, toSugg, function (p) { setTo(p); });
+        // A busca do destino (painel) e dos endereços A/B (janelinha) é ligada
+        // mais abaixo, depois que o botão do Traçador é criado.
 
         // ---- Nome do lugar (nunca coordenada na caixa) ----
         // Quando toca no mapa, busca o NOME do lugar (rua/bairro/cidade).
@@ -293,7 +329,8 @@
             if (btn) btn.style.display = active ? 'none' : 'block';
         }
         function setFrom(p) {
-            fromPt = p; fromInput.value = p.name;
+            fromPt = p;
+            if (popAInput) popAInput.value = p.name;
             if (fromMarker) map.removeLayer(fromMarker);
             fromMarker = L.marker([p.lat, p.lon], { title: 'Origem' }).addTo(map).bindPopup('🟢 Origem: ' + p.name);
             map.setView([p.lat, p.lon], Math.max(map.getZoom(), 13));
@@ -301,13 +338,18 @@
             // GPS ativo só quando a origem é a localização atual.
             setGpsActive(p.name === 'Minha localização');
             msg('Origem marcada. Agora marque o destino.');
+            // A rota já vem traçada sozinha (o GPS entende): se já tem destino, traça.
+            if (toPt) drawRoute();
         }
         function setTo(p) {
             toPt = p; toInput.value = p.name;
+            if (popBInput) popBInput.value = p.name;
             if (toMarker) map.removeLayer(toMarker);
             toMarker = L.marker([p.lat, p.lon], { title: 'Destino' }).addTo(map).bindPopup('🔴 Destino: ' + p.name);
             map.setView([p.lat, p.lon], Math.max(map.getZoom(), 13));
-            msg('Destino marcado. Toque em "Traçar rota".');
+            msg('Destino marcado.');
+            // A rota já vem traçada sozinha: se já tem origem, traça.
+            if (fromPt) drawRoute();
         }
 
         // Toque no mapa marca o DESTINO (a origem já é a sua localização, GPS).
@@ -334,22 +376,37 @@
             navigator.geolocation.getCurrentPosition(function (pos) {
                 setFrom({ lat: pos.coords.latitude, lon: pos.coords.longitude, name: 'Minha localização' });
                 map.setView([pos.coords.latitude, pos.coords.longitude], 16);
-                if (toPt) drawRoute();
             }, function (err) { msg(geoErrorMessage(err)); }, GEO_OPTS);
         }
         // Bússola no mapa: vai para a localização atual.
         document.getElementById('compassBtn').addEventListener('click', goToMyLocation);
         // Botão "Ativar GPS" (aparece quando o GPS não está ativo).
         document.getElementById('gpsBtn').addEventListener('click', goToMyLocation);
-        // Botão "＋ Outro endereço": mostra o campo de origem (dois endereços).
-        // Ao fechar, volta a usar a localização atual como origem.
-        var customOrigin = false;
-        document.getElementById('originToggle').addEventListener('click', function () {
-            customOrigin = !customOrigin;
-            document.getElementById('fromField').style.display = customOrigin ? 'block' : 'none';
-            this.textContent = customOrigin ? '✕ Voltar para minha localização' : '＋ Outro endereço';
-            if (!customOrigin) requestGps();
+        // Janelinha do Traçador de Rotas (endereço A e B).
+        var tracerModal = document.getElementById('tracerModal');
+        var popMsgEl = document.getElementById('popMsg');
+        function popMsg(t) { popMsgEl.textContent = t; }
+        function openTracer() {
+            if (fromPt && popAInput) popAInput.value = fromPt.name;
+            if (toPt && popBInput) popBInput.value = toPt.name;
+            tracerModal.classList.add('on');
+        }
+        function closeTracer() { tracerModal.classList.remove('on'); }
+        document.getElementById('tracerBtn').addEventListener('click', openTracer);
+        document.getElementById('closeTracer').addEventListener('click', closeTracer);
+        tracerModal.addEventListener('click', function (e) {
+            if (e.target === tracerModal) closeTracer();
         });
+        bindSearch(popAInput, popASugg, function (p) { setFrom(p); });
+        bindSearch(popBInput, popBSugg, function (p) { setTo(p); });
+        document.getElementById('popGoBtn').addEventListener('click', function () {
+            if (!fromPt || !toPt) { popMsg('Digite os dois endereços primeiro (A e B).'); return; }
+            drawRoute();
+            popMsg('Rota traçada. Toque em "Partir" para sair.');
+            closeTracer();
+        });
+        // Busca no painel principal: só o destino (a origem é o GPS).
+        bindSearch(toInput, toSugg, function (p) { setTo(p); });
         document.querySelectorAll('.mode-btn').forEach(function (b) {
             b.addEventListener('click', function () {
                 document.querySelectorAll('.mode-btn').forEach(function (x) { x.classList.remove('active'); });
@@ -393,10 +450,14 @@
             if (type === 'roundabout' || type === 'rotary') return '🔄 Na rotatória';
             return '⬆️ Siga';
         }
+        // Só a rota mais recente vale: se o destino mudar no meio de um
+        // traçado, o resultado velho é descartado.
+        var routeToken = 0;
         async function drawRoute() {
-            if (!fromPt) { msg('Ative o GPS para começar a viagem, ou toque em "Outro endereço" e digite a origem.'); return; }
+            if (!fromPt) { msg('Ative o GPS para começar a viagem, ou toque em "Traçador de Rotas" e digite os dois endereços.'); return; }
             if (!toPt) { msg('Digite o destino primeiro.'); return; }
-            goBtn.disabled = true; msg('Traçando a rota…');
+            var myToken = ++routeToken;
+            msg('Traçando a rota…');
             clearRoute();
             try {
                 var url = 'https://router.project-osrm.org/route/v1/' + mode + '/' +
@@ -404,9 +465,10 @@
                     '?overview=full&geometries=geojson&steps=true';
                 var res = await fetch(url);
                 var data = await res.json();
+                if (myToken !== routeToken) return; // uma rota mais nova já começou
                 if (data.code !== 'Ok' || !data.routes || !data.routes.length) {
                     msg('Não achei rota entre esses dois pontos. Tente outros endereços.');
-                    goBtn.disabled = false; return;
+                    return;
                 }
                 var r = data.routes[0];
                 routeLayer = L.geoJSON(r.geometry, { style: { color: '#2563eb', weight: 5, opacity: 0.9 } }).addTo(map);
@@ -430,13 +492,12 @@
                     stepsEl.appendChild(li);
                 });
                 stepsEl.style.display = 'block';
-                msg('Rota traçada. Toque num passo da lista para ver onde ele fica no mapa.');
+                msg('Rota traçada. Toque em "Partir" para sair.');
             } catch (e) {
+                if (myToken !== routeToken) return;
                 msg('Falha ao traçar a rota (sem conexão com o servidor de rotas). Tente de novo.');
             }
-            goBtn.disabled = false;
         }
-        goBtn.addEventListener('click', drawRoute);
 
         // ---- Modo navegação (dirigindo) ----
         // Seta (triângulo) no mapa seguindo o GPS, faixa com a próxima curva
@@ -598,7 +659,7 @@
             navBanner.classList.remove('on');
             showMap2d();
             if ('speechSynthesis' in window) window.speechSynthesis.cancel();
-            navBtn.textContent = '▶️ Navegar (dirigindo)';
+            navBtn.textContent = '▶️ Partir';
             navBtn.disabled = !(navSteps && navSteps.length >= 2);
             msg('Navegação parada.');
         }
@@ -746,7 +807,6 @@
             navigator.geolocation.getCurrentPosition(function (pos) {
                 setFrom({ lat: pos.coords.latitude, lon: pos.coords.longitude, name: 'Minha localização' });
                 map.setView([pos.coords.latitude, pos.coords.longitude], 14);
-                drawRoute();
             }, function (err) {
                 document.getElementById('originName').textContent = 'ative o GPS';
                 msg(geoErrorMessage(err) + ' Toque em "Ativar GPS" ou na bússola 🧭 para tentar de novo.');
