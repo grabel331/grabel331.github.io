@@ -236,8 +236,10 @@
     estrelas: {
       /* Estrelas — céu 3D animado, igual ao modo Estrelas do visualizador de
          Músicas: as estrelas voam em direção a você. O fundo é transparente
-         para o canvas de estrelas aparecer; sem ele, a página seria preta. */
-      nome: 'Estrelas', bg: 'transparent', text: '#f4f4f5', navbg: 'rgba(0,0,0,0.72)',
+         para o canvas de estrelas aparecer; sem ele, a página seria preta.
+         A barrinha também é transparente, para as estrelas passarem por cima
+         dela (antes ela ficava preta no topo e tapava as estrelas). */
+      nome: 'Estrelas', bg: 'transparent', text: '#f4f4f5', navbg: 'transparent',
       navlink: '#ffffff', navborder: 'rgba(255,255,255,0.25)', navhover: 'rgba(255,255,255,0.12)',
       heading: '#ffffff', link: '#93c5fd', muted: '#c8c8d0',
       card: 'rgba(10,10,16,0.78)', cardborder: 'rgba(255,255,255,0.20)', accent: '#ffffff', scheme: 'dark',
@@ -257,6 +259,8 @@
     '/* A barra mostra o fundo do tema (cor + padrão: pontilhado, quadriculado, listras), igual ao resto da página — não só uma cor sólida */',
     'html[data-tema] nav, html[data-tema] .topbar, html[data-tema] .std-bar { background-color: var(--gp-navbg) !important; background-image: var(--gp-pattern) !important; background-size: var(--gp-pattern-size) !important; background-repeat: repeat !important; border-bottom-color: var(--gp-navborder) !important; backdrop-filter: blur(8px) !important; -webkit-backdrop-filter: blur(8px) !important; }',
     'html[data-tema] nav a, html[data-tema] .topbar a, html[data-tema] .std-bar a, html[data-tema] .header-left a, html[data-tema]:not(.gp-somente-barra) nav a, html[data-tema]:not(.gp-somente-barra) .topbar a, html[data-tema]:not(.gp-somente-barra) .std-bar a, html[data-tema]:not(.gp-somente-barra) .header-left a { color: var(--gp-navlink) !important; }',
+    '/* Tema Estrelas: a barrinha não borra as estrelas atrás dela (sem backdrop-filter), para as estrelas passarem também no topo da página */',
+    'html[data-tema="estrelas"] nav, html[data-tema="estrelas"] .topbar, html[data-tema="estrelas"] .std-bar, html[data-tema="estrelas"] .tempo-head, html[data-tema="estrelas"] .header-left { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }',
     'html[data-tema] nav a:hover, html[data-tema] .topbar a:hover, html[data-tema] .std-bar a:hover, html[data-tema] .header-left a:hover { background: var(--gp-navhover) !important; }',
     'html[data-tema]:not(.gp-somente-barra) h1, html[data-tema]:not(.gp-somente-barra) h2, html[data-tema]:not(.gp-somente-barra) h3, html[data-tema]:not(.gp-somente-barra) h4, html[data-tema]:not(.gp-somente-barra) h5, html[data-tema]:not(.gp-somente-barra) h6 { color: var(--gp-heading) !important; }',
     'html[data-tema]:not(.gp-somente-barra) a { color: var(--gp-link) !important; }',
