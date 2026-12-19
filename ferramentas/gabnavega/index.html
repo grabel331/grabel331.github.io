@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GabNavega — Navegação e rotas</title>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body, html { width: 100%; height: 100%; overflow: hidden; font-family: system-ui, -apple-system, sans-serif; background: #111; }
+        #map { width: 100vw; height: 100vh; }
+        .ui-btn {
+            background: rgba(15, 23, 42, 0.9); color: #f1f5f9;
+            border: 1px solid rgba(255, 255, 255, 0.15); font-weight: 600;
+            font-size: 12px; padding: 8px 12px; border-radius: 10px; cursor: pointer;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.5); backdrop-filter: blur(6px);
+            transition: all 0.2s ease; text-decoration: none; text-align: left; display: inline-block;
+        }
+        .ui-btn:hover { background: #10b981; color: #fff; border-color: #10b981; }
+        .tools-bar {
+            position: fixed; top: 0; left: 0; right: 0; z-index: 1000;
+            display: flex; gap: 6px; padding: 8px 10px; overflow-x: auto;
+            background: rgba(11, 37, 69, 0.92); backdrop-filter: blur(6px);
+            scrollbar-width: none;
+        }
+        .tools-bar::-webkit-scrollbar { display: none; }
+        .tools-bar .ui-btn { white-space: nowrap; }
+        /* Painel da rota */
+        .route-panel {
+            position: fixed; top: 52px; left: 10px; z-index: 1000; width: 320px; max-width: calc(100vw - 20px);
+            background: rgba(15, 23, 42, 0.94); color: #f1f5f9; border: 1px solid rgba(255,255,255,0.15);
+            border-radius: 14px; padding: 12px; box-shadow: 0 8px 24px rgba(0,0,0,0.5);
+            backdrop-filter: blur(8px); max-height: calc(100vh - 70px); overflow-y: auto;
+        }
+        .route-panel h1 { font-size: 1.05rem; margin-bottom: 8px; }
+        .route-panel h1 small { font-weight: 400; opacity: 0.7; font-size: 0.75rem; }
+        .field { position: relative; margin-bottom: 6px; }
+        .field input {
+            width: 100%; padding: 9px 10px; border-radius: 9px; font: inherit; font-size: 0.9rem;
+            border: 1px solid rgba(255,255,255,0.25); background: rgba(255,255,255,0.08); color: #fff;
+        }
+        .field input::placeholder { color: rgba(255,255,255,0.55); }
+        .field input:focus { outline: none; border-color: #10b981; }
+        .sugg {
+            position: absolute; left: 0; right: 0; top: 100%; z-index: 5; display: none;
+            background: #1e293b; border: 1px solid rgba(255,255,255,0.2); border-radius: 9px;
+            overflow: hidden; margin-top: 4px; max-height: 220px; overflow-y: auto;
+        }
+        .sugg div { padding: 9px 10px; font-size: 0.85rem; cursor: pointer; border-bottom: 1px solid rgba(255,255,255,0.08); }
+        .sugg div:last-child { border-bottom: none; }
+        .sugg div:hover { background: #10b981; }
+        .row { display: flex; gap: 6px; margin-bottom: 6px; }
+        .row .ui-btn { flex: 1; text-align: center; }
+        .mode-btn.active { background: #10b981; border-color: #10b981; color: #fff; }
+        .go-btn {
+            width: 100%; padding: 10px; border: none; border-radius: 10px; font: inherit; font-weight: 700;
+            font-size: 0.95rem; background: #10b981; color: #fff; cursor: pointer; margin-bottom: 6px;
+        }
+        .go-btn:hover { background: #059669; }
+        .go-btn:disabled { opacity: 0.5; cursor: default; }
+        .summary { font-size: 0.95rem; font-weight: 700; margin: 6px 0; display: none; }
+        .summary span { opacity: 0.75; font-weight: 400; }
+        .steps { list-style: none; display: none; }
+        .steps li {
+            padding: 8px 6px; border-bottom: 1px solid rgba(255,255,255,0.1);
+            font-size: 0.85rem; cursor: pointer; line-height: 1.4;
+        }
+        .steps li:hover { background: rgba(16,185,129,0.2); }
+        .steps li b { font-weight: 700; }
+        .steps li small { opacity: 0.7; }
+        .msg { font-size: 0.85rem; opacity: 0.8; margin-top: 4px; min-height: 1.1em; }
+        .credits { font-size: 0.7rem; opacity: 0.6; margin-top: 8px; line-height: 1.5; }
+        .credits a { color: #93c5fd; }
+        .toggle-panel {
+            position: fixed; top: 52px; left: 10px; z-index: 1001; display: none;
+        }
+        @media (max-width: 640px) {
+            .route-panel { top: auto; bottom: 10px; left: 10px; right: 10px; width: auto; max-height: 46vh; }
+            .route-panel.hidden-mobile { display: none; }
+            .toggle-panel { display: block; top: auto; bottom: 10px; left: 10px; }
+            .route-panel.hidden-mobile + .toggle-panel { bottom: 10px; }
+        }
+        #map .leaflet-top { top: 52px; }
+    </style>
+</head>
+<body>
+    <nav class="tools-bar">
+        <a href="https://gabrielpereira.net.eu.org" class="ui-btn">Home</a>
+        <a href="https://gabrielpereira.net.eu.org/noticia" class="ui-btn">Notícias</a>
+        <a href="https://gabrielpereira.net.eu.org/musica" class="ui-btn">Músicas</a>
+        <a href="https://gabrielpereira.net.eu.org/radio" class="ui-btn">Rádio</a>
+        <a href="https://gabrielpereira.net.eu.org/tempo" class="ui-btn">Tempo</a>
+        <a href="https://gabrielpereira.net.eu.org/jogos" class="ui-btn">Jogos</a>
+        <a href="https://gabrielpereira.net.eu.org/ferramentas" class="ui-btn">Ferramentas</a>
+        <a href="https://gabrielpereira.net.eu.org/sobre" class="ui-btn">Sobre</a>
+    </nav>
+
+    <div id="map"></div>
+
+    <button class="ui-btn toggle-panel" id="togglePanel" style="display:none">🧭 Rota</button>
+
+    <div class="route-panel" id="routePanel">
+        <h1>🧭 GabNavega <small>navegação e rotas</small></h1>
+        <div class="field">
+            <input type="text" id="fromInput" placeholder="De onde? (endereço ou cidade)" autocomplete="off">
+            <div class="sugg" id="fromSugg"></div>
+        </div>
+        <div class="field">
+            <input type="text" id="toInput" placeholder="Para onde? (endereço ou cidade)" autocomplete="off">
+            <div class="sugg" id="toSugg"></div>
+        </div>
+        <div class="row">
+            <button class="ui-btn" id="swapBtn" title="Trocar origem e destino">⇅ Trocar</button>
+            <button class="ui-btn" id="locBtn" title="Usar minha localização como origem">📍 Onde estou</button>
+        </div>
+        <div class="row">
+            <button class="ui-btn mode-btn active" data-mode="driving">🚗 Carro</button>
+            <button class="ui-btn mode-btn" data-mode="cycling">🚲 Bicicleta</button>
+            <button class="ui-btn mode-btn" data-mode="foot">🚶 A pé</button>
+        </div>
+        <button class="go-btn" id="goBtn">Traçar rota</button>
+        <div class="msg" id="msg">Toque no mapa para marcar origem e destino, ou digite os endereços.</div>
+        <div class="summary" id="summary"></div>
+        <ol class="steps" id="steps"></ol>
+        <p class="credits">Mapa: <a href="https://www.openstreetmap.org/copyright" target="_blank">OpenStreetMap</a> • Busca de endereços: <a href="https://nominatim.org/" target="_blank">Nominatim</a> • Rotas: <a href="https://project-osrm.org/" target="_blank">OSRM</a> (código aberto). Toque no mapa: 1º toque marca a origem, 2º o destino.</p>
+    </div>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script>
+        // GabNavega — navegação com dados abertos (OpenStreetMap + Nominatim + OSRM).
+        var map = L.map('map', { center: [-23.75, -45.68], zoom: 12, minZoom: 3 });
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            maxZoom: 19, attribution: '&copy; OpenStreetMap contributors'
+        }).addTo(map);
+
+        var fromPt = null, toPt = null; // {lat, lon, name}
+        var mode = 'driving';
+        var routeLayer = null, fromMarker = null, toMarker = null, stepMarkers = [];
+
+        var fromInput = document.getElementById('fromInput');
+        var toInput = document.getElementById('toInput');
+        var fromSugg = document.getElementById('fromSugg');
+        var toSugg = document.getElementById('toSugg');
+        var msgEl = document.getElementById('msg');
+        var summaryEl = document.getElementById('summary');
+        var stepsEl = document.getElementById('steps');
+        var goBtn = document.getElementById('goBtn');
+
+        function msg(t) { msgEl.textContent = t; }
+
+        function fmtDist(m) {
+            return m >= 1000 ? (m / 1000).toFixed(1).replace('.', ',') + ' km' : Math.round(m) + ' m';
+        }
+        function fmtDur(s) {
+            var h = Math.floor(s / 3600), m = Math.round((s % 3600) / 60);
+            if (h > 0) return h + 'h ' + (m < 10 ? '0' : '') + m + 'min';
+            return m + ' min';
+        }
+
+        // ---- Busca de endereço (Nominatim) com sugestões ----
+        function bindSearch(input, suggBox, onPick) {
+            var timer = null;
+            input.addEventListener('input', function () {
+                clearTimeout(timer);
+                var q = input.value.trim();
+                if (q.length < 3) { suggBox.style.display = 'none'; suggBox.innerHTML = ''; return; }
+                timer = setTimeout(function () { searchSugg(q, suggBox, onPick); }, 350);
+            });
+            input.addEventListener('keydown', function (e) {
+                if (e.key === 'Enter') { suggBox.style.display = 'none'; }
+            });
+        }
+        async function searchSugg(q, suggBox, onPick) {
+            try {
+                var res = await fetch('https://nominatim.openstreetmap.org/search?format=json&q=' + encodeURIComponent(q) + '&countrycodes=br&limit=6&addressdetails=0', {
+                    headers: { 'Accept': 'application/json' }
+                });
+                var data = await res.json();
+                if (!data.length) { suggBox.style.display = 'none'; suggBox.innerHTML = ''; return; }
+                suggBox.innerHTML = '';
+                data.forEach(function (d) {
+                    var div = document.createElement('div');
+                    div.textContent = d.display_name.split(',').slice(0, 3).join(',');
+                    div.addEventListener('click', function () {
+                        onPick({ lat: parseFloat(d.lat), lon: parseFloat(d.lon), name: div.textContent });
+                        suggBox.style.display = 'none';
+                    });
+                    suggBox.appendChild(div);
+                });
+                suggBox.style.display = 'block';
+            } catch (e) { /* sem rede: ignora */ }
+        }
+        document.addEventListener('click', function (e) {
+            if (!e.target.closest('.field')) { fromSugg.style.display = 'none'; toSugg.style.display = 'none'; }
+        });
+        bindSearch(fromInput, fromSugg, function (p) { setFrom(p); });
+        bindSearch(toInput, toSugg, function (p) { setTo(p); });
+
+        // ---- Marcadores ----
+        function setFrom(p) {
+            fromPt = p; fromInput.value = p.name;
+            if (fromMarker) map.removeLayer(fromMarker);
+            fromMarker = L.marker([p.lat, p.lon], { title: 'Origem' }).addTo(map).bindPopup('🟢 Origem: ' + p.name);
+            map.setView([p.lat, p.lon], Math.max(map.getZoom(), 13));
+            msg('Origem marcada. Agora marque o destino.');
+        }
+        function setTo(p) {
+            toPt = p; toInput.value = p.name;
+            if (toMarker) map.removeLayer(toMarker);
+            toMarker = L.marker([p.lat, p.lon], { title: 'Destino' }).addTo(map).bindPopup('🔴 Destino: ' + p.name);
+            map.setView([p.lat, p.lon], Math.max(map.getZoom(), 13));
+            msg('Destino marcado. Toque em "Traçar rota".');
+        }
+
+        // Toque no mapa: 1º marca a origem, 2º o destino.
+        map.on('click', function (e) {
+            var p = { lat: e.latlng.lat, lon: e.latlng.lng, name: e.latlng.lat.toFixed(5) + ', ' + e.latlng.lng.toFixed(5) };
+            if (!fromPt) setFrom(p);
+            else if (!toPt) setTo(p);
+            else { setFrom(p); toPt = null; toInput.value = ''; if (toMarker) { map.removeLayer(toMarker); toMarker = null; } clearRoute(); msg('Nova origem. Toque no mapa para marcar o destino.'); }
+        });
+
+        // ---- Trocar / Onde estou / modo ----
+        document.getElementById('swapBtn').addEventListener('click', function () {
+            if (!fromPt && !toPt) return;
+            var tmpPt = fromPt; fromPt = toPt; toPt = tmpPt;
+            var tmpVal = fromInput.value; fromInput.value = toInput.value; toInput.value = tmpVal;
+            if (fromMarker) map.removeLayer(fromMarker);
+            if (toMarker) map.removeLayer(toMarker);
+            fromMarker = fromPt ? L.marker([fromPt.lat, fromPt.lon]).addTo(map).bindPopup('🟢 Origem: ' + fromPt.name) : null;
+            toMarker = toPt ? L.marker([toPt.lat, toPt.lon]).addTo(map).bindPopup('🔴 Destino: ' + toPt.name) : null;
+            clearRoute();
+        });
+        document.getElementById('locBtn').addEventListener('click', function () {
+            if (!navigator.geolocation) { msg('Este navegador não permite pegar sua localização.'); return; }
+            msg('Pegando sua localização…');
+            navigator.geolocation.getCurrentPosition(function (pos) {
+                setFrom({ lat: pos.coords.latitude, lon: pos.coords.longitude, name: 'Minha localização' });
+            }, function () { msg('Não consegui pegar sua localização. Permita o acesso no navegador.'); }, { timeout: 10000 });
+        });
+        document.querySelectorAll('.mode-btn').forEach(function (b) {
+            b.addEventListener('click', function () {
+                document.querySelectorAll('.mode-btn').forEach(function (x) { x.classList.remove('active'); });
+                b.classList.add('active');
+                mode = b.getAttribute('data-mode');
+                if (fromPt && toPt) drawRoute();
+            });
+        });
+
+        // ---- Rota (OSRM) ----
+        function clearRoute() {
+            if (routeLayer) { map.removeLayer(routeLayer); routeLayer = null; }
+            stepMarkers.forEach(function (m) { map.removeLayer(m); });
+            stepMarkers = [];
+            summaryEl.style.display = 'none'; stepsEl.style.display = 'none'; stepsEl.innerHTML = '';
+        }
+        function maneuverText(m) {
+            var type = m.type || '', mod = m.modifier || '';
+            var mapTxt = {
+                'depart': '▶️ Saia', 'arrive': '🏁 Você chegou',
+                'turn left': '↩️ Vire à esquerda', 'turn right': '↪️ Vire à direita',
+                'turn slight left': '↖️ Vire levemente à esquerda', 'turn slight right': '↗️ Vire levemente à direita',
+                'turn sharp left': '↩️ Vire bem à esquerda', 'turn sharp right': '↪️ Vire bem à direita',
+                'turn uturn': '🔄 Faça o retorno',
+                'continue': '⬆️ Continue', 'new name': '⬆️ Continue',
+                'merge': '🔀 Entre na via', 'on ramp': '↗️ Pegue a rampa de acesso',
+                'off ramp': '↘️ Saia na rampa', 'fork': '⑂ Mantenha-se na bifurcação',
+                'end of road': '⬆️ Siga até o fim da via',
+                'roundabout': '🔄 Na rotatória', 'rotary': '🔄 Na rotatória',
+                'exit roundabout': '↪️ Saia da rotatória', 'exit rotary': '↪️ Saia da rotatória',
+                'roundabout turn': '🔄 Na rotatória'
+            };
+            var key = type + (mod ? ' ' + mod : '');
+            if (mapTxt[key]) return mapTxt[key];
+            if (type === 'turn') return '↪️ Vire';
+            if (type === 'roundabout' || type === 'rotary') return '🔄 Na rotatória';
+            return '⬆️ Siga';
+        }
+        async function drawRoute() {
+            if (!fromPt || !toPt) { msg('Marque a origem e o destino primeiro.'); return; }
+            goBtn.disabled = true; msg('Traçando a rota…');
+            clearRoute();
+            try {
+                var url = 'https://router.project-osrm.org/route/v1/' + mode + '/' +
+                    fromPt.lon + ',' + fromPt.lat + ';' + toPt.lon + ',' + toPt.lat +
+                    '?overview=full&geometries=geojson&steps=true';
+                var res = await fetch(url);
+                var data = await res.json();
+                if (data.code !== 'Ok' || !data.routes || !data.routes.length) {
+                    msg('Não achei rota entre esses dois pontos. Tente outros endereços.');
+                    goBtn.disabled = false; return;
+                }
+                var r = data.routes[0];
+                routeLayer = L.geoJSON(r.geometry, { style: { color: '#2563eb', weight: 5, opacity: 0.9 } }).addTo(map);
+                map.fitBounds(routeLayer.getBounds().pad(0.15));
+                summaryEl.innerHTML = '🛣️ ' + fmtDist(r.distance) + ' <span>• ⏱️ ' + fmtDur(r.duration) + '</span>';
+                summaryEl.style.display = 'block';
+                var steps = (r.legs && r.legs[0] && r.legs[0].steps) || [];
+                stepsEl.innerHTML = '';
+                steps.forEach(function (s, i) {
+                    var li = document.createElement('li');
+                    var name = (s.name ? ' — <b>' + s.name + '</b>' : '');
+                    var loc = s.maneuver && s.maneuver.location ? s.maneuver.location : null;
+                    li.innerHTML = maneuverText(s.maneuver || {}) + name + ' <small>(' + fmtDist(s.distance || 0) + ')</small>';
+                    if (loc) {
+                        li.addEventListener('click', function () {
+                            map.setView([loc[1], loc[0]], Math.max(map.getZoom(), 15));
+                        });
+                    }
+                    stepsEl.appendChild(li);
+                });
+                stepsEl.style.display = 'block';
+                msg('Rota traçada. Toque num passo da lista para ver onde ele fica no mapa.');
+            } catch (e) {
+                msg('Falha ao traçar a rota (sem conexão com o servidor de rotas). Tente de novo.');
+            }
+            goBtn.disabled = false;
+        }
+        goBtn.addEventListener('click', drawRoute);
+
+        // Painel no celular: botão para mostrar/esconder.
+        var panel = document.getElementById('routePanel');
+        var toggleBtn = document.getElementById('togglePanel');
+        function syncToggle() {
+            if (window.innerWidth <= 640) {
+                toggleBtn.style.display = 'block';
+                panel.classList.add('hidden-mobile');
+            } else {
+                toggleBtn.style.display = 'none';
+                panel.classList.remove('hidden-mobile');
+            }
+        }
+        toggleBtn.addEventListener('click', function () { panel.classList.toggle('hidden-mobile'); });
+        window.addEventListener('resize', syncToggle);
+        syncToggle();
+    </script>
+    <script src="/tema.js?v=21" defer></script>
+</body>
+</html>
