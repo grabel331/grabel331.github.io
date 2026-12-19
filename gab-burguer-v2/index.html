@@ -57,6 +57,12 @@
       background: rgba(255,255,255,0.88); color: #0b2545;
       border-radius: 999px; padding: 4px 10px; white-space: nowrap;
     }
+    /* Versão do jogo, bem pequenininha no canto: pra saber qual versão está
+       no ar quando recarrega a página (o GitHub Pages demora a atualizar). */
+    .ver {
+      position: absolute; right: 8px; bottom: 6px; z-index: 6;
+      font-size: 0.7rem; color: rgba(255,255,255,0.55); pointer-events: none;
+    }
     .powbar {
       position: absolute; top: 44px; left: 8px; z-index: 3;
       display: flex; gap: 6px; pointer-events: none; flex-wrap: wrap;
@@ -202,6 +208,7 @@
         <p id="menuText">Corre, pega hambúrguer, moeda e garrafa d'água. Power-ups ajudam: ímã, escudo, câmera lenta e estrela 2x. Quanto mais come, mais rápido — e mais gordo — fica.</p>
         <p>← → pista • ↑ pula • ↓ desliza • 🚻 banheiro alivia a gordura<br>🧲 ímã • 🛡️ escudo • ⏱️ câmera lenta • ⭐ 2x • 🪙 moeda não engorda • 💧 garrafa não engorda</p>
         <button class="btn" id="startBtn">▶ Jogar</button>
+        <div class="ver" id="verMenu"></div>
       </div>
 
       <div class="overlay" id="bathOv" hidden>
@@ -251,6 +258,7 @@
         <button class="btn" id="againBtn">↻ Jogar de novo</button>
         <button class="btn ghost" id="menuBtn">Menu</button>
       </div>
+      <div class="ver" id="verGame"></div>
     </div>
 
     <div class="touchpad">
@@ -276,6 +284,11 @@
 // Inspirado na jogabilidade do gênero (3 pistas, pulo, deslize, trem).
 const container = document.getElementById('game');
 const MENU_TEXT_HTML = document.getElementById('menuText').innerHTML; // texto normal do menu
+// Versão do jogo, mostrada bem pequenininha no canto (menu e durante o jogo):
+// sobe a cada atualização, pra saber qual versão está no ar quando recarrega.
+const GB2_VERSION = 'v1.2';
+document.getElementById('verMenu').textContent = GB2_VERSION;
+document.getElementById('verGame').textContent = GB2_VERSION;
 const LANE_X = [-2.2, 0, 2.2]; // x de cada pista (-1, 0, 1)
 const SPAWN_Z = -95, KILL_Z = 12;
 // Sem nomes de cidade no jogo: só distância em metros e marcos sem nome.
@@ -331,7 +344,9 @@ let seaTex = null; // v5: textura do mar com listras que se movem
 const clock = { last: 0 };
 
 function mat(color, opts) {
-  return new THREE.MeshLambertMaterial(Object.assign({ color: color }, opts || {}));
+  // MeshStandardMaterial: responde à luz com brilho e rugosidade (tecido,
+  // metal, água) — bem menos chapado que o Lambert, mais perto do realismo.
+  return new THREE.MeshStandardMaterial(Object.assign({ color: color, roughness: 0.75, metalness: 0.0 }, opts || {}));
 }
 // Materiais compartilhados (reuso = performance).
 // Criados só dentro de initThree(), DEPOIS de confirmar que o Three.js
@@ -342,7 +357,7 @@ function initMaterials() {
   asphalt: mat(0x4a4a55), asphaltLight: mat(0x5a5a66),
   sand: mat(0xf2d8a7), sea: mat(0x1d8a99), seaLight: mat(0x2a9d8f),
   white: mat(0xffffff), yellow: mat(0xffd93d), red: mat(0xe63946),
-  skin: mat(0xc98d5f), hair: mat(0x222222), tank: mat(0xe63946), // v5: regata VERMELHA pra destacar
+  skin: mat(0xc98d5f), hair: mat(0x222222), tank: mat(0x9aa0a6), // regata CINZA
   shorts: mat(0x1d3557), blue: mat(0x118ab2), dark: mat(0x222831), // v5: bermuda azul escuro (não vira bloco vermelho)
   green: mat(0x2e9e4f), greenDark: mat(0x1e7a38), trunk: mat(0x8a5a2b),
   bun: mat(0xe8a34c), patty: mat(0x6b3a1f), lettuce: mat(0x7bc043),
@@ -375,21 +390,21 @@ function initMaterials() {
   potTerra: mat(0xc96f4a), awnRed: mat(0xe63946), awnBlue: mat(0x118ab2),
   awnYellow: mat(0xffb703), awnGreen: mat(0x06a77d),
   // GB2: novos materiais
-  gold: mat(0xffd700, { emissive: 0xaa7700 }),
-  silver: mat(0xc0c0c0),
-  sneakerW: mat(0xf8f9fa), sneakerR: mat(0xe63946),
+  gold: mat(0xffd700, { emissive: 0xaa7700, metalness: 0.85, roughness: 0.3 }), // moeda metálica de verdade
+  silver: mat(0xc0c0c0, { metalness: 0.8, roughness: 0.35 }),
+  sneakerW: mat(0xf8f9fa), sneakerR: mat(0xe63946, { roughness: 0.45 }),
   capRed: mat(0xd62828), packTeal: mat(0x06a77d),
   magnetR: mat(0xd62828), magnetS: mat(0xd9d9d9),
   shieldB: mat(0x118ab2, { transparent: true, opacity: 0.45 }),
   clockG: mat(0xffb703, { emissive: 0x664400 }),
-  starY: mat(0xffd700, { emissive: 0xcc9900 }),
+  starY: mat(0xffd700, { emissive: 0xcc9900, metalness: 0.7, roughness: 0.35 }),
   skateDeck: mat(0x7209b7), skateWheel: mat(0x222831),
   barrelBrown: mat(0x8a5a2b), barrelBand: mat(0x555555),
   ballRed: mat(0xe63946), ballBlue: mat(0x118ab2), ballYel: mat(0xffb703),
   kitePink: mat(0xf72585), kiteOrange: mat(0xf3722c),
   catGray: mat(0xe07b39), catWhite: mat(0xf8f9fa), // gato: laranja (antes cinza 0x6c757d sumia no chão cinza)
   truckGreen: mat(0x06a77d), truckCream: mat(0xf5eeda),
-  puddleB: mat(0x0077b6, { transparent: true, opacity: 0.95 }), // poça: azul profundo e quase opaco (antes azul-claro 0x4cc9f0 sumia no chão claro)
+  puddleB: mat(0x0077b6, { transparent: true, opacity: 0.95, roughness: 0.12, metalness: 0.3 }), // poça: azul profundo, molhada e brilhante (antes azul-claro 0x4cc9f0 sumia no chão claro)
   puddleRingW: mat(0xffffff), puddleRingD: mat(0x023e8a),
   puddleHi: mat(0xffffff, { transparent: true, opacity: 0.85 }),
   bottleB: mat(0x48cae4, { transparent: true, opacity: 0.85, emissive: 0x0a4a6b }), // garrafa: azul vivo translúcido com brilho
@@ -418,7 +433,14 @@ function cyl(rt, rb, h, material, x, y, z, seg) {
   return m;
 }
 function sph(r, material, x, y, z, ws, hs) {
-  const m = new THREE.Mesh(new THREE.SphereGeometry(r, ws || 16, hs || 12), material);
+  const m = new THREE.Mesh(new THREE.SphereGeometry(r, ws || 24, hs || 18), material);
+  m.position.set(x || 0, y || 0, z || 0);
+  m.castShadow = true; m.receiveShadow = true;
+  return m;
+}
+function capsule(r, len, material, x, y, z) {
+  // Cápsula (cilindro com as pontas redondas): braço e perna sem quina, menos Minecraft.
+  const m = new THREE.Mesh(new THREE.CapsuleGeometry(r, len, 6, 14), material);
   m.position.set(x || 0, y || 0, z || 0);
   m.castShadow = true; m.receiveShadow = true;
   return m;
@@ -442,6 +464,20 @@ function wheel(r, w, x, y, z) {
   return g;
 }
 // v5: texturas de canvas (baratas, sem assets externos).
+// Céu em gradiente: azul forte em cima, claro no horizonte (perto da cor da neblina).
+function skyTexture() {
+  const cv = document.createElement('canvas');
+  cv.width = 16; cv.height = 512;
+  const c = cv.getContext('2d');
+  const g = c.createLinearGradient(0, 0, 0, 512);
+  g.addColorStop(0, '#3f7fd0');
+  g.addColorStop(0.45, '#7db8e8');
+  g.addColorStop(0.75, '#a8d4f0');
+  g.addColorStop(1, '#cfeef7');
+  c.fillStyle = g; c.fillRect(0, 0, 16, 512);
+  const tex = new THREE.CanvasTexture(cv);
+  return tex;
+}
 function sandTexture() {
   const cv = document.createElement('canvas');
   cv.width = 256; cv.height = 256;
@@ -514,8 +550,19 @@ function initThree() {
   initMaterials();
   try {
     scene = new THREE.Scene();
-  scene.background = new THREE.Color(0x87ceeb);
+  scene.background = skyTexture();
   scene.fog = new THREE.Fog(0x9fd8f7, 35, 105);
+  // Sol visível no céu (círculo claro, sem neblina em cima).
+  const sunDisc = new THREE.Mesh(new THREE.CircleGeometry(3.2, 24),
+    new THREE.MeshBasicMaterial({ color: 0xfff6c9, fog: false }));
+  sunDisc.position.set(-22, 30, -95);
+  sunDisc.lookAt(0, 4.4, 8.2);
+  scene.add(sunDisc);
+  const sunGlow = new THREE.Mesh(new THREE.CircleGeometry(5.5, 24),
+    new THREE.MeshBasicMaterial({ color: 0xfff2cc, transparent: true, opacity: 0.35, fog: false }));
+  sunGlow.position.set(-22, 30, -95.5);
+  sunGlow.lookAt(0, 4.4, 8.2);
+  scene.add(sunGlow);
 
   camera = new THREE.PerspectiveCamera(62, 880 / 540, 0.1, 300);
   camera.position.set(0, 4.4, 8.2);
@@ -529,9 +576,9 @@ function initThree() {
   renderer.outputEncoding = THREE.sRGBEncoding;
   container.appendChild(renderer.domElement);
 
-  hemi = new THREE.HemisphereLight(0xbfe3ff, 0xf2d8a7, 0.85);
+  hemi = new THREE.HemisphereLight(0xbfe3ff, 0xf2d8a7, 1.0);
   scene.add(hemi);
-  sunLight = new THREE.DirectionalLight(0xfff2cc, 1.15);
+  sunLight = new THREE.DirectionalLight(0xfff2cc, 1.3);
   sunLight.position.set(10, 22, 6);
   sunLight.castShadow = true;
   sunLight.shadow.mapSize.set(2048, 2048);
@@ -725,8 +772,8 @@ function buildPlayer() {
   function leg(sideX) {
     const hip = new THREE.Group();
     hip.position.set(sideX, 0.95, 0);
-    const thigh = box(0.17, 0.5, 0.17, M.skin, 0, -0.25, 0);
-    const shin = box(0.14, 0.45, 0.14, M.skin, 0, -0.68, 0);
+    const thigh = capsule(0.085, 0.33, M.skin, 0, -0.25, 0);
+    const shin = capsule(0.07, 0.31, M.skin, 0, -0.68, 0);
     const foot = new THREE.Group(); // GB2: tênis branco com sola vermelha
     foot.position.set(0, -0.9, -0.04);
     foot.add(box(0.16, 0.09, 0.32, M.sneakerW, 0, 0, 0));
@@ -765,7 +812,7 @@ function buildPlayer() {
   function arm(sideX) {
     const sh = new THREE.Group();
     sh.position.set(sideX, 1.6, 0);
-    sh.add(box(0.13, 0.55, 0.13, M.skin, 0, -0.27, 0));
+    sh.add(capsule(0.065, 0.42, M.skin, 0, -0.27, 0));
     sh.add(sph(0.08, M.skin, 0, -0.56, 0, 10, 8));
     g.add(sh);
     return sh;
@@ -776,8 +823,8 @@ function buildPlayer() {
   const head = new THREE.Group();
   head.position.set(0, 1.86, 0);
   head.add(sph(0.23, M.skin, 0, 0, 0, 18, 14));
-  const hair = sph(0.24, M.hair, 0, 0.05, 0.02, 18, 12); // cabelo cobre a nuca (+z)
-  hair.scale.set(1, 0.75, 1);
+  const hair = sph(0.25, M.hair, 0, 0.06, 0.03, 24, 18); // cabelo cobre a cabeça (capacete) e a nuca (+z)
+  hair.scale.set(1, 0.78, 1);
   head.add(hair);
   head.add(sph(0.09, M.hair, 0, 0.26, 0.03, 10, 8)); // coque nas costas (+z), visível da câmera
   head.add(sph(0.025, M.hair, 0.08, 0.02, -0.2, 8, 6)); // olho na frente (-z)
@@ -2277,6 +2324,11 @@ function update(dt) {
     }
     if (o.type === 'burger') { o.mesh.rotation.y += dt * 3; o.mesh.position.y = o.y + Math.sin(state.runPhase * 0.5 + o.z) * 0.05; }
     if (o.type === 'coin' || o.type === 'bottle') { o.mesh.rotation.y += dt * 4; o.mesh.position.y = o.y + Math.sin(state.runPhase * 0.7 + o.z) * 0.08; }
+    if (o.type === 'puddle') { // poça: os anéis ondulam como água
+      const t = performance.now() * 0.0016 + o.z * 0.3;
+      o.mesh.children[0].scale.set(1 + 0.05 * Math.sin(t), 1 + 0.05 * Math.sin(t), 1);
+      o.mesh.children[1].scale.set(1 + 0.05 * Math.sin(t + 1.2), 1 + 0.05 * Math.sin(t + 1.2), 1);
+    }
     if (o.type.indexOf('power-') === 0) { o.mesh.rotation.y += dt * 2.5; o.mesh.position.y = 1.0 + Math.sin(state.runPhase * 0.8 + o.z) * 0.15; }
     if (o.type === 'skate') { // GB2: skatista troca de pista
       o.mesh.userData.moveT -= dt;
@@ -2580,6 +2632,14 @@ function updatePlayerVisual(dt) {
   camera.position.x = state.x * 0.45;
   camera.position.y = 4.4 + state.jumpY * 0.25;
   camera.lookAt(state.x * 0.7, 1.1, -10);
+  // FOV abre com a velocidade (+ FEBRE) e a câmera inclina ao trocar de pista.
+  const targetFov = 62 + Math.min(8, Math.max(0, state.speed - 14) * 0.6) + (state.feverT > 0 ? 5 : 0);
+  camera.fov += (targetFov - camera.fov) * 0.08;
+  camera.updateProjectionMatrix();
+  const latVel = (state.x - prevCamX) * 60; // lateral por segundo, aprox.
+  prevCamX = state.x;
+  const targetRoll = THREE.MathUtils.clamp(-latVel * 0.004, -0.045, 0.045);
+  camera.rotation.z += (targetRoll - camera.rotation.z) * 0.12;
 }
 
 // ---------- HUD + textos flutuantes ----------
@@ -2627,6 +2687,7 @@ function drawHUD() {
     fatFill.style.opacity = '1';
   }
 }
+let prevCamX = 0; // x do jogador no frame anterior (para a inclinação da câmera)
 function render() {
   if (renderer) renderer.render(scene, camera);
   drawHUD();
