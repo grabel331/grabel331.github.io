@@ -687,11 +687,28 @@
         window.addEventListener('resize', syncToggle);
         syncToggle();
 
-        // Rota de teste padrão: Centro de São Sebastião -> São Francisco,
-        // já preenchida para testar o GPS sem digitar o endereço toda vez.
-        setFrom({ lat: -23.8037077, lon: -45.3986868, name: 'Centro, São Sebastião - SP' });
+        // O padrão é partir da localização atual (como no Google Maps):
+        // o site pede a localização ao abrir, e a origem já vem como
+        // "Minha localização". É só digitar o destino e tocar em "Traçar rota".
+        // Digitar os dois endereços é a alternativa: basta trocar o campo
+        // "De onde?" por outro endereço. O destino já vem como São Francisco
+        // para testar sem digitar. Se não permitir a localização, a origem
+        // fica como o Centro (rota de teste).
         setTo({ lat: -23.7552617, lon: -45.4158655, name: 'São Francisco, São Sebastião - SP' });
-        drawRoute();
+        if (!navigator.geolocation) {
+            setFrom({ lat: -23.8037077, lon: -45.3986868, name: 'Centro, São Sebastião - SP' });
+            drawRoute();
+        } else {
+            msg('Pedindo sua localização…');
+            navigator.geolocation.getCurrentPosition(function (pos) {
+                setFrom({ lat: pos.coords.latitude, lon: pos.coords.longitude, name: 'Minha localização' });
+                map.setView([pos.coords.latitude, pos.coords.longitude], 14);
+                drawRoute();
+            }, function () {
+                setFrom({ lat: -23.8037077, lon: -45.3986868, name: 'Centro, São Sebastião - SP' });
+                drawRoute();
+            }, { timeout: 10000 });
+        }
     </script>
     <script src="/tema.js?v=21" defer></script>
 </body>
