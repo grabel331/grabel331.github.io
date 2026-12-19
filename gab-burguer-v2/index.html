@@ -286,10 +286,10 @@ const container = document.getElementById('game');
 const MENU_TEXT_HTML = document.getElementById('menuText').innerHTML; // texto normal do menu
 // Versão do jogo, mostrada bem pequenininha no canto (menu e durante o jogo):
 // sobe a cada atualização, pra saber qual versão está no ar quando recarrega.
-const GB2_VERSION = 'v1.3';
+const GB2_VERSION = 'v1.6';
 document.getElementById('verMenu').textContent = GB2_VERSION;
 document.getElementById('verGame').textContent = GB2_VERSION;
-const LANE_X = [-2.2, 0, 2.2]; // x de cada pista (-1, 0, 1)
+const LANE_X = [-4.4, -2.2, 0, 2.2, 4.4]; // x de cada pista (-2, -1, 0, 1, 2) — 5 faixas
 const SPAWN_Z = -95, KILL_Z = 12;
 // Sem nomes de cidade no jogo: só distância em metros e marcos sem nome.
 const FAT_MAX = 100, FAT_PER_BURGER = 12, FAT_CAP_WIDTH = 1.6;
@@ -301,7 +301,7 @@ try { best = parseInt(localStorage.getItem('gab-burguer-v2-best') || '0', 10) ||
 function newState() {
   return {
     mode: 'menu', // menu | playing | paused | bathroom | over
-    lane: 0, x: 0, // x = posição interpolada (-2.2..2.2)
+    lane: 0, x: 0, // x = posição interpolada (-4.4..4.4)
     jumpY: 0, jumpV: 0, jumping: false, jumpBuffer: 0, coyote: 0,
     slideT: 0,
     fat: 0, burgers: 0, burgersSinceBath: 0,
@@ -566,7 +566,7 @@ function initThree() {
   scene.add(sunGlow);
 
   camera = new THREE.PerspectiveCamera(62, 880 / 540, 0.1, 300);
-  camera.position.set(0, 4.4, 8.2);
+  camera.position.set(0, 4.6, 9.4); // 5 faixas: um pouco mais longe e mais alto, para a rua larga caber na tela
   camera.lookAt(0, 1.1, -10);
 
   renderer = new THREE.WebGLRenderer({ antialias: true });
@@ -627,28 +627,29 @@ function buildWorld() {
   seaDeep.rotation.x = -Math.PI / 2; seaDeep.position.set(-95, -0.01, -55);
   scene.add(seaDeep);
 
-  // Rua estreita de paralelepípedos (cinza claro) + calçadas + meio-fio amarelo (v5: textura de pedra).
-  const road = new THREE.Mesh(new THREE.BoxGeometry(8.6, 0.12, 170),
+  // Rua de paralelepípedos (cinza claro) + calçadas + meio-fio amarelo (v5: textura de pedra).
+  // 5 faixas: a rua é mais larga (11 em vez de 8.6) e tudo ao lado foi empurrado para fora.
+  const road = new THREE.Mesh(new THREE.BoxGeometry(11, 0.12, 170),
     new THREE.MeshLambertMaterial({ map: cobbleTexture() }));
   road.position.set(0, 0.06, -60);
   road.receiveShadow = true; scene.add(road);
-  const walkR = box(1.6, 0.16, 170, M.sidewalk, 5.1, 0.08, -60, false);
-  const walkL = box(1.6, 0.16, 170, M.sidewalk, -5.1, 0.08, -60, false);
+  const walkR = box(1.6, 0.16, 170, M.sidewalk, 6.3, 0.08, -60, false);
+  const walkL = box(1.6, 0.16, 170, M.sidewalk, -6.3, 0.08, -60, false);
   walkR.receiveShadow = true; walkL.receiveShadow = true;
   scene.add(walkR); scene.add(walkL);
-  scene.add(box(0.18, 0.2, 170, M.curbY, -4.35, 0.1, -60, false));
-  scene.add(box(0.18, 0.2, 170, M.curbY, 4.35, 0.1, -60, false));
+  scene.add(box(0.18, 0.2, 170, M.curbY, -5.55, 0.1, -60, false));
+  scene.add(box(0.18, 0.2, 170, M.curbY, 5.55, 0.1, -60, false));
   // Ciclofaixa vermelha desbotada entre a pista e o calçadão, à esquerda.
-  const bike = box(1.4, 0.1, 170, M.bikeRed, -6.6, 0.05, -60, false);
+  const bike = box(1.4, 0.1, 170, M.bikeRed, -7.8, 0.05, -60, false);
   bike.receiveShadow = true; scene.add(bike);
   // Calçadão largo (cinza) à beira-mar.
-  const board = box(3.6, 0.14, 170, M.boardwalk, -9.4, 0.07, -60, false);
+  const board = box(3.6, 0.14, 170, M.boardwalk, -10.6, 0.07, -60, false);
   board.receiveShadow = true; scene.add(board);
   // Mureta de pedra + grade preta em X sobre o mar.
-  scene.add(box(0.35, 0.7, 170, M.sidewalk, -11.35, 0.35, -60, false));
+  scene.add(box(0.35, 0.7, 170, M.sidewalk, -12.55, 0.35, -60, false));
   for (let z = -140; z < 12; z += 4) {
-    scene.add(box(0.08, 0.8, 0.08, M.grilleD, -11.35, 1.05, z, false));
-    const d1 = box(0.05, 1.15, 0.05, M.grilleD, -11.35, 1.05, z + 2, false);
+    scene.add(box(0.08, 0.8, 0.08, M.grilleD, -12.55, 1.05, z, false));
+    const d1 = box(0.05, 1.15, 0.05, M.grilleD, -12.55, 1.05, z + 2, false);
     d1.rotation.x = 0.55; scene.add(d1);
   }
   // Faixa verde ao pé dos morros, à direita.
@@ -656,9 +657,9 @@ function buildWorld() {
   hillBase.rotation.x = -Math.PI / 2; hillBase.position.set(28, 0.0, -60);
   hillBase.receiveShadow = true; scene.add(hillBase);
 
-  // Faixas brancas tracejadas (se movem e reciclam).
+  // Faixas brancas tracejadas (se movem e reciclam) — uma entre cada par de pistas (5 faixas = 4 divisórias).
   for (let i = 0; i < 30; i++) {
-    for (const x of [-1.1, 1.1]) {
+    for (const x of [-3.3, -1.1, 1.1, 3.3]) {
       const d = box(0.18, 0.02, 1.6, M.white, x, 0.14, 10 - i * 4, false);
       scene.add(d);
       state.dashes.push(d);
@@ -1065,67 +1066,79 @@ function makeBathroom() {
 
 // ---------- v5: novos obstáculos ----------
 function makeDog() {
+  // Cachorro de frente para a câmera (+z), para dar para identificar o bicho.
+  // Corpo, pernas e rabo arredondados (cápsula) — antes eram caixas.
   const g = new THREE.Group();
-  g.add(box(0.34, 0.32, 0.75, M.dogBrown, 0, 0.48, 0)); // corpo
-  g.add(sph(0.2, M.dogBrown, 0, 0.72, -0.42, 12, 10)); // cabeça na frente (-z)
-  g.add(box(0.16, 0.12, 0.18, M.dogTan, 0, 0.64, -0.58)); // focinho
-  g.add(sph(0.04, M.dark, 0, 0.68, -0.68, 6, 4)); // nariz
+  const body = capsule(0.17, 0.42, M.dogBrown, 0, 0.48, 0); // corpo arredondado, deitado
+  body.rotation.x = Math.PI / 2;
+  g.add(body);
+  g.add(sph(0.2, M.dogBrown, 0, 0.72, 0.42, 16, 12)); // cabeça na frente (+z)
+  const snout = sph(0.09, M.dogTan, 0, 0.64, 0.58, 10, 8); // focinho arredondado
+  snout.scale.set(1.4, 0.8, 1);
+  g.add(snout);
+  g.add(sph(0.04, M.dark, 0, 0.68, 0.68, 6, 4)); // nariz
   for (const s of [-1, 1]) {
-    g.add(cone(0.07, 0.18, M.dogTan, s * 0.12, 0.88, -0.38, 6)); // orelha
+    g.add(cone(0.07, 0.18, M.dogTan, s * 0.12, 0.88, 0.38, 6)); // orelha
+    g.add(sph(0.03, M.dark, s * 0.07, 0.76, 0.58, 6, 4)); // olho
   }
-  const tail = box(0.07, 0.07, 0.4, M.dogTan, 0, 0.72, 0.5);
-  tail.rotation.x = -0.6; g.add(tail);
+  const tail = capsule(0.035, 0.3, M.dogTan, 0, 0.72, -0.5); // rabo atrás (-z)
+  tail.rotation.x = 0.6; g.add(tail);
   const legL = new THREE.Group(); legL.position.set(-0.12, 0.34, 0);
   const legR = new THREE.Group(); legR.position.set(0.12, 0.34, 0);
   for (const [lg, z] of [[legL, -0.26], [legL, 0.26], [legR, -0.26], [legR, 0.26]]) {
-    lg.add(box(0.09, 0.34, 0.09, M.dogBrown, 0, -0.17, z));
+    lg.add(capsule(0.045, 0.22, M.dogBrown, 0, -0.17, z));
   }
   g.add(legL); g.add(legR);
   g.userData.legL = legL; g.userData.legR = legR; g.userData.tail = tail;
   return g;
 }
 function makeTurtle() {
+  // Tartaruga de frente para a câmera (+z): a cabeça e os olhos agora olham para o jogador.
   const g = new THREE.Group();
   const shell = sph(0.42, M.turtleShell, 0, 0.3, 0, 16, 12);
   shell.scale.set(1, 0.55, 1.25);
   g.add(shell);
   g.add(sph(0.3, M.turtleG, 0, 0.22, 0, 12, 8));
-  g.add(sph(0.14, M.turtleG, 0, 0.38, -0.5, 10, 8)); // cabeça
-  g.add(sph(0.04, M.dark, -0.06, 0.42, -0.62, 6, 4));
-  g.add(sph(0.04, M.dark, 0.06, 0.42, -0.62, 6, 4));
+  g.add(sph(0.14, M.turtleG, 0, 0.38, 0.5, 10, 8)); // cabeça na frente (+z)
+  g.add(sph(0.04, M.dark, -0.06, 0.42, 0.62, 6, 4)); // olho
+  g.add(sph(0.04, M.dark, 0.06, 0.42, 0.62, 6, 4)); // olho
   for (const [x, z] of [[-0.3, -0.3], [0.3, -0.3], [-0.3, 0.3], [0.3, 0.3]]) {
     g.add(cyl(0.07, 0.09, 0.16, M.turtleG, x, 0.08, z, 8));
   }
   return g;
 }
 function makeSeagull() {
+  // Gaivota de frente para a câmera (+z): cabeça e bico olham para o jogador.
   const g = new THREE.Group();
   const body = sph(0.22, M.gullW, 0, 0, 0, 12, 10);
   body.scale.set(0.8, 0.8, 1.6);
   g.add(body);
-  g.add(sph(0.13, M.gullW, 0, 0.08, -0.36, 10, 8)); // cabeça
-  const beak = cone(0.05, 0.18, M.carYellow, 0, 0.06, -0.52, 6);
-  beak.rotation.x = -Math.PI / 2; g.add(beak);
+  g.add(sph(0.13, M.gullW, 0, 0.08, 0.36, 10, 8)); // cabeça na frente (+z)
+  const beak = cone(0.05, 0.18, M.carYellow, 0, 0.06, 0.52, 6);
+  beak.rotation.x = Math.PI / 2; g.add(beak); // bico para frente (+z)
   const wingL = new THREE.Group(); wingL.position.set(-0.14, 0.05, 0);
   const wingR = new THREE.Group(); wingR.position.set(0.14, 0.05, 0);
   wingL.add(box(0.85, 0.04, 0.4, M.gullGray, -0.45, 0, 0));
   wingR.add(box(0.85, 0.04, 0.4, M.gullGray, 0.45, 0, 0));
   g.add(wingL); g.add(wingR);
-  g.add(box(0.16, 0.04, 0.35, M.gullGray, 0, 0.02, 0.42)); // rabo
+  g.add(box(0.16, 0.04, 0.35, M.gullGray, 0, 0.02, -0.42)); // rabo atrás (-z)
   g.userData.wingL = wingL; g.userData.wingR = wingR;
   return g;
 }
 function makeCapybara() {
+  // Capivara de frente para a câmera (+z), focinho arredondado.
   const g = new THREE.Group();
   const body = sph(0.5, M.capyBrown, 0, 0.62, 0, 16, 12);
   body.scale.set(0.9, 0.85, 1.5);
   g.add(body);
-  g.add(sph(0.3, M.capyBrown, 0, 0.95, -0.62, 14, 10)); // cabeça
-  g.add(box(0.22, 0.14, 0.16, M.capyBrown, 0, 0.82, -0.88)); // focinho
-  g.add(sph(0.035, M.dark, -0.1, 1.0, -0.9, 6, 4));
-  g.add(sph(0.035, M.dark, 0.1, 1.0, -0.9, 6, 4));
+  g.add(sph(0.3, M.capyBrown, 0, 0.95, 0.62, 14, 10)); // cabeça na frente (+z)
+  const snout = sph(0.12, M.capyBrown, 0, 0.82, 0.88, 10, 8); // focinho arredondado
+  snout.scale.set(1.5, 0.7, 1);
+  g.add(snout);
+  g.add(sph(0.035, M.dark, -0.1, 1.0, 0.9, 6, 4)); // olho
+  g.add(sph(0.035, M.dark, 0.1, 1.0, 0.9, 6, 4)); // olho
   for (const s of [-1, 1]) {
-    g.add(sph(0.07, M.capyBrown, s * 0.14, 1.2, -0.62, 8, 6)); // orelha
+    g.add(sph(0.07, M.capyBrown, s * 0.14, 1.2, 0.62, 8, 6)); // orelha
   }
   for (const [x, z] of [[-0.28, -0.45], [0.28, -0.45], [-0.28, 0.45], [0.28, 0.45]]) {
     g.add(cyl(0.11, 0.13, 0.4, M.capyBrown, x, 0.2, z, 8));
@@ -1339,20 +1352,25 @@ function makeKite() {
 }
 // GB2: gato que atravessa as pistas correndo — pula por cima.
 function makeCat() {
+  // Gato de frente para a câmera (+z), corpo e rabo arredondados (cápsula).
   const g = new THREE.Group();
-  g.add(box(0.3, 0.26, 0.6, M.catGray, 0, 0.42, 0)); // corpo
-  g.add(sph(0.17, M.catGray, 0, 0.62, -0.34, 12, 10)); // cabeça
+  const body = capsule(0.14, 0.34, M.catGray, 0, 0.42, 0); // corpo arredondado, deitado
+  body.rotation.x = Math.PI / 2;
+  g.add(body);
+  g.add(sph(0.17, M.catGray, 0, 0.62, 0.34, 16, 12)); // cabeça na frente (+z)
   for (const s of [-1, 1]) {
-    g.add(cone(0.07, 0.16, M.catGray, s * 0.1, 0.76, -0.34, 6)); // orelha
-    g.add(sph(0.03, M.dark, s * 0.07, 0.64, -0.5, 6, 4)); // olho
+    g.add(cone(0.07, 0.16, M.catGray, s * 0.1, 0.76, 0.34, 6)); // orelha
+    g.add(sph(0.03, M.dark, s * 0.07, 0.64, 0.5, 6, 4)); // olho
   }
-  g.add(box(0.1, 0.08, 0.12, M.catWhite, 0, 0.56, -0.5)); // focinho
-  const tail = box(0.06, 0.06, 0.45, M.catGray, 0, 0.6, 0.5);
-  tail.rotation.x = -0.5; g.add(tail);
+  const snout = sph(0.06, M.catWhite, 0, 0.56, 0.5, 8, 6); // focinho arredondado
+  snout.scale.set(1.4, 0.8, 1);
+  g.add(snout);
+  const tail = capsule(0.03, 0.36, M.catGray, 0, 0.6, -0.5); // rabo atrás (-z)
+  tail.rotation.x = 0.5; g.add(tail);
   const legL = new THREE.Group(); legL.position.set(-0.1, 0.3, 0);
   const legR = new THREE.Group(); legR.position.set(0.1, 0.3, 0);
   for (const [lg, z] of [[legL, -0.2], [legL, 0.2], [legR, -0.2], [legR, 0.2]]) {
-    lg.add(box(0.07, 0.3, 0.07, M.catGray, 0, -0.15, z));
+    lg.add(capsule(0.035, 0.2, M.catGray, 0, -0.15, z));
   }
   g.add(legL); g.add(legR);
   g.userData.legL = legL; g.userData.legR = legR;
@@ -1856,7 +1874,7 @@ function spawnScenery(z) {
 }
 
 // ---------- spawn de linhas (sempre com caminho livre) ----------
-function randLaneIdx() { return Math.floor(Math.random() * 3); }
+function randLaneIdx() { return Math.floor(Math.random() * 5); }
 function addObject(type, laneIdx, z, y) {
   let mesh;
   if (type === 'burger') mesh = makeBurger();
@@ -1902,14 +1920,14 @@ function addObject(type, laneIdx, z, y) {
   if (type === 'flock') mesh.position.y = 1.6; // bando voa baixo
   if (type === 'ball') mesh.position.y = 0.55; // bola quica a partir do chão
   scene.add(mesh);
-  const o = { type, lane: laneIdx - 1, laneIdx, z, y: y || 0, mesh, passed: false };
+  const o = { type, lane: laneIdx - 2, laneIdx, z, y: y || 0, mesh, passed: false };
   state.objects.push(o);
   return o;
 }
 function spawnRow() {
-  // No máximo 2 pistas bloqueadas: sempre sobra 1 livre.
-  const lanes = [0, 1, 2].sort(() => Math.random() - 0.5);
-  const nBlocked = Math.random() < 0.5 ? 1 : 2;
+  // 5 faixas: bloqueia 2 ou 3, sempre sobram pelo menos 2 livres.
+  const lanes = [0, 1, 2, 3, 4].sort(() => Math.random() - 0.5);
+  const nBlocked = Math.random() < 0.5 ? 2 : 3;
   // v5: banheiro vindo — a pista dele fica livre, sem obstáculo novo.
   const avail = (state.bathPending && state.bathLane != null) ? lanes.filter(l => l !== state.bathLane) : lanes;
   const blocked = avail.slice(0, Math.min(nBlocked, avail.length));
@@ -2009,7 +2027,7 @@ function spawnBathroom() {
 // ---------- ações do jogador ----------
 function moveLane(d) {
   if (state.mode !== 'playing') return;
-  state.lane = Math.max(-1, Math.min(1, state.lane + d));
+  state.lane = Math.max(-2, Math.min(2, state.lane + d));
   beep(300, 0.05, 'triangle');
 }
 function jump() {
@@ -2334,7 +2352,7 @@ function update(dt) {
   if (state.invulnT > 0) state.invulnT -= dt;
 
   // Troca de pista rápida e suave (~0.15s, estilo Subway Surfers).
-  state.x += (LANE_X[state.lane + 1] - state.x) * Math.min(1, dt * 14);
+  state.x += (LANE_X[state.lane + 2] - state.x) * Math.min(1, dt * 14);
 
   // Spawns.
   state.spawnT -= dt;
@@ -2393,35 +2411,35 @@ function update(dt) {
       if (o.mesh.userData.moveT <= 0) {
         o.mesh.userData.moveT = 0.7 + Math.random() * 0.9;
         let ni = o.laneIdx + o.mesh.userData.dir;
-        if (ni < 0 || ni > 2) { o.mesh.userData.dir *= -1; ni = o.laneIdx + o.mesh.userData.dir; }
-        o.laneIdx = ni; o.lane = ni - 1;
+        if (ni < 0 || ni > 4) { o.mesh.userData.dir *= -1; ni = o.laneIdx + o.mesh.userData.dir; }
+        o.laneIdx = ni; o.lane = ni - 2;
       }
       o.mesh.position.x += (LANE_X[o.laneIdx] - o.mesh.position.x) * Math.min(1, dt * 6);
     }
     if (o.type === 'barrel') { // GB2: barril rola e deriva de pista
       o.mesh.position.x += o.mesh.userData.drift * dt;
-      if (o.mesh.position.x > 3.2) { o.mesh.position.x = 3.2; o.mesh.userData.drift *= -1; }
-      if (o.mesh.position.x < -3.2) { o.mesh.position.x = -3.2; o.mesh.userData.drift *= -1; }
-      o.lane = Math.max(-1, Math.min(1, Math.round(o.mesh.position.x / 2.2)));
-      o.laneIdx = o.lane + 1;
+      if (o.mesh.position.x > 5.4) { o.mesh.position.x = 5.4; o.mesh.userData.drift *= -1; }
+      if (o.mesh.position.x < -5.4) { o.mesh.position.x = -5.4; o.mesh.userData.drift *= -1; }
+      o.lane = Math.max(-2, Math.min(2, Math.round(o.mesh.position.x / 2.2)));
+      o.laneIdx = o.lane + 2;
       if (o.mesh.userData.spin) o.mesh.userData.spin.rotation.x += dt * state.speed * 0.6;
     }
     if (o.type === 'ball') { // GB2: bola quica e deriva de pista
       o.mesh.userData.phase += dt * 5;
       o.mesh.position.y = 0.55 + Math.abs(Math.sin(o.mesh.userData.phase)) * 0.85;
       o.mesh.position.x += o.mesh.userData.drift * dt;
-      if (o.mesh.position.x > 3.2) { o.mesh.position.x = 3.2; o.mesh.userData.drift *= -1; }
-      if (o.mesh.position.x < -3.2) { o.mesh.position.x = -3.2; o.mesh.userData.drift *= -1; }
-      o.lane = Math.max(-1, Math.min(1, Math.round(o.mesh.position.x / 2.2)));
-      o.laneIdx = o.lane + 1;
+      if (o.mesh.position.x > 5.4) { o.mesh.position.x = 5.4; o.mesh.userData.drift *= -1; }
+      if (o.mesh.position.x < -5.4) { o.mesh.position.x = -5.4; o.mesh.userData.drift *= -1; }
+      o.lane = Math.max(-2, Math.min(2, Math.round(o.mesh.position.x / 2.2)));
+      o.laneIdx = o.lane + 2;
       o.mesh.rotation.x += dt * 2;
     }
     if (o.type === 'cat') { // GB2: gato atravessa as pistas correndo
       o.mesh.position.x += o.mesh.userData.dash * dt;
-      if (o.mesh.position.x > 3.4) { o.mesh.position.x = 3.4; o.mesh.userData.dash *= -1; }
-      if (o.mesh.position.x < -3.4) { o.mesh.position.x = -3.4; o.mesh.userData.dash *= -1; }
-      o.lane = Math.max(-1, Math.min(1, Math.round(o.mesh.position.x / 2.2)));
-      o.laneIdx = o.lane + 1;
+      if (o.mesh.position.x > 5.4) { o.mesh.position.x = 5.4; o.mesh.userData.dash *= -1; }
+      if (o.mesh.position.x < -5.4) { o.mesh.position.x = -5.4; o.mesh.userData.dash *= -1; }
+      o.lane = Math.max(-2, Math.min(2, Math.round(o.mesh.position.x / 2.2)));
+      o.laneIdx = o.lane + 2;
       const cw = Math.sin(state.runPhase * 1.5 + o.z) * 0.6;
       o.mesh.userData.legL.rotation.x = cw; o.mesh.userData.legR.rotation.x = -cw;
     }
@@ -2429,7 +2447,7 @@ function update(dt) {
       o.mesh.position.y = 1.6 + Math.sin(state.runPhase * 0.9 + o.z) * 0.18;
       o.mesh.rotation.z = Math.sin(state.runPhase * 0.7 + o.z) * 0.12;
     }
-    if (o.type === 'flock') { // GB2: bando bate as asas
+    if (o.type === 'flock') { // GB2: bando bate as asas e voa de um lado para o outro
       for (const ch of o.mesh.children) {
         if (ch.userData.wingL) {
           const flap = Math.sin(state.runPhase * 1.6 + o.z + ch.position.x) * 0.7;
@@ -2438,6 +2456,8 @@ function update(dt) {
         }
       }
       o.mesh.position.y = 1.6 + Math.sin(state.runPhase * 0.8 + o.z) * 0.1;
+      o.mesh.position.x = LANE_X[o.laneIdx] + Math.sin(state.runPhase * 0.4 + o.z) * 1.2;
+      o.lane = Math.max(-2, Math.min(2, Math.round(o.mesh.position.x / 2.2)));
     }
     if (o.type === 'puddle') { o.mesh.position.y = 0.15; }
     if (o.type === 'crab') o.mesh.position.y = Math.abs(Math.sin(state.runPhase + o.z)) * 0.06;
@@ -2454,6 +2474,9 @@ function update(dt) {
       o.mesh.userData.wingL.rotation.z = flap;
       o.mesh.userData.wingR.rotation.z = -flap;
       o.mesh.position.y = o.y + Math.sin(state.runPhase * 0.8 + o.z) * 0.12;
+      // Voa de verdade: deriva de um lado para o outro, não fica parada no ar.
+      o.mesh.position.x = LANE_X[o.laneIdx] + Math.sin(state.runPhase * 0.5 + o.z) * 1.6;
+      o.lane = Math.max(-2, Math.min(2, Math.round(o.mesh.position.x / 2.2)));
     }
     if (o.type === 'capybara') o.mesh.position.y = Math.abs(Math.sin(state.runPhase * 0.6 + o.z)) * 0.03;
     if (o.type === 'cyclist') {
@@ -2692,7 +2715,7 @@ function updatePlayerVisual(dt) {
   }
   // Câmera segue um pouco o jogador.
   camera.position.x = state.x * 0.45;
-  camera.position.y = 4.4 + state.jumpY * 0.25;
+  camera.position.y = 4.6 + state.jumpY * 0.25;
   camera.lookAt(state.x * 0.7, 1.1, -10);
   // FOV abre com a velocidade (+ FEBRE) e a câmera inclina ao trocar de pista.
   const targetFov = 62 + Math.min(8, Math.max(0, state.speed - 14) * 0.6) + (state.feverT > 0 ? 5 : 0);
