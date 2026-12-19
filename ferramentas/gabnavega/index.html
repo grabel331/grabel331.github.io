@@ -318,6 +318,16 @@
         });
 
         // ---- GPS (localização atual) ----
+        // O erro da localização diz o motivo de verdade: permissão negada é
+        // uma coisa, sinal fraco ou sem GPS é outra (não é "nada desabilitado").
+        function geoErrorMessage(err) {
+            if (!err) return 'Não consegui pegar sua localização. Tente de novo.';
+            if (err.code === 1) return 'Permissão negada. Libere a localização nas configurações do navegador e toque de novo.';
+            if (err.code === 2) return 'Não consegui achar sua posição. Veja se o GPS do celular está ligado e tente de novo.';
+            if (err.code === 3) return 'Demorou para achar sua posição (sinal fraco). Tente de novo.';
+            return 'Não consegui pegar sua localização. Tente de novo.';
+        }
+        var GEO_OPTS = { enableHighAccuracy: true, timeout: 15000, maximumAge: 10000 };
         function goToMyLocation() {
             if (!navigator.geolocation) { msg('Este navegador não permite pegar sua localização.'); return; }
             msg('Pegando sua localização…');
@@ -325,7 +335,7 @@
                 setFrom({ lat: pos.coords.latitude, lon: pos.coords.longitude, name: 'Minha localização' });
                 map.setView([pos.coords.latitude, pos.coords.longitude], 16);
                 if (toPt) drawRoute();
-            }, function () { msg('Não consegui pegar sua localização. Permita o acesso no navegador.'); }, { timeout: 10000 });
+            }, function (err) { msg(geoErrorMessage(err)); }, GEO_OPTS);
         }
         // Bússola no mapa: vai para a localização atual.
         document.getElementById('compassBtn').addEventListener('click', goToMyLocation);
@@ -737,11 +747,11 @@
                 setFrom({ lat: pos.coords.latitude, lon: pos.coords.longitude, name: 'Minha localização' });
                 map.setView([pos.coords.latitude, pos.coords.longitude], 14);
                 drawRoute();
-            }, function () {
+            }, function (err) {
                 document.getElementById('originName').textContent = 'ative o GPS';
-                msg('Para começar a viagem, ative o GPS. Toque em "Ativar GPS" ou na bússola 🧭.');
+                msg(geoErrorMessage(err) + ' Toque em "Ativar GPS" ou na bússola 🧭 para tentar de novo.');
                 setGpsActive(false);
-            }, { timeout: 10000 });
+            }, GEO_OPTS);
         }
         setTo({ lat: -23.7552617, lon: -45.4158655, name: 'São Francisco, São Sebastião - SP' });
         requestGps();
