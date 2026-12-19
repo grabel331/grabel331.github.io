@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>GabNavega — Navegação e rotas</title>
+    <title>Traçador de Rotas — Navegação e rotas</title>
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
     <style>
         * { margin: 0; padding: 0; box-sizing: border-box; }
@@ -79,6 +79,29 @@
         .toggle-panel {
             position: fixed; top: 52px; left: 10px; z-index: 1001; display: none;
         }
+        /* Faixa da navegação (modo dirigindo) */
+        .nav-banner {
+            position: fixed; top: 52px; left: 50%; transform: translateX(-50%); z-index: 1002;
+            display: none; align-items: center; gap: 10px; width: min(560px, calc(100vw - 20px));
+            background: rgba(15, 23, 42, 0.95); color: #f1f5f9; border: 1px solid rgba(255,255,255,0.2);
+            border-radius: 14px; padding: 10px 12px; box-shadow: 0 8px 24px rgba(0,0,0,0.5);
+            backdrop-filter: blur(8px);
+        }
+        .nav-banner.on { display: flex; }
+        .nav-turn { font-size: 2rem; line-height: 1; flex: 0 0 auto; }
+        .nav-info { flex: 1; min-width: 0; }
+        .nav-street { font-weight: 700; font-size: 1rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .nav-dist { font-size: 0.85rem; opacity: 0.8; }
+        .nav-banner .ui-btn { flex: 0 0 auto; }
+        /* Seta do navegador (triângulo no mapa, gira com a direção) */
+        .nav-arrow-wrap { width: 40px; height: 40px; }
+        .nav-arrow-inner { width: 40px; height: 40px; transition: transform 0.3s linear; }
+        .nav-btn {
+            width: 100%; padding: 10px; border: none; border-radius: 10px; font: inherit; font-weight: 700;
+            font-size: 0.95rem; background: #2563eb; color: #fff; cursor: pointer; margin-bottom: 6px;
+        }
+        .nav-btn:hover { background: #1d4ed8; }
+        .nav-btn:disabled { opacity: 0.5; cursor: default; }
         @media (max-width: 640px) {
             .route-panel { top: auto; bottom: 10px; left: 10px; right: 10px; width: auto; max-height: 46vh; }
             .route-panel.hidden-mobile { display: none; }
@@ -104,8 +127,18 @@
 
     <button class="ui-btn toggle-panel" id="togglePanel" style="display:none">🧭 Rota</button>
 
+    <div class="nav-banner" id="navBanner">
+        <div class="nav-turn" id="navTurnIcon">⬆️</div>
+        <div class="nav-info">
+            <div class="nav-street" id="navStreet">Continue</div>
+            <div class="nav-dist" id="navDist">—</div>
+        </div>
+        <button class="ui-btn" id="voiceBtn" title="Ligar/desligar a voz">🔊</button>
+        <button class="ui-btn" id="stopNavBtn" title="Parar a navegação">✕ Parar</button>
+    </div>
+
     <div class="route-panel hidden-mobile" id="routePanel">
-        <h1><button class="close-panel" id="closePanel" title="Fechar painel">✕</button>🧭 GabNavega <small>navegação e rotas</small></h1>
+        <h1><button class="close-panel" id="closePanel" title="Fechar painel">✕</button>🧭 Traçador de Rotas <small>navegação e rotas</small></h1>
         <div class="field">
             <input type="text" id="fromInput" placeholder="De onde? (endereço ou cidade)" autocomplete="off">
             <div class="sugg" id="fromSugg"></div>
@@ -124,6 +157,7 @@
             <button class="ui-btn mode-btn" data-mode="foot">🚶 A pé</button>
         </div>
         <button class="go-btn" id="goBtn">Traçar rota</button>
+        <button class="nav-btn" id="navBtn" disabled>▶️ Navegar (dirigindo)</button>
         <div class="msg" id="msg">Toque no mapa para marcar origem e destino, ou digite os endereços.</div>
         <div class="summary" id="summary"></div>
         <ol class="steps" id="steps"></ol>
@@ -132,7 +166,7 @@
 
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
     <script>
-        // GabNavega — navegação com dados abertos (OpenStreetMap + Nominatim + OSRM).
+        // Traçador de Rotas — navegação com dados abertos (OpenStreetMap + Nominatim + OSRM).
         var map = L.map('map', { center: [-23.75, -45.68], zoom: 12, minZoom: 3 });
         L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
             maxZoom: 19, attribution: '&copy; OpenStreetMap contributors'
@@ -257,11 +291,16 @@
         });
 
         // ---- Rota (OSRM) ----
+        var navBtn = document.getElementById('navBtn');
+        var navSteps = null, navGeom = null; // passos e linha da rota atual, para a navegação
         function clearRoute() {
             if (routeLayer) { map.removeLayer(routeLayer); routeLayer = null; }
             stepMarkers.forEach(function (m) { map.removeLayer(m); });
             stepMarkers = [];
             summaryEl.style.display = 'none'; stepsEl.style.display = 'none'; stepsEl.innerHTML = '';
+            navSteps = null; navGeom = null;
+            navBtn.disabled = true;
+            if (nav.active) stopNavigation();
         }
         function maneuverText(m) {
             var type = m.type || '', mod = m.modifier || '';
@@ -305,6 +344,8 @@
                 summaryEl.innerHTML = '🛣️ ' + fmtDist(r.distance) + ' <span>• ⏱️ ' + fmtDur(r.duration) + '</span>';
                 summaryEl.style.display = 'block';
                 var steps = (r.legs && r.legs[0] && r.legs[0].steps) || [];
+                navSteps = steps; navGeom = r.geometry;
+                navBtn.disabled = steps.length < 2;
                 stepsEl.innerHTML = '';
                 steps.forEach(function (s, i) {
                     var li = document.createElement('li');
@@ -326,6 +367,170 @@
             goBtn.disabled = false;
         }
         goBtn.addEventListener('click', drawRoute);
+
+        // ---- Modo navegação (dirigindo) ----
+        // Seta (triângulo) no mapa seguindo o GPS, faixa com a próxima curva
+        // (seta + rua + distância) e voz em pt-BR avisando as curvas.
+        var nav = { active: false, watchId: null, stepIdx: 0, lastLat: null, lastLon: null, heading: 0, voice: true, farSaid: false, nearSaid: false, marker: null };
+        var navBanner = document.getElementById('navBanner');
+        var navTurnIcon = document.getElementById('navTurnIcon');
+        var navStreet = document.getElementById('navStreet');
+        var navDist = document.getElementById('navDist');
+
+        function haversine(lat1, lon1, lat2, lon2) {
+            var R = 6371000, toRad = Math.PI / 180;
+            var dLat = (lat2 - lat1) * toRad, dLon = (lon2 - lon1) * toRad;
+            var a = Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+                Math.cos(lat1 * toRad) * Math.cos(lat2 * toRad) *
+                Math.sin(dLon / 2) * Math.sin(dLon / 2);
+            return 2 * R * Math.asin(Math.sqrt(a));
+        }
+        function bearingDeg(lat1, lon1, lat2, lon2) {
+            var toRad = Math.PI / 180, toDeg = 180 / Math.PI;
+            var dLon = (lon2 - lon1) * toRad;
+            var y = Math.sin(dLon) * Math.cos(lat2 * toRad);
+            var x = Math.cos(lat1 * toRad) * Math.sin(lat2 * toRad) -
+                Math.sin(lat1 * toRad) * Math.cos(lat2 * toRad) * Math.cos(dLon);
+            return (Math.atan2(y, x) * toDeg + 360) % 360;
+        }
+        function maneuverArrow(m) {
+            var type = m.type || '', mod = m.modifier || '';
+            var key = type + (mod ? ' ' + mod : '');
+            var map = {
+                'depart': '▶️', 'arrive': '🏁',
+                'turn left': '↩️', 'turn right': '↪️',
+                'turn slight left': '↖️', 'turn slight right': '↗️',
+                'turn sharp left': '↩️', 'turn sharp right': '↪️',
+                'turn uturn': '🔄',
+                'continue': '⬆️', 'new name': '⬆️',
+                'merge': '🔀', 'on ramp': '↗️', 'off ramp': '↘️',
+                'fork': '⑂', 'end of road': '⬆️',
+                'roundabout': '🔄', 'rotary': '🔄',
+                'exit roundabout': '↪️', 'exit rotary': '↪️',
+                'roundabout turn': '🔄'
+            };
+            if (map[key]) return map[key];
+            if (type === 'turn') return '↪️';
+            return '⬆️';
+        }
+        function maneuverSpeak(m) {
+            // Texto da manobra sem o emoji, para a voz falar.
+            return maneuverText(m).replace(/^[^\s]+\s*/, '');
+        }
+        function speak(text) {
+            if (!nav.voice || !('speechSynthesis' in window)) return;
+            try {
+                window.speechSynthesis.cancel();
+                var u = new SpeechSynthesisUtterance(text);
+                u.lang = 'pt-BR';
+                u.rate = 1;
+                window.speechSynthesis.speak(u);
+            } catch (e) { /* sem voz: ignora */ }
+        }
+        function updateNavBanner(lat, lon) {
+            if (!navSteps || !navSteps.length) return;
+            var step = navSteps[nav.stepIdx];
+            var loc = step.maneuver.location;
+            var dist = loc ? haversine(lat, lon, loc[1], loc[0]) : 0;
+            var isArrive = step.maneuver.type === 'arrive';
+            if (isArrive && dist < 30) {
+                navTurnIcon.textContent = '🏁';
+                navStreet.textContent = 'Você chegou ao destino';
+                navDist.textContent = '';
+                speak('Você chegou ao destino.');
+                setTimeout(stopNavigation, 3000);
+                return;
+            }
+            var street = step.name ? step.name : '';
+            var action = maneuverSpeak(step.maneuver || {});
+            // Voz primeiro, antes de avançar o passo: se avançasse antes, o aviso
+            // de perto (a menos de 50 m) seria perdido quando o passo mudasse.
+            if (dist < 200 && dist >= 50 && !nav.farSaid) {
+                nav.farSaid = true;
+                speak('Em 200 metros, ' + action + (street ? ' na ' + street : '') + '.');
+            }
+            if (dist < 50 && !nav.nearSaid) {
+                nav.nearSaid = true;
+                speak(action + (street ? ' na ' + street : '') + '.');
+            }
+            navTurnIcon.textContent = maneuverArrow(step.maneuver || {});
+            navStreet.textContent = street ? action + ' — ' + street : action;
+            navDist.textContent = 'em ' + fmtDist(dist);
+            // Avança o passo quando passa pela curva (a menos de 40 m do ponto da manobra).
+            if (dist < 40 && nav.stepIdx < navSteps.length - 1) {
+                nav.stepIdx++;
+                nav.farSaid = false; nav.nearSaid = false;
+            }
+        }
+        function onNavPosition(pos) {
+            var lat = pos.coords.latitude, lon = pos.coords.longitude;
+            var h = (pos.coords.heading != null && !isNaN(pos.coords.heading)) ? pos.coords.heading : null;
+            if (h == null && nav.lastLat != null) {
+                if (haversine(nav.lastLat, nav.lastLon, lat, lon) > 5) {
+                    h = bearingDeg(nav.lastLat, nav.lastLon, lat, lon);
+                }
+            }
+            if (h == null && navSteps && navSteps[nav.stepIdx]) {
+                var loc = navSteps[nav.stepIdx].maneuver.location;
+                if (loc) h = bearingDeg(lat, lon, loc[1], loc[0]);
+            }
+            if (h != null) nav.heading = h;
+            nav.lastLat = lat; nav.lastLon = lon;
+            if (!nav.marker) {
+                nav.marker = L.marker([lat, lon], {
+                    icon: L.divIcon({
+                        className: 'nav-arrow-wrap',
+                        html: '<div class="nav-arrow-inner"><svg width="40" height="40" viewBox="0 0 40 40"><path d="M20 3 L34 34 L20 27 L6 34 Z" fill="#2563eb" stroke="#fff" stroke-width="2" stroke-linejoin="round"/></svg></div>',
+                        iconSize: [40, 40], iconAnchor: [20, 20]
+                    }),
+                    interactive: false
+                }).addTo(map);
+            }
+            nav.marker.setLatLng([lat, lon]);
+            var el = nav.marker.getElement();
+            if (el) {
+                var inner = el.querySelector('.nav-arrow-inner');
+                if (inner) inner.style.transform = 'rotate(' + nav.heading + 'deg)';
+            }
+            map.setView([lat, lon], Math.max(map.getZoom(), 16));
+            updateNavBanner(lat, lon);
+        }
+        function startNavigation() {
+            if (!navSteps || navSteps.length < 2) { msg('Trace a rota primeiro.'); return; }
+            if (!navigator.geolocation) { msg('Este navegador não permite pegar sua localização.'); return; }
+            nav.active = true; nav.stepIdx = 0; nav.farSaid = false; nav.nearSaid = false;
+            nav.lastLat = null; nav.lastLon = null; nav.heading = 0;
+            navBanner.classList.add('on');
+            panel.classList.add('hidden-mobile');
+            syncToggle();
+            msg('Navegação ligada. Siga a seta azul.');
+            if (fromPt) {
+                onNavPosition({ coords: { latitude: fromPt.lat, longitude: fromPt.lon, heading: null } });
+            }
+            nav.watchId = navigator.geolocation.watchPosition(onNavPosition, function () {
+                msg('Não consegui acompanhar sua localização. Verifique a permissão do navegador.');
+            }, { enableHighAccuracy: true, maximumAge: 2000, timeout: 10000 });
+            speak('Navegação iniciada.');
+            navBtn.textContent = '⏸️ Navegando…';
+            navBtn.disabled = true;
+        }
+        function stopNavigation() {
+            if (nav.watchId != null) { navigator.geolocation.clearWatch(nav.watchId); nav.watchId = null; }
+            nav.active = false;
+            if (nav.marker) { map.removeLayer(nav.marker); nav.marker = null; }
+            navBanner.classList.remove('on');
+            if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+            navBtn.textContent = '▶️ Navegar (dirigindo)';
+            navBtn.disabled = !(navSteps && navSteps.length >= 2);
+            msg('Navegação parada.');
+        }
+        navBtn.addEventListener('click', startNavigation);
+        document.getElementById('stopNavBtn').addEventListener('click', stopNavigation);
+        document.getElementById('voiceBtn').addEventListener('click', function () {
+            nav.voice = !nav.voice;
+            this.textContent = nav.voice ? '🔊' : '🔇';
+            if (!nav.voice && 'speechSynthesis' in window) window.speechSynthesis.cancel();
+        });
 
         // Painel no celular: botão "Rota" abre, ✕ no painel fecha.
         // O botão "Rota" some quando o painel está aberto (antes ele ficava
