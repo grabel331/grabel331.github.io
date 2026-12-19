@@ -34,6 +34,11 @@
         }
         .route-panel h1 { font-size: 1.05rem; margin-bottom: 8px; }
         .route-panel h1 small { font-weight: 400; opacity: 0.7; font-size: 0.75rem; }
+        .close-panel {
+            float: right; background: none; border: none; color: #f1f5f9; font-size: 1.2rem;
+            cursor: pointer; padding: 0 4px; line-height: 1; opacity: 0.8;
+        }
+        .close-panel:hover { opacity: 1; }
         .field { position: relative; margin-bottom: 6px; }
         .field input {
             width: 100%; padding: 9px 10px; border-radius: 9px; font: inherit; font-size: 0.9rem;
@@ -99,8 +104,8 @@
 
     <button class="ui-btn toggle-panel" id="togglePanel" style="display:none">🧭 Rota</button>
 
-    <div class="route-panel" id="routePanel">
-        <h1>🧭 GabNavega <small>navegação e rotas</small></h1>
+    <div class="route-panel hidden-mobile" id="routePanel">
+        <h1><button class="close-panel" id="closePanel" title="Fechar painel">✕</button>🧭 GabNavega <small>navegação e rotas</small></h1>
         <div class="field">
             <input type="text" id="fromInput" placeholder="De onde? (endereço ou cidade)" autocomplete="off">
             <div class="sugg" id="fromSugg"></div>
@@ -178,16 +183,20 @@
                 var data = await res.json();
                 if (!data.length) { suggBox.style.display = 'none'; suggBox.innerHTML = ''; return; }
                 suggBox.innerHTML = '';
+                var seen = {};
                 data.forEach(function (d) {
+                    var label = d.display_name.split(',').slice(0, 3).join(',');
+                    if (seen[label]) return; // tira sugestões repetidas (mesmo nome)
+                    seen[label] = true;
                     var div = document.createElement('div');
-                    div.textContent = d.display_name.split(',').slice(0, 3).join(',');
+                    div.textContent = label;
                     div.addEventListener('click', function () {
                         onPick({ lat: parseFloat(d.lat), lon: parseFloat(d.lon), name: div.textContent });
                         suggBox.style.display = 'none';
                     });
                     suggBox.appendChild(div);
                 });
-                suggBox.style.display = 'block';
+                suggBox.style.display = suggBox.children.length ? 'block' : 'none';
             } catch (e) { /* sem rede: ignora */ }
         }
         document.addEventListener('click', function (e) {
@@ -318,19 +327,32 @@
         }
         goBtn.addEventListener('click', drawRoute);
 
-        // Painel no celular: botão para mostrar/esconder.
+        // Painel no celular: botão "Rota" abre, ✕ no painel fecha.
+        // O botão "Rota" some quando o painel está aberto (antes ele ficava
+        // por cima do painel e podia ser tocado sem querer). E o resize NÃO
+        // fecha mais o painel: antes, ao abrir o teclado o navegador
+        // redimensionava a janela e o painel sumia no meio da digitação.
         var panel = document.getElementById('routePanel');
         var toggleBtn = document.getElementById('togglePanel');
         function syncToggle() {
             if (window.innerWidth <= 640) {
-                toggleBtn.style.display = 'block';
-                panel.classList.add('hidden-mobile');
+                // No celular o botão só aparece quando o painel está fechado.
+                toggleBtn.style.display = panel.classList.contains('hidden-mobile') ? 'block' : 'none';
             } else {
                 toggleBtn.style.display = 'none';
                 panel.classList.remove('hidden-mobile');
             }
         }
-        toggleBtn.addEventListener('click', function () { panel.classList.toggle('hidden-mobile'); });
+        toggleBtn.addEventListener('click', function () {
+            panel.classList.remove('hidden-mobile');
+            syncToggle();
+        });
+        document.getElementById('closePanel').addEventListener('click', function () {
+            if (window.innerWidth <= 640) {
+                panel.classList.add('hidden-mobile');
+                syncToggle();
+            }
+        });
         window.addEventListener('resize', syncToggle);
         syncToggle();
     </script>
