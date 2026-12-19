@@ -286,7 +286,7 @@ const container = document.getElementById('game');
 const MENU_TEXT_HTML = document.getElementById('menuText').innerHTML; // texto normal do menu
 // Versão do jogo, mostrada bem pequenininha no canto (menu e durante o jogo):
 // sobe a cada atualização, pra saber qual versão está no ar quando recarrega.
-const GB2_VERSION = 'v1.2';
+const GB2_VERSION = 'v1.3';
 document.getElementById('verMenu').textContent = GB2_VERSION;
 document.getElementById('verGame').textContent = GB2_VERSION;
 const LANE_X = [-2.2, 0, 2.2]; // x de cada pista (-1, 0, 1)
@@ -363,6 +363,7 @@ function initMaterials() {
   bun: mat(0xe8a34c), patty: mat(0x6b3a1f), lettuce: mat(0x7bc043),
   trainRed: mat(0xd62828), trainSilver: mat(0xd9d9d9), glass: mat(0x9fd8f7),
   crab: mat(0xe63946), carBlue: mat(0x2a6fdb), carYellow: mat(0xffb703),
+  starfish: mat(0xff7b54), octopus: mat(0x9b5de5), jellyfish: mat(0xf15bb5), // novos seres marinhos (menos caranguejo)
   bathWhite: mat(0xf8f9fa), bathBlue: mat(0x118ab2),
   windowDark: mat(0x2b3a4a), tire: mat(0x1a1a1a), roof: mat(0x8d99ae),
   // v4: paleta das ruas do centro histórico
@@ -959,6 +960,55 @@ function makeCrab() {
       leg.rotation.z = s * 0.9;
       g.add(leg);
     }
+  }
+  return g;
+}
+function makeStarfish() {
+  // Estrela-do-mar: centro achatado + 5 braços em cone, baixinha no chão.
+  const g = new THREE.Group();
+  const center = sph(0.22, M.starfish, 0, 0.12, 0, 12, 8);
+  center.scale.set(1, 0.5, 1);
+  g.add(center);
+  for (let i = 0; i < 5; i++) {
+    const arm = new THREE.Group();
+    const c = cone(0.15, 0.6, M.starfish, 0, 0, -0.32, 8);
+    c.rotation.x = -Math.PI / 2; // ponta para fora
+    arm.add(c);
+    arm.rotation.y = (i / 5) * Math.PI * 2;
+    arm.position.y = 0.12;
+    g.add(arm);
+  }
+  g.scale.set(1, 0.6, 1); // achata tudo, fica baixa no chão
+  return g;
+}
+function makeOctopus() {
+  // Polvo: cabeça redonda com olhos + 8 tentáculos em volta da base.
+  const g = new THREE.Group();
+  const head = sph(0.34, M.octopus, 0, 0.55, 0, 16, 12);
+  head.scale.set(1, 1.15, 1);
+  g.add(head);
+  g.add(sph(0.07, M.white, -0.14, 0.62, 0.28, 8, 6));
+  g.add(sph(0.07, M.white, 0.14, 0.62, 0.28, 8, 6));
+  g.add(sph(0.03, M.dark, -0.14, 0.63, 0.34, 6, 4));
+  g.add(sph(0.03, M.dark, 0.14, 0.63, 0.34, 6, 4));
+  for (let i = 0; i < 8; i++) {
+    const a = (i / 8) * Math.PI * 2;
+    const t = capsule(0.05, 0.32, M.octopus, Math.sin(a) * 0.28, 0.22, Math.cos(a) * 0.28);
+    t.rotation.x = Math.cos(a) * 0.35;
+    t.rotation.z = -Math.sin(a) * 0.35;
+    g.add(t);
+  }
+  return g;
+}
+function makeJellyfish() {
+  // Água-viva: sino rosa + tentáculos pendurados, flutua na altura da cabeça.
+  const g = new THREE.Group();
+  const bell = sph(0.32, M.jellyfish, 0, 0.15, 0, 16, 10);
+  bell.scale.set(1, 0.75, 1);
+  g.add(bell);
+  for (let i = 0; i < 7; i++) {
+    const a = (i / 7) * Math.PI * 2;
+    g.add(cyl(0.02, 0.015, 0.55, M.jellyfish, Math.sin(a) * 0.18, -0.25, Math.cos(a) * 0.18, 6));
   }
   return g;
 }
@@ -1836,6 +1886,9 @@ function addObject(type, laneIdx, z, y) {
   else if (type === 'barrier') mesh = makeBarrier();
   else if (type === 'gate') mesh = makeGate();
   else if (type === 'crab') mesh = makeCrab();
+  else if (type === 'starfish') mesh = makeStarfish();
+  else if (type === 'octopus') mesh = makeOctopus();
+  else if (type === 'jellyfish') mesh = makeJellyfish();
   else if (type === 'tent') mesh = makeTent();
   else mesh = makeBathroom();
   mesh.position.set(LANE_X[laneIdx], 0, z);
@@ -1844,6 +1897,7 @@ function addObject(type, laneIdx, z, y) {
   if (type === 'bottle') mesh.position.y = y || 0.6;
   if (type.indexOf('power-') === 0) mesh.position.y = 1.0; // power-up flutua no meio
   if (type === 'seagull') mesh.position.y = 1.6; // voa na altura da cabeça
+  if (type === 'jellyfish') mesh.position.y = 1.6; // água-viva flutua na altura da cabeça
   if (type === 'kite') mesh.position.y = 1.6; // pipa voa baixo
   if (type === 'flock') mesh.position.y = 1.6; // bando voa baixo
   if (type === 'ball') mesh.position.y = 0.55; // bola quica a partir do chão
@@ -1874,16 +1928,20 @@ function spawnRow() {
     else if (d > 1000 && r < 0.50) type = 'flock'; // bando de gaivotas (1000 m)
     else if (d > 1200 && r < 0.56) type = 'truck'; // food truck (1200 m)
     else if (d > 150 && r < 0.62) type = 'puddle'; // poça (150 m)
-    else if (r < 0.70) type = 'crab';
-    else if (r < 0.76) type = 'dog';
-    else if (r < 0.80) type = 'turtle';
-    else if (r < 0.84) { type = 'seagull'; y = 1.6; }
-    else if (r < 0.88) type = 'capybara';
-    else if (r < 0.91) type = 'car';
-    else if (r < 0.94) type = 'moto';
-    else if (r < 0.96) type = 'bus';
-    else if (r < 0.98) type = 'cyclist';
-    else if (r < 0.99) type = 'barrier';
+    // Menos caranguejo: era 70% dos obstáculos; agora divide com outros seres marinhos.
+    else if (r < 0.40) type = 'crab';
+    else if (r < 0.48) type = 'starfish'; // estrela-do-mar
+    else if (r < 0.56) type = 'octopus'; // polvo
+    else if (r < 0.64) { type = 'jellyfish'; y = 1.6; } // água-viva
+    else if (r < 0.70) type = 'dog';
+    else if (r < 0.76) type = 'turtle';
+    else if (r < 0.80) { type = 'seagull'; y = 1.6; }
+    else if (r < 0.84) type = 'capybara';
+    else if (r < 0.88) type = 'car';
+    else if (r < 0.91) type = 'moto';
+    else if (r < 0.94) type = 'bus';
+    else if (r < 0.96) type = 'cyclist';
+    else if (r < 0.98) type = 'barrier';
     else type = 'gate';
     addObject(type, li, SPAWN_Z, y);
   }
@@ -2383,6 +2441,8 @@ function update(dt) {
     }
     if (o.type === 'puddle') { o.mesh.position.y = 0.15; }
     if (o.type === 'crab') o.mesh.position.y = Math.abs(Math.sin(state.runPhase + o.z)) * 0.06;
+    if (o.type === 'starfish' || o.type === 'octopus') o.mesh.position.y = Math.abs(Math.sin(state.runPhase + o.z)) * 0.05; // balanço leve no chão
+    if (o.type === 'jellyfish') o.mesh.position.y = 1.6 + Math.sin(state.runPhase * 0.8 + o.z) * 0.12; // flutua no ar
     if (o.type === 'dog') {
       const w = Math.sin(state.runPhase * 1.2 + o.z) * 0.6;
       o.mesh.userData.legL.rotation.x = w; o.mesh.userData.legR.rotation.x = -w;
@@ -2546,8 +2606,10 @@ function update(dt) {
     if (o.type === 'crab' && state.jumpY > 0.45) safe = true;
     if (o.type === 'dog' && state.jumpY > 0.45) safe = true;
     if (o.type === 'turtle' && state.jumpY > 0.35) safe = true;
+    if (o.type === 'starfish' && state.jumpY > 0.35) safe = true; // estrela-do-mar: pula por cima
+    if (o.type === 'octopus' && state.jumpY > 0.45) safe = true; // polvo: pula por cima
     if (o.type === 'barrier' && state.jumpY > 0.9) safe = true;
-    if ((o.type === 'tent' || o.type === 'gate' || o.type === 'seagull') && state.slideT > 0) safe = true;
+    if ((o.type === 'tent' || o.type === 'gate' || o.type === 'seagull' || o.type === 'jellyfish') && state.slideT > 0) safe = true; // água-viva: desliza por baixo
     // GB2: skatista, barril e gato — pula por cima; pipa e bando — desliza por baixo; poça — pula.
     if (o.type === 'skate' && state.jumpY > 0.45) safe = true;
     if (o.type === 'barrel' && state.jumpY > 0.5) safe = true;
