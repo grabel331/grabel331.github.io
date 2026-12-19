@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Traçador de Rotas — Navegação e rotas</title>
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" />
     <style>
         * { margin: 0; padding: 0; box-sizing: border-box; }
         body, html { width: 100%; height: 100%; overflow: hidden; font-family: system-ui, -apple-system, sans-serif; background: #111; }
@@ -102,6 +103,10 @@
         }
         .nav-btn:hover { background: #1d4ed8; }
         .nav-btn:disabled { opacity: 0.5; cursor: default; }
+        /* Mapa 3D (modo dirigindo) */
+        #map3d { width: 100vw; height: 100vh; display: none; }
+        #map3d.on { display: block; }
+        #map.hidden-map { display: none; }
         @media (max-width: 640px) {
             .route-panel { top: auto; bottom: 10px; left: 10px; right: 10px; width: auto; max-height: 46vh; }
             .route-panel.hidden-mobile { display: none; }
@@ -124,6 +129,7 @@
     </nav>
 
     <div id="map"></div>
+    <div id="map3d"></div>
 
     <button class="ui-btn toggle-panel" id="togglePanel" style="display:none">🧭 Rota</button>
 
@@ -133,6 +139,7 @@
             <div class="nav-street" id="navStreet">Continue</div>
             <div class="nav-dist" id="navDist">—</div>
         </div>
+        <button class="ui-btn" id="viewBtn" title="Trocar entre a vista 3D e a vista de cima">🗺️ 2D</button>
         <button class="ui-btn" id="voiceBtn" title="Ligar/desligar a voz">🔊</button>
         <button class="ui-btn" id="stopNavBtn" title="Parar a navegação">✕ Parar</button>
     </div>
@@ -165,6 +172,7 @@
     </div>
 
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
     <script>
         // Traçador de Rotas — navegação com dados abertos (OpenStreetMap + Nominatim + OSRM).
         var map = L.map('map', { center: [-23.75, -45.68], zoom: 12, minZoom: 3 });
@@ -493,6 +501,7 @@
                 if (inner) inner.style.transform = 'rotate(' + nav.heading + 'deg)';
             }
             map.setView([lat, lon], Math.max(map.getZoom(), 16));
+            updateMap3d(lat, lon);
             updateNavBanner(lat, lon);
         }
         function startNavigation() {
@@ -503,6 +512,11 @@
             navBanner.classList.add('on');
             panel.classList.add('hidden-mobile');
             syncToggle();
+            // Vista 3D (dirigindo) no lugar da vista de cima.
+            nav3d = true;
+            document.getElementById('viewBtn').textContent = '🗺️ 2D';
+            initMap3d();
+            showMap3d();
             msg('Navegação ligada. Siga a seta azul.');
             if (fromPt) {
                 onNavPosition({ coords: { latitude: fromPt.lat, longitude: fromPt.lon, heading: null } });
@@ -518,7 +532,9 @@
             if (nav.watchId != null) { navigator.geolocation.clearWatch(nav.watchId); nav.watchId = null; }
             nav.active = false;
             if (nav.marker) { map.removeLayer(nav.marker); nav.marker = null; }
+            if (map3dMarker) { map3dMarker.remove(); map3dMarker = null; }
             navBanner.classList.remove('on');
+            showMap2d();
             if ('speechSynthesis' in window) window.speechSynthesis.cancel();
             navBtn.textContent = '▶️ Navegar (dirigindo)';
             navBtn.disabled = !(navSteps && navSteps.length >= 2);
@@ -530,6 +546,95 @@
             nav.voice = !nav.voice;
             this.textContent = nav.voice ? '🔊' : '🔇';
             if (!nav.voice && 'speechSynthesis' in window) window.speechSynthesis.cancel();
+        });
+
+        // ---- Mapa 3D (modo dirigindo) ----
+        // Vista por trás do carro, como num videogame: o mapa inclina (pitch),
+        // gira com a direção (bearing) e a seta fica embaixo, no meio da tela.
+        // Usa MapLibre GL (código aberto) com o estilo CARTO Positron (grátis).
+        var map3d = null, map3dMarker = null, map3dReady = false;
+        var map3dEl = document.getElementById('map3d');
+        var mapEl = document.getElementById('map');
+        var nav3d = true; // na navegação, começa em 3D
+        function initMap3d() {
+            if (map3d || typeof maplibregl === 'undefined') return;
+            try {
+                map3d = new maplibregl.Map({
+                    container: 'map3d',
+                    style: 'https://basemaps.cartocdn.com/gl/positron-gl-style/style.json',
+                    center: [fromPt ? fromPt.lon : -45.4, fromPt ? fromPt.lat : -23.8],
+                    zoom: 17,
+                    pitch: 60,
+                    bearing: 0,
+                    attributionControl: false
+                });
+                map3d.on('load', function () {
+                    map3dReady = true;
+                    try {
+                        if (map3d.getLayer('building')) map3d.setLayoutProperty('building', 'visibility', 'none');
+                        map3d.addLayer({
+                            id: 'buildings-3d',
+                            type: 'fill-extrusion',
+                            source: 'protomaps',
+                            'source-layer': 'buildings',
+                            minzoom: 14,
+                            paint: {
+                                'fill-extrusion-color': '#cfd4da',
+                                'fill-extrusion-height': ['coalesce', ['get', 'height'], 8],
+                                'fill-extrusion-base': ['coalesce', ['get', 'min_height'], 0],
+                                'fill-extrusion-opacity': 0.85
+                            }
+                        });
+                    } catch (e) { /* sem prédios 3D: segue só com a rua */ }
+                    addRouteToMap3d();
+                });
+            } catch (e) { map3d = null; }
+        }
+        function addRouteToMap3d() {
+            if (!map3d || !map3dReady || !navGeom) return;
+            try {
+                if (map3d.getSource('route')) {
+                    map3d.getSource('route').setData(navGeom);
+                } else {
+                    map3d.addSource('route', { type: 'geojson', data: navGeom });
+                    map3d.addLayer({
+                        id: 'route-line',
+                        type: 'line',
+                        source: 'route',
+                        layout: { 'line-join': 'round', 'line-cap': 'round' },
+                        paint: { 'line-color': '#2563eb', 'line-width': 6, 'line-opacity': 0.95 }
+                    });
+                }
+            } catch (e) { /* rota já estava lá */ }
+        }
+        function showMap3d() {
+            mapEl.classList.add('hidden-map');
+            map3dEl.classList.add('on');
+            if (map3d) { map3d.resize(); addRouteToMap3d(); }
+        }
+        function showMap2d() {
+            map3dEl.classList.remove('on');
+            mapEl.classList.remove('hidden-map');
+            map.invalidateSize();
+        }
+        function updateMap3d(lat, lon) {
+            if (!map3d || !nav3d) return;
+            if (!map3dMarker) {
+                var el = document.createElement('div');
+                el.innerHTML = '<svg width="44" height="44" viewBox="0 0 40 40"><path d="M20 3 L34 34 L20 27 L6 34 Z" fill="#2563eb" stroke="#fff" stroke-width="2" stroke-linejoin="round"/></svg>';
+                el.style.width = '44px'; el.style.height = '44px';
+                map3dMarker = new maplibregl.Marker({ element: el, anchor: 'center' })
+                    .setLngLat([lon, lat]).addTo(map3d);
+            }
+            map3dMarker.setLngLat([lon, lat]);
+            // Câmera atrás do carro, olhando para frente; a seta fica embaixo da tela.
+            map3d.jumpTo({ center: [lon, lat], bearing: nav.heading, pitch: 60, zoom: 17, offset: [0, 140] });
+        }
+        document.getElementById('viewBtn').addEventListener('click', function () {
+            nav3d = !nav3d;
+            this.textContent = nav3d ? '🗺️ 2D' : '🧊 3D';
+            if (nav3d) { showMap3d(); if (nav.lastLat != null) updateMap3d(nav.lastLat, nav.lastLon); }
+            else showMap2d();
         });
 
         // Painel no celular: botão "Rota" abre, ✕ no painel fecha.
@@ -560,6 +665,12 @@
         });
         window.addEventListener('resize', syncToggle);
         syncToggle();
+
+        // Rota de teste padrão: Centro de São Sebastião -> São Francisco,
+        // já preenchida para testar o GPS sem digitar o endereço toda vez.
+        setFrom({ lat: -23.8037077, lon: -45.3986868, name: 'Centro, São Sebastião - SP' });
+        setTo({ lat: -23.7552617, lon: -45.4158655, name: 'São Francisco, São Sebastião - SP' });
+        drawRoute();
     </script>
     <script src="/tema.js?v=21" defer></script>
 </body>
