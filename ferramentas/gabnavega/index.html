@@ -123,6 +123,31 @@
         .nav-street { font-weight: 700; font-size: 1rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
         .nav-dist { font-size: 0.85rem; opacity: 0.8; }
         .nav-banner .ui-btn { flex: 0 0 auto; }
+        /* Faixa de baixo da navegação: rua atual + velocidade, chegada e o que falta.
+           Como no Waze e no Here WeGo: a próxima curva fica na faixa de cima e os
+           dados da viagem ficam na faixa de baixo, legíveis num relance. */
+        .nav-bottom {
+            position: fixed; bottom: 10px; left: 50%; transform: translateX(-50%); z-index: 1002;
+            display: none; width: min(560px, calc(100vw - 20px));
+            background: rgba(15, 23, 42, 0.95); color: #f1f5f9; border: 1px solid rgba(255,255,255,0.2);
+            border-radius: 14px; padding: 10px 12px; box-shadow: 0 8px 24px rgba(0,0,0,0.5);
+            backdrop-filter: blur(8px);
+        }
+        .nav-bottom.on { display: block; }
+        .nav-current-label { font-size: 0.7rem; opacity: 0.75; text-transform: uppercase; letter-spacing: 0.05em; }
+        .nav-current-street { font-weight: 700; font-size: 1.2rem; line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .nav-stats { display: flex; gap: 8px; margin-top: 8px; border-top: 1px solid rgba(255,255,255,0.12); padding-top: 8px; }
+        .nav-stat { flex: 1; min-width: 0; text-align: center; }
+        .nav-stat-value { display: block; font-weight: 700; font-size: 1.05rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .nav-stat-label { display: block; font-size: 0.68rem; opacity: 0.75; }
+        /* Durante a navegação o painel e a bússola somem: a tela é o GPS. */
+        body.navigating .compass-btn { display: none !important; }
+        body.navigating .toggle-panel { display: none !important; }
+        .route-panel.hidden-nav { display: none; }
+        /* Tela cheia: some a barrinha do site e a faixa de cima sobe. */
+        body.fs .tools-bar { display: none; }
+        body.fs .nav-banner { top: 10px; }
+        body.fs .compass-btn { top: 10px; }
         /* Seta do navegador (triângulo no mapa, gira com a direção) */
         .nav-arrow-wrap { width: 40px; height: 40px; }
         .nav-arrow-inner { width: 40px; height: 40px; transition: transform 0.3s linear; }
@@ -183,8 +208,20 @@
             <div class="nav-dist" id="navDist">—</div>
         </div>
         <button class="ui-btn" id="viewBtn" title="Trocar entre a vista 3D e a vista de cima">🗺️ 2D</button>
+        <button class="ui-btn" id="fsBtn" title="Tela cheia (usar como GPS)">⛶ Tela cheia</button>
         <button class="ui-btn" id="voiceBtn" title="Ligar/desligar a voz">🔊</button>
         <button class="ui-btn" id="stopNavBtn" title="Parar a navegação">✕ Parar</button>
+    </div>
+
+    <div class="nav-bottom" id="navBottom">
+        <div class="nav-current-label">📍 Você está na</div>
+        <div class="nav-current-street" id="navCurrentStreet">—</div>
+        <div class="nav-stats">
+            <div class="nav-stat"><span class="nav-stat-value" id="navSpeed">—</span><span class="nav-stat-label">km/h</span></div>
+            <div class="nav-stat"><span class="nav-stat-value" id="navEta">—</span><span class="nav-stat-label">chegada</span></div>
+            <div class="nav-stat"><span class="nav-stat-value" id="navRemainDist">—</span><span class="nav-stat-label">restam</span></div>
+            <div class="nav-stat"><span class="nav-stat-value" id="navRemainTime">—</span><span class="nav-stat-label">tempo</span></div>
+        </div>
     </div>
 
     <div class="route-panel hidden-mobile" id="routePanel">
@@ -255,12 +292,15 @@
         }
         function fmtDur(s) {
             var h = Math.floor(s / 3600), m = Math.round((s % 3600) / 60);
+            if (m === 60) { h++; m = 0; }
             if (h > 0) return h + 'h ' + (m < 10 ? '0' : '') + m + 'min';
             return m + ' min';
         }
 
         // ---- Busca de endereço (Nominatim) com sugestões ----
-        function bindSearch(input, suggBox, onPick) {
+        // Enter também funciona: se tem sugestão, escolhe a primeira; se não
+        // tem, busca o endereço digitado direto (antes o Enter não fazia nada).
+        function bindSearch(input, suggBox, onPick, onNotFound) {
             var timer = null;
             input.addEventListener('input', function () {
                 clearTimeout(timer);
@@ -268,9 +308,30 @@
                 if (q.length < 3) { suggBox.style.display = 'none'; suggBox.innerHTML = ''; return; }
                 timer = setTimeout(function () { searchSugg(q, suggBox, onPick); }, 350);
             });
-            input.addEventListener('keydown', function (e) {
-                if (e.key === 'Enter') { suggBox.style.display = 'none'; }
+            input.addEventListener('keydown', async function (e) {
+                if (e.key !== 'Enter') return;
+                var q = input.value.trim();
+                if (q.length < 3) { suggBox.style.display = 'none'; return; }
+                var first = suggBox.querySelector('div');
+                if (first) { first.click(); return; }
+                suggBox.style.display = 'none';
+                var p = await geocodeFirst(q);
+                if (p) onPick(p);
+                else if (onNotFound) onNotFound('Não achei esse endereço. Confira e tente de novo.');
             });
+        }
+        // Busca o primeiro resultado de um endereço (para o Enter e para a
+        // janelinha A/B quando o endereço foi digitado sem escolher na lista).
+        async function geocodeFirst(q) {
+            try {
+                var res = await fetch('https://nominatim.openstreetmap.org/search?format=json&q=' + encodeURIComponent(q) + '&countrycodes=br&limit=1&addressdetails=0');
+                var data = await res.json();
+                if (data && data.length) {
+                    var d = data[0];
+                    return { lat: parseFloat(d.lat), lon: parseFloat(d.lon), name: d.display_name.split(',').slice(0, 3).join(',') };
+                }
+            } catch (e) { /* sem rede: ignora */ }
+            return null;
         }
         async function searchSugg(q, suggBox, onPick) {
             try {
@@ -340,7 +401,7 @@
             setGpsActive(p.name === 'Minha localização');
             msg('Origem marcada. Agora marque o destino.');
             // A rota já vem traçada sozinha (o GPS entende): se já tem destino, traça.
-            if (toPt) drawRoute();
+            if (toPt && !quietPoints) drawRoute();
         }
         function setTo(p) {
             toPt = p; toInput.value = p.name;
@@ -350,7 +411,7 @@
             map.setView([p.lat, p.lon], Math.max(map.getZoom(), 13));
             msg('Destino marcado.');
             // A rota já vem traçada sozinha: se já tem origem, traça.
-            if (fromPt) drawRoute();
+            if (fromPt && !quietPoints) drawRoute();
         }
 
         // Toque no mapa marca o DESTINO (a origem já é a sua localização, GPS).
@@ -398,16 +459,38 @@
         tracerModal.addEventListener('click', function (e) {
             if (e.target === tracerModal) closeTracer();
         });
-        bindSearch(popAInput, popASugg, function (p) { setFrom(p); });
-        bindSearch(popBInput, popBSugg, function (p) { setTo(p); });
-        document.getElementById('popGoBtn').addEventListener('click', function () {
+        bindSearch(popAInput, popASugg, function (p) { setFrom(p); }, popMsg);
+        bindSearch(popBInput, popBSugg, function (p) { setTo(p); }, popMsg);
+        document.getElementById('popGoBtn').addEventListener('click', async function () {
+            // Se digitou o endereço mas não escolheu na lista, busca ele agora
+            // (antes o botão traçava com os endereços velhos, sem avisar).
+            quietPoints = true;
+            var aTxt = popAInput.value.trim(), bTxt = popBInput.value.trim();
+            if (aTxt.length >= 3 && (!fromPt || fromPt.name !== aTxt)) {
+                var pa = await geocodeFirst(aTxt);
+                if (!pa) { quietPoints = false; popMsg('Não achei o endereço A. Confira e tente de novo.'); return; }
+                setFrom(pa);
+            } else if (aTxt.length < 3) {
+                fromPt = null;
+                if (fromMarker) { map.removeLayer(fromMarker); fromMarker = null; }
+                updateOriginLabel();
+            }
+            if (bTxt.length >= 3 && (!toPt || toPt.name !== bTxt)) {
+                var pb = await geocodeFirst(bTxt);
+                if (!pb) { quietPoints = false; popMsg('Não achei o endereço B. Confira e tente de novo.'); return; }
+                setTo(pb);
+            } else if (bTxt.length < 3) {
+                toPt = null;
+                if (toMarker) { map.removeLayer(toMarker); toMarker = null; }
+            }
+            quietPoints = false;
             if (!fromPt || !toPt) { popMsg('Digite os dois endereços primeiro (A e B).'); return; }
-            drawRoute();
-            popMsg('Rota traçada. Toque em "Partir" para sair.');
-            closeTracer();
+            var ok = await drawRoute();
+            if (ok) { popMsg('Rota traçada. Toque em "Partir" para sair.'); closeTracer(); }
+            else popMsg(msgEl.textContent); // mostra na janelinha o motivo (mesmo lugar, sem rota...)
         });
         // Busca no painel principal: só o destino (a origem é o GPS).
-        bindSearch(toInput, toSugg, function (p) { setTo(p); });
+        bindSearch(toInput, toSugg, function (p) { setTo(p); }, msg);
         document.querySelectorAll('.mode-btn').forEach(function (b) {
             b.addEventListener('click', function () {
                 document.querySelectorAll('.mode-btn').forEach(function (x) { x.classList.remove('active'); });
@@ -420,12 +503,14 @@
         // ---- Rota (OSRM) ----
         var navBtn = document.getElementById('navBtn');
         var navSteps = null, navGeom = null; // passos e linha da rota atual, para a navegação
+        var routeTotal = null; // distância e duração totais da rota atual
+        var OSRM_TIMEOUT_MS = 20000; // se o servidor de rotas demorar mais que isso, desiste e avisa
         function clearRoute() {
             if (routeLayer) { map.removeLayer(routeLayer); routeLayer = null; }
             stepMarkers.forEach(function (m) { map.removeLayer(m); });
             stepMarkers = [];
             summaryEl.style.display = 'none'; stepsEl.style.display = 'none'; stepsEl.innerHTML = '';
-            navSteps = null; navGeom = null;
+            navSteps = null; navGeom = null; routeTotal = null;
             navBtn.disabled = true;
             if (nav.active) stopNavigation();
         }
@@ -454,9 +539,15 @@
         // Só a rota mais recente vale: se o destino mudar no meio de um
         // traçado, o resultado velho é descartado.
         var routeToken = 0;
+        var quietPoints = false; // resolvendo A/B: não traça no meio do caminho
         async function drawRoute() {
-            if (!fromPt) { msg('Ative o GPS para começar a viagem, ou toque em "Traçador de Rotas" e digite os dois endereços.'); return; }
-            if (!toPt) { msg('Digite o destino primeiro.'); return; }
+            if (!fromPt) { msg('Ative o GPS para começar a viagem, ou toque em "Traçador de Rotas" e digite os dois endereços.'); return false; }
+            if (!toPt) { msg('Digite o destino primeiro.'); return false; }
+            if (haversine(fromPt.lat, fromPt.lon, toPt.lat, toPt.lon) < 20) {
+                msg('Origem e destino são o mesmo lugar.');
+                navBtn.disabled = true;
+                return false;
+            }
             var myToken = ++routeToken;
             msg('Traçando a rota…');
             clearRoute();
@@ -464,14 +555,24 @@
                 var url = 'https://router.project-osrm.org/route/v1/' + mode + '/' +
                     fromPt.lon + ',' + fromPt.lat + ';' + toPt.lon + ',' + toPt.lat +
                     '?overview=full&geometries=geojson&steps=true';
-                var res = await fetch(url);
+                // Se o servidor de rotas demorar demais, desiste e avisa (antes
+                // ficava preso em "Traçando a rota…" sem dizer nada).
+                var ctrl = new AbortController();
+                var abortTimer = setTimeout(function () { ctrl.abort(); }, OSRM_TIMEOUT_MS);
+                var res;
+                try {
+                    res = await fetch(url, { signal: ctrl.signal });
+                } finally {
+                    clearTimeout(abortTimer);
+                }
                 var data = await res.json();
-                if (myToken !== routeToken) return; // uma rota mais nova já começou
+                if (myToken !== routeToken) return false; // uma rota mais nova já começou
                 if (data.code !== 'Ok' || !data.routes || !data.routes.length) {
                     msg('Não achei rota entre esses dois pontos. Tente outros endereços.');
-                    return;
+                    return false;
                 }
                 var r = data.routes[0];
+                routeTotal = { distance: r.distance, duration: r.duration };
                 routeLayer = L.geoJSON(r.geometry, { style: { color: '#2563eb', weight: 5, opacity: 0.9 } }).addTo(map);
                 map.fitBounds(routeLayer.getBounds().pad(0.15));
                 summaryEl.innerHTML = '🛣️ ' + fmtDist(r.distance) + ' <span>• ⏱️ ' + fmtDur(r.duration) + '</span>';
@@ -482,9 +583,19 @@
                 stepsEl.innerHTML = '';
                 steps.forEach(function (s, i) {
                     var li = document.createElement('li');
-                    var name = (s.name ? ' — <b>' + s.name + '</b>' : '');
                     var loc = s.maneuver && s.maneuver.location ? s.maneuver.location : null;
-                    li.innerHTML = maneuverText(s.maneuver || {}) + name + ' <small>(' + fmtDist(s.distance || 0) + ')</small>';
+                    // Nome da rua como texto (não como HTML): nome vindo do mapa
+                    // nunca vira código na página.
+                    li.appendChild(document.createTextNode(maneuverText(s.maneuver || {})));
+                    if (s.name) {
+                        li.appendChild(document.createTextNode(' — '));
+                        var b = document.createElement('b');
+                        b.textContent = s.name;
+                        li.appendChild(b);
+                    }
+                    var sm = document.createElement('small');
+                    sm.textContent = ' (' + fmtDist(s.distance || 0) + ')';
+                    li.appendChild(sm);
                     if (loc) {
                         li.addEventListener('click', function () {
                             map.setView([loc[1], loc[0]], Math.max(map.getZoom(), 15));
@@ -493,21 +604,30 @@
                     stepsEl.appendChild(li);
                 });
                 stepsEl.style.display = 'block';
-                msg('Rota traçada. Toque em "Partir" para sair.');
+                msg(steps.length < 2 ? 'Rota muito curta para navegar.' : 'Rota traçada. Toque em "Partir" para sair.');
+                return true;
             } catch (e) {
-                if (myToken !== routeToken) return;
-                msg('Falha ao traçar a rota (sem conexão com o servidor de rotas). Tente de novo.');
+                if (myToken !== routeToken) return false;
+                if (e && e.name === 'AbortError') msg('O servidor de rotas demorou demais. Tente de novo.');
+                else msg('Falha ao traçar a rota (sem conexão com o servidor de rotas). Tente de novo.');
+                return false;
             }
         }
 
         // ---- Modo navegação (dirigindo) ----
         // Seta (triângulo) no mapa seguindo o GPS, faixa com a próxima curva
         // (seta + rua + distância) e voz em pt-BR avisando as curvas.
-        var nav = { active: false, watchId: null, stepIdx: 0, lastLat: null, lastLon: null, heading: 0, voice: true, farSaid: false, nearSaid: false, marker: null };
+        var nav = { active: false, watchId: null, stepIdx: 0, lastLat: null, lastLon: null, heading: 0, voice: true, farSaid: false, nearSaid: false, marker: null, speedKmh: null, prevLat: null, prevLon: null, prevTime: null, gpsErrSaid: false, streetStepIdx: -1, arrived: false };
         var navBanner = document.getElementById('navBanner');
         var navTurnIcon = document.getElementById('navTurnIcon');
         var navStreet = document.getElementById('navStreet');
         var navDist = document.getElementById('navDist');
+        var navBottom = document.getElementById('navBottom');
+        var navCurrentStreet = document.getElementById('navCurrentStreet');
+        var navSpeedEl = document.getElementById('navSpeed');
+        var navEtaEl = document.getElementById('navEta');
+        var navRemainDistEl = document.getElementById('navRemainDist');
+        var navRemainTimeEl = document.getElementById('navRemainTime');
 
         function haversine(lat1, lon1, lat2, lon2) {
             var R = 6371000, toRad = Math.PI / 180;
@@ -561,14 +681,20 @@
         }
         function updateNavBanner(lat, lon) {
             if (!navSteps || !navSteps.length) return;
+            if (nav.arrived) return;
             var step = navSteps[nav.stepIdx];
             var loc = step.maneuver.location;
             var dist = loc ? haversine(lat, lon, loc[1], loc[0]) : 0;
             var isArrive = step.maneuver.type === 'arrive';
             if (isArrive && dist < 30) {
+                nav.arrived = true;
                 navTurnIcon.textContent = '🏁';
                 navStreet.textContent = 'Você chegou ao destino';
                 navDist.textContent = '';
+                navRemainDistEl.textContent = '0 m';
+                navRemainTimeEl.textContent = '0 min';
+                var now = new Date();
+                navEtaEl.textContent = (now.getHours() < 10 ? '0' : '') + now.getHours() + ':' + (now.getMinutes() < 10 ? '0' : '') + now.getMinutes();
                 speak('Você chegou ao destino.');
                 setTimeout(stopNavigation, 3000);
                 return;
@@ -593,6 +719,66 @@
                 nav.stepIdx++;
                 nav.farSaid = false; nav.nearSaid = false;
             }
+            // Tempo/distância restantes, com a distância até a próxima curva já atualizada.
+            var cur = navSteps[nav.stepIdx];
+            var curLoc = cur.maneuver.location;
+            var curDist = curLoc ? haversine(lat, lon, curLoc[1], curLoc[0]) : 0;
+            updateNavStats(curDist);
+        }
+        // ---- Faixa de baixo da navegação: rua atual, velocidade, chegada e o que falta ----
+        // Como no Waze e no Here WeGo: a próxima curva fica na faixa de cima e os
+        // dados da viagem (rua atual, velocidade, chegada, o que falta) na faixa de baixo.
+        function updateNavStats(distToNext) {
+            if (!routeTotal || !routeTotal.distance || !navSteps) return;
+            var remain = distToNext;
+            for (var i = nav.stepIdx + 1; i < navSteps.length; i++) remain += navSteps[i].distance || 0;
+            var remainSec = routeTotal.duration * (remain / routeTotal.distance);
+            var eta = new Date(Date.now() + remainSec * 1000);
+            navEtaEl.textContent = (eta.getHours() < 10 ? '0' : '') + eta.getHours() + ':' + (eta.getMinutes() < 10 ? '0' : '') + eta.getMinutes();
+            navRemainDistEl.textContent = fmtDist(remain);
+            navRemainTimeEl.textContent = fmtDur(remainSec);
+        }
+        function updateSpeed(pos) {
+            var kmh = null;
+            var sp = pos.coords.speed;
+            if (sp != null && !isNaN(sp) && sp >= 0) kmh = sp * 3.6;
+            else if (nav.prevLat != null && nav.prevTime) {
+                var dt = (Date.now() - nav.prevTime) / 1000;
+                if (dt >= 2) {
+                    var d = haversine(nav.prevLat, nav.prevLon, pos.coords.latitude, pos.coords.longitude);
+                    if (d > 3) kmh = (d / dt) * 3.6;
+                }
+            }
+            if (kmh != null) {
+                nav.speedKmh = (nav.speedKmh == null) ? kmh : (nav.speedKmh * 0.6 + kmh * 0.4);
+                navSpeedEl.textContent = Math.round(nav.speedKmh) + '';
+            }
+        }
+        // Rua atual: o nome do trecho que você está (instantâneo, da rota) e a
+        // confirmação por geocodificação reversa (no máximo 1x a cada 10 s e
+        // só se você andou mais de 25 m, para não sobrecarregar a busca).
+        var lastRevAt = 0, lastRevLat = null, lastRevLon = null;
+        function setCurrentStreet(name) { if (name) navCurrentStreet.textContent = name; }
+        async function reverseStreet(lat, lon) {
+            try {
+                var res = await fetch('https://nominatim.openstreetmap.org/reverse?format=json&lat=' + lat + '&lon=' + lon + '&zoom=18&addressdetails=0');
+                var data = await res.json();
+                if (data && data.display_name) return data.display_name.split(',')[0];
+            } catch (e) { /* sem rede: ignora */ }
+            return null;
+        }
+        function updateCurrentStreet(lat, lon) {
+            if (navSteps && navSteps.length && nav.streetStepIdx !== nav.stepIdx) {
+                nav.streetStepIdx = nav.stepIdx;
+                var idx = Math.max(0, nav.stepIdx - 1);
+                var nm = navSteps[idx] && navSteps[idx].name;
+                if (nm) setCurrentStreet(nm);
+            }
+            var now = Date.now();
+            var moved = (lastRevLat == null) ? 999 : haversine(lastRevLat, lastRevLon, lat, lon);
+            if (now - lastRevAt < 10000 || moved < 25) return;
+            lastRevAt = now; lastRevLat = lat; lastRevLon = lon;
+            reverseStreet(lat, lon).then(function (nm) { if (nm) setCurrentStreet(nm); });
         }
         function onNavPosition(pos) {
             var lat = pos.coords.latitude, lon = pos.coords.longitude;
@@ -627,26 +813,45 @@
             map.setView([lat, lon], Math.max(map.getZoom(), 16));
             updateMap3d(lat, lon);
             updateNavBanner(lat, lon);
+            updateSpeed(pos);
+            updateCurrentStreet(lat, lon);
+            nav.prevLat = lat; nav.prevLon = lon; nav.prevTime = Date.now();
         }
         function startNavigation() {
             if (!navSteps || navSteps.length < 2) { msg('Trace a rota primeiro.'); return; }
             if (!navigator.geolocation) { msg('Este navegador não permite pegar sua localização.'); return; }
             nav.active = true; nav.stepIdx = 0; nav.farSaid = false; nav.nearSaid = false;
             nav.lastLat = null; nav.lastLon = null; nav.heading = 0;
+            nav.speedKmh = null; nav.prevLat = null; nav.prevLon = null; nav.prevTime = null;
+            nav.gpsErrSaid = false; nav.streetStepIdx = -1; nav.arrived = false;
             navBanner.classList.add('on');
-            panel.classList.add('hidden-mobile');
-            syncToggle();
-            // Vista 3D (dirigindo) no lugar da vista de cima.
-            nav3d = true;
-            document.getElementById('viewBtn').textContent = '🗺️ 2D';
-            initMap3d();
-            showMap3d();
+            navBottom.classList.add('on');
+            navCurrentStreet.textContent = '—';
+            navSpeedEl.textContent = '—'; navEtaEl.textContent = '—';
+            navRemainDistEl.textContent = '—'; navRemainTimeEl.textContent = '—';
+            document.body.classList.add('navigating');
+            panel.classList.add('hidden-nav');
+            // Durante a navegação não dá para mudar o destino nem o modo: para
+            // mudar a rota, primeiro pare a navegação.
+            toInput.disabled = true;
+            document.querySelectorAll('.mode-btn').forEach(function (b) { b.disabled = true; });
+            document.getElementById('tracerBtn').disabled = true;
+            // Vista 3D (dirigindo) no lugar da vista de cima. Se o mapa 3D não
+            // carregou, segue em 2D em vez de ficar com a tela preta.
+            nav3d = (typeof maplibregl !== 'undefined');
+            document.getElementById('viewBtn').textContent = nav3d ? '🗺️ 2D' : '🧊 3D';
+            if (nav3d) { initMap3d(); showMap3d(); }
+            else showMap2d();
             msg('Navegação ligada. Siga a seta azul.');
             if (fromPt) {
                 onNavPosition({ coords: { latitude: fromPt.lat, longitude: fromPt.lon, heading: null } });
             }
             nav.watchId = navigator.geolocation.watchPosition(onNavPosition, function () {
+                if (nav.gpsErrSaid) return;
+                nav.gpsErrSaid = true;
                 msg('Não consegui acompanhar sua localização. Verifique a permissão do navegador.');
+                navDist.textContent = 'Sem sinal de GPS';
+                speak('Sem sinal de GPS. Verifique a permissão do navegador.');
             }, { enableHighAccuracy: true, maximumAge: 2000, timeout: 10000 });
             speak('Navegação iniciada.');
             navBtn.textContent = '⏸️ Navegando…';
@@ -658,8 +863,19 @@
             if (nav.marker) { map.removeLayer(nav.marker); nav.marker = null; }
             if (map3dMarker) { map3dMarker.remove(); map3dMarker = null; }
             navBanner.classList.remove('on');
+            navBottom.classList.remove('on');
+            document.body.classList.remove('navigating');
+            panel.classList.remove('hidden-nav');
+            syncToggle();
             showMap2d();
             if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+            toInput.disabled = false;
+            document.querySelectorAll('.mode-btn').forEach(function (b) { b.disabled = false; });
+            document.getElementById('tracerBtn').disabled = false;
+            if (fsByNav && isFullscreen()) {
+                if (document.exitFullscreen) document.exitFullscreen();
+                else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
+            }
             navBtn.textContent = '▶️ Partir';
             navBtn.disabled = !(navSteps && navSteps.length >= 2);
             msg('Navegação parada.');
@@ -732,9 +948,16 @@
             } catch (e) { /* rota já estava lá */ }
         }
         function showMap3d() {
+            // Sem o mapa 3D carregado, não esconde o mapa 2D (senão fica tela preta).
+            if (!map3d) {
+                showMap2d();
+                nav3d = false;
+                document.getElementById('viewBtn').textContent = '🧊 3D';
+                return;
+            }
             mapEl.classList.add('hidden-map');
             map3dEl.classList.add('on');
-            if (map3d) { map3d.resize(); addRouteToMap3d(); }
+            map3d.resize(); addRouteToMap3d();
         }
         function showMap2d() {
             map3dEl.classList.remove('on');
@@ -760,6 +983,37 @@
             if (nav3d) { showMap3d(); if (nav.lastLat != null) updateMap3d(nav.lastLat, nav.lastLon); }
             else showMap2d();
         });
+
+        // ---- Tela cheia (usar como GPS) ----
+        // O botão fica na faixa da navegação. Entrando por ele, ao parar a
+        // navegação a tela cheia sai sozinha; entrando pelo navegador (F11),
+        // a gente não mexe.
+        var fsBtn = document.getElementById('fsBtn');
+        var fsByNav = false;
+        function isFullscreen() { return !!(document.fullscreenElement || document.webkitFullscreenElement); }
+        function updateFsBtn() { if (fsBtn) fsBtn.textContent = isFullscreen() ? '🗗 Sair' : '⛶ Tela cheia'; }
+        function toggleFullscreen() {
+            if (isFullscreen()) {
+                if (document.exitFullscreen) document.exitFullscreen();
+                else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
+            } else {
+                fsByNav = true;
+                var el = document.documentElement;
+                try {
+                    var p = el.requestFullscreen ? el.requestFullscreen() : (el.webkitRequestFullscreen ? el.webkitRequestFullscreen() : null);
+                    if (p && p.catch) p.catch(function () { fsByNav = false; });
+                } catch (e) { fsByNav = false; }
+            }
+        }
+        function onFullscreenChange() {
+            var on = isFullscreen();
+            document.body.classList.toggle('fs', on);
+            if (!on) fsByNav = false;
+            updateFsBtn();
+        }
+        document.addEventListener('fullscreenchange', onFullscreenChange);
+        document.addEventListener('webkitfullscreenchange', onFullscreenChange);
+        if (fsBtn) fsBtn.addEventListener('click', toggleFullscreen);
 
         // Painel no celular: botão "Rota" abre, ✕ no painel fecha.
         // O botão "Rota" some quando o painel está aberto (antes ele ficava
