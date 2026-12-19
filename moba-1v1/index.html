@@ -60,6 +60,32 @@
       position: absolute; right: 8px; bottom: 6px; z-index: 6;
       font-size: 0.7rem; color: rgba(255,255,255,0.55); pointer-events: none;
     }
+    /* Controles estilo Wild Rift: joystick virtual à esquerda para mover,
+       botões de habilidade à direita. Só aparecem durante o jogo. */
+    #controls { position: absolute; inset: 0; z-index: 7; pointer-events: none; }
+    #controls[hidden] { display: none; }
+    .joy {
+      position: absolute; left: 14px; bottom: 16px; width: 120px; height: 120px;
+      border-radius: 50%; background: rgba(255,255,255,0.14);
+      border: 2px solid rgba(255,255,255,0.35); pointer-events: auto; touch-action: none;
+    }
+    .joy-knob {
+      position: absolute; left: 50%; top: 50%; width: 52px; height: 52px;
+      margin: -26px 0 0 -26px; border-radius: 50%;
+      background: rgba(255,255,255,0.55); border: 2px solid rgba(255,255,255,0.8);
+    }
+    .skills {
+      position: absolute; right: 14px; bottom: 16px;
+      display: flex; align-items: flex-end; gap: 10px; pointer-events: auto;
+    }
+    .skill {
+      width: 58px; height: 58px; border-radius: 50%; font-size: 1.6rem;
+      border: 2px solid rgba(255,255,255,0.7); cursor: pointer; touch-action: none;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .skill.fire { background: rgba(230,57,70,0.85); }
+    .skill.heal { background: rgba(46,125,50,0.85); }
+    .skill:disabled { opacity: 0.45; }
     .panel {
       max-width: 520px; margin: 0.6rem auto 0; text-align: left;
       background: #fff; border: 1px solid #dfe4ea; border-radius: 12px; padding: 10px 12px;
@@ -109,7 +135,7 @@
       <div class="overlay" id="menuOv">
         <div style="font-size:2.6rem">⚔️</div>
         <h1>MOBA 1v1</h1>
-        <p>Uma rota só, você contra a máquina. Destrua a torre e depois a base inimiga para vencer. Toque no chão para mover o herói — ele ataca sozinho quem estiver no alcance.</p>
+        <p>Uma rota só, você contra a máquina. Destrua a torre e depois a base inimiga para vencer. Mova com o joystick à esquerda (ou WASD no computador) — ele ataca sozinho quem estiver no alcance.</p>
         <button class="btn" id="startBtn">▶ Começar</button>
         <div class="ver" id="verMenu"></div>
       </div>
@@ -122,6 +148,13 @@
         <button class="btn ghost" id="menuBtn">Menu</button>
       </div>
       <div class="ver" id="verGame"></div>
+      <div id="controls" hidden>
+        <div class="joy" id="joy"><div class="joy-knob" id="joyKnob"></div></div>
+        <div class="skills">
+          <button class="skill heal" id="btnW" aria-label="Cura">💚</button>
+          <button class="skill fire" id="btnQ" aria-label="Bola de fogo">🔥</button>
+        </div>
+      </div>
     </div>
 
     <div class="panel">
@@ -136,15 +169,11 @@
       <div class="bar-label">✨ XP — <span id="hudXpText">0 / 50</span></div>
       <div class="bar xp"><div id="hudXpFill" style="width:0%"></div></div>
       <div class="btn-row">
-        <button class="abtn fire" id="btnQ">🔥 Q — Bola de fogo<small>projétil • 4s</small></button>
-        <button class="abtn heal" id="btnW">💚 W — Cura<small>recupera 40% • 10s</small></button>
-      </div>
-      <div class="btn-row">
         <button class="abtn shop-btn" id="shopSword">🗡️ Espada +6 dano<small>100 ouro</small></button>
         <button class="abtn shop-btn" id="shopShield">🛡️ Escudo +50 vida<small>100 ouro</small></button>
         <button class="abtn shop-btn" id="shopBoots">🥾 Bota +15 velocidade<small>80 ouro</small></button>
       </div>
-      <p class="hint">Toque ou clique no chão para mover • Q bola de fogo • W cura • Derrote tropas para ganhar ouro e XP</p>
+      <p class="hint">Joystick à esquerda (ou WASD) para mover • 🔥 bola de fogo • 💚 cura • Derrote tropas para ganhar ouro e XP</p>
     </div>
   </main>
 
@@ -152,7 +181,7 @@
 'use strict';
 // Versão do jogo, mostrada bem pequenininha no canto (menu e durante o jogo):
 // sobe a cada atualização, pra saber qual versão está no ar quando recarrega.
-const MOBA_VERSION = 'v1.0';
+const MOBA_VERSION = 'v1.1';
 document.getElementById('verMenu').textContent = MOBA_VERSION;
 document.getElementById('verGame').textContent = MOBA_VERSION;
 
@@ -198,7 +227,7 @@ function makeUnit(kind, team, x, y) {
   const u = {
     id: uid++, kind, team, x, y, alive: true,
     hp: 1, maxHp: 1, dmg: 0, range: 0, speed: 0, atkCd: 1, cd: 0,
-    r: 6, moveX: null, moveY: null, laneOff: 0,
+    r: 6, moveX: null, moveY: null, laneOff: 0, joyX: 0, joyY: 0, joyMag: 0,
     level: 1, xp: 0, xpNext: 50, gold: 0,
     bonusDmg: 0, bonusSpeed: 0, qCd: 0, wCd: 0, aiQCd: 0,
     regen: 0, target: null
@@ -273,6 +302,7 @@ function startGame() {
   state = 'playing';
   document.getElementById('menuOv').hidden = true;
   document.getElementById('overOv').hidden = true;
+  document.getElementById('controls').hidden = false;
 }
 
 function endGame(won) {
@@ -285,6 +315,7 @@ function endGame(won) {
     (won ? 'Você destruiu a base inimiga! ' : 'Sua base foi destruída. ') +
     'Tempo: ' + mm + ':' + ss + ' • Nível: ' + hero.level + ' • Ouro: ' + hero.gold;
   document.getElementById('overOv').hidden = false;
+  document.getElementById('controls').hidden = true;
 }
 
 // ---------- Combate ----------
@@ -444,8 +475,17 @@ function update(dt) {
     if (u.kind === 'hero' && u === hero) {
       const foe = nearestEnemy(u, u.range);
       if (foe) { if (u.cd <= 0) attack(u, foe); }
-      else if (u.moveX !== null) {
-        if (moveToward(u, u.moveX, u.moveY, dt)) { u.moveX = null; u.moveY = null; }
+      // Movimento do jogador: joystick (ou WASD/setas no computador).
+      let mx = u.joyX || 0, my = u.joyY || 0, mag = u.joyMag || 0;
+      if (mag < 0.1) {
+        const kx = (keys['d'] || keys['arrowright'] ? 1 : 0) - (keys['a'] || keys['arrowleft'] ? 1 : 0);
+        const ky = (keys['s'] || keys['arrowdown'] ? 1 : 0) - (keys['w'] || keys['arrowup'] ? 1 : 0);
+        if (kx || ky) { const d = Math.sqrt(kx * kx + ky * ky); mx = kx / d; my = ky / d; mag = 1; }
+      }
+      if (mag >= 0.1) {
+        const sp = (u.speed + (u.bonusSpeed || 0)) * mag * dt;
+        u.x = clamp(u.x + mx * sp, 12, W - 12);
+        u.y = clamp(u.y + my * sp, 12, H - 12);
       }
     } else if (u.kind === 'hero') {
       updateAI(dt);
@@ -609,14 +649,7 @@ function draw() {
     ctx.globalAlpha = 1;
   }
 
-  // Alvo de movimento do jogador
-  if (hero && hero.alive && hero.moveX !== null) {
-    ctx.beginPath();
-    ctx.arc(hero.moveX, hero.moveY, 6, 0, Math.PI * 2);
-    ctx.strokeStyle = 'rgba(255,255,255,0.9)';
-    ctx.lineWidth = 2;
-    ctx.stroke();
-  }
+  // (O alvo de movimento não existe mais: o controle agora é o joystick.)
 }
 
 // ---------- HUD ----------
@@ -639,8 +672,11 @@ function refreshHud() {
   const q = $('btnQ'), w = $('btnW');
   q.disabled = !hero.alive || hero.qCd > 0;
   w.disabled = !hero.alive || hero.wCd > 0;
-  q.querySelector('small').textContent = hero.qCd > 0 ? 'recarregando ' + Math.ceil(hero.qCd) + 's' : 'projétil • 4s';
-  w.querySelector('small').textContent = hero.wCd > 0 ? 'recarregando ' + Math.ceil(hero.wCd) + 's' : 'recupera 40% • 10s';
+  // Os botões de habilidade agora são só ícones (sem <small>); o cooldown
+  // aparece no botão desabilitado. Atualiza o texto só se ele existir.
+  const qs = q.querySelector('small'), ws = w.querySelector('small');
+  if (qs) qs.textContent = hero.qCd > 0 ? 'recarregando ' + Math.ceil(hero.qCd) + 's' : 'projétil • 4s';
+  if (ws) ws.textContent = hero.wCd > 0 ? 'recarregando ' + Math.ceil(hero.wCd) + 's' : 'recupera 40% • 10s';
   $('shopSword').disabled = hero.gold < 100;
   $('shopShield').disabled = hero.gold < 100;
   $('shopBoots').disabled = hero.gold < 80;
@@ -661,36 +697,66 @@ function buy(kind) {
   refreshHud();
 }
 
-// ---------- Entrada ----------
-function toWorld(e) {
-  const rect = canvas.getBoundingClientRect();
-  const sx = rect.width ? W / rect.width : 1;
-  const sy = rect.height ? H / rect.height : 1;
-  return { x: (e.clientX - rect.left) * sx, y: (e.clientY - rect.top) * sy };
+// ---------- Entrada: joystick virtual estilo Wild Rift ----------
+// O joystick dá a direção (vetor): o herói anda para onde o botão aponta,
+// com a velocidade proporcional a quanto o botão está afastado do centro.
+// No computador, WASD/setas fazem o mesmo.
+const joy = $('joy'), joyKnob = $('joyKnob');
+let joyId = null, joyCX = 0, joyCY = 0;
+const JOY_R = 34; // raio máximo do botão dentro da base
+function joySet(e) {
+  const rect = joy.getBoundingClientRect();
+  joyCX = rect.left + rect.width / 2; joyCY = rect.top + rect.height / 2;
+  let dx = e.clientX - joyCX, dy = e.clientY - joyCY;
+  const d = Math.sqrt(dx * dx + dy * dy);
+  if (d > JOY_R) { dx = dx / d * JOY_R; dy = dy / d * JOY_R; }
+  joyKnob.style.transform = 'translate(' + dx + 'px,' + dy + 'px)';
+  const mag = Math.min(1, d / JOY_R);
+  if (d < 6) { hero.joyX = 0; hero.joyY = 0; }
+  else { hero.joyX = dx / JOY_R; hero.joyY = dy / JOY_R; hero.joyMag = mag; }
 }
-canvas.addEventListener('pointerdown', (e) => {
+joy.addEventListener('pointerdown', (e) => {
   if (state !== 'playing' || !hero || !hero.alive) return;
   e.preventDefault();
-  const p = toWorld(e);
-  hero.moveX = clamp(p.x, 12, W - 12);
-  hero.moveY = clamp(p.y, 12, H - 12);
+  joyId = e.pointerId;
+  joy.setPointerCapture(joyId);
+  joySet(e);
 });
+joy.addEventListener('pointermove', (e) => {
+  if (e.pointerId !== joyId) return;
+  e.preventDefault();
+  joySet(e);
+});
+function joyEnd(e) {
+  if (e.pointerId !== joyId) return;
+  joyId = null;
+  joyKnob.style.transform = '';
+  hero.joyX = 0; hero.joyY = 0; hero.joyMag = 0;
+}
+joy.addEventListener('pointerup', joyEnd);
+joy.addEventListener('pointercancel', joyEnd);
+// Teclado (computador): WASD/setas movem, Q/E usam as habilidades.
+const keys = {};
+document.addEventListener('keydown', (e) => {
+  keys[e.key.toLowerCase()] = true;
+  if (state !== 'playing') return;
+  // Q = bola de fogo, E = cura (W é movimento, para não conflitar com o WASD).
+  if (e.key === 'q' || e.key === 'Q') castFireball(hero);
+  if (e.key === 'e' || e.key === 'E') castHeal(hero);
+});
+document.addEventListener('keyup', (e) => { keys[e.key.toLowerCase()] = false; });
 $('btnQ').addEventListener('click', () => { if (state === 'playing') castFireball(hero); });
 $('btnW').addEventListener('click', () => { if (state === 'playing') castHeal(hero); });
 $('shopSword').addEventListener('click', () => buy('sword'));
 $('shopShield').addEventListener('click', () => buy('shield'));
 $('shopBoots').addEventListener('click', () => buy('boots'));
-document.addEventListener('keydown', (e) => {
-  if (state !== 'playing') return;
-  if (e.key === 'q' || e.key === 'Q') castFireball(hero);
-  if (e.key === 'w' || e.key === 'W') castHeal(hero);
-});
 $('startBtn').addEventListener('click', startGame);
 $('againBtn').addEventListener('click', startGame);
 $('menuBtn').addEventListener('click', () => {
   state = 'menu';
   document.getElementById('overOv').hidden = true;
   document.getElementById('menuOv').hidden = false;
+  document.getElementById('controls').hidden = true;
 });
 
 // ---------- Loop ----------
