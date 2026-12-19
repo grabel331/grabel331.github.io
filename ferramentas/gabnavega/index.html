@@ -30,27 +30,22 @@
            busca não ficar em cima da tela tapando o mapa. */
         .route-panel {
             position: fixed; bottom: 10px; right: 10px; top: auto; left: auto; z-index: 1000; width: 320px; max-width: calc(100vw - 20px);
-            background: rgba(15, 23, 42, 0.94); color: #f1f5f9; border: 1px solid rgba(255,255,255,0.15);
+            background: rgba(30, 41, 59, 0.95); color: #f1f5f9; border: 1px solid rgba(255,255,255,0.22);
             border-radius: 14px; padding: 12px; box-shadow: 0 8px 24px rgba(0,0,0,0.5);
             backdrop-filter: blur(8px); max-height: calc(100vh - 70px); overflow-y: auto;
         }
         .route-panel h1 { font-size: 1.05rem; margin-bottom: 8px; }
         .route-panel h1 small { font-weight: 400; opacity: 0.7; font-size: 0.75rem; }
-        .close-panel {
-            float: right; background: none; border: none; color: #f1f5f9; font-size: 1.2rem;
-            cursor: pointer; padding: 0 4px; line-height: 1; opacity: 0.8;
-        }
-        .close-panel:hover { opacity: 1; }
         .field { position: relative; margin-bottom: 6px; }
         .field input {
             width: 100%; padding: 9px 10px; border-radius: 9px; font: inherit; font-size: 0.9rem;
-            border: 1px solid rgba(255,255,255,0.25); background: rgba(255,255,255,0.08); color: #fff;
+            border: 1px solid rgba(255,255,255,0.25); background: rgba(255,255,255,0.12); color: #fff;
         }
         .field input::placeholder { color: rgba(255,255,255,0.55); }
         .field input:focus { outline: none; border-color: #10b981; }
         .sugg {
             position: absolute; left: 0; right: 0; top: 100%; z-index: 5; display: none;
-            background: #1e293b; border: 1px solid rgba(255,255,255,0.2); border-radius: 9px;
+            background: #334155; border: 1px solid rgba(255,255,255,0.2); border-radius: 9px;
             overflow: hidden; margin-top: 4px; max-height: 220px; overflow-y: auto;
         }
         .sugg div { padding: 9px 10px; font-size: 0.85rem; cursor: pointer; border-bottom: 1px solid rgba(255,255,255,0.08); }
@@ -59,9 +54,15 @@
         .row { display: flex; gap: 6px; margin-bottom: 6px; }
         .row .ui-btn { flex: 1; text-align: center; }
         .mode-btn.active { background: #10b981; border-color: #10b981; color: #fff; }
+        /* Botões arredondados e só com ícone (sem nome): o pill vale para os
+           botões do painel, da janelinha e da faixa de navegação — a barrinha
+           do site continua como está. */
+        .route-panel .ui-btn, .modal-card .ui-btn, .nav-banner .ui-btn { border-radius: 999px; }
+        .mode-btn { font-size: 1.25rem; padding: 10px 6px; }
+        .origin-toggle, .gps-btn { font-size: 1.25rem; padding: 10px 6px; }
         .go-btn {
-            width: 100%; padding: 10px; border: none; border-radius: 10px; font: inherit; font-weight: 700;
-            font-size: 0.95rem; background: #10b981; color: #fff; cursor: pointer; margin-bottom: 6px;
+            width: 100%; padding: 12px; border: none; border-radius: 999px; font: inherit; font-weight: 700;
+            font-size: 1.4rem; background: #10b981; color: #fff; cursor: pointer; margin-bottom: 6px;
         }
         .go-btn:hover { background: #059669; }
         .go-btn:disabled { opacity: 0.5; cursor: default; }
@@ -83,7 +84,7 @@
         .modal-overlay.on { display: flex; }
         .modal-card {
             width: min(420px, calc(100vw - 32px));
-            background: rgba(15, 23, 42, 0.97); color: #f1f5f9;
+            background: rgba(30, 41, 59, 0.97); color: #f1f5f9;
             border: 1px solid rgba(255,255,255,0.2); border-radius: 16px;
             padding: 16px; box-shadow: 0 12px 40px rgba(0,0,0,0.6);
         }
@@ -106,14 +107,11 @@
         .msg { font-size: 0.85rem; opacity: 0.8; margin-top: 4px; min-height: 1.1em; }
         .credits { font-size: 0.7rem; opacity: 0.6; margin-top: 8px; line-height: 1.5; }
         .credits a { color: #93c5fd; }
-        .toggle-panel {
-            position: fixed; bottom: 10px; right: 10px; top: auto; left: auto; z-index: 1001; display: none;
-        }
         /* Faixa da navegação (modo dirigindo) */
         .nav-banner {
             position: fixed; top: 52px; left: 50%; transform: translateX(-50%); z-index: 1002;
             display: none; align-items: center; gap: 10px; width: min(560px, calc(100vw - 20px));
-            background: rgba(15, 23, 42, 0.95); color: #f1f5f9; border: 1px solid rgba(255,255,255,0.2);
+            background: rgba(30, 41, 59, 0.95); color: #f1f5f9; border: 1px solid rgba(255,255,255,0.2);
             border-radius: 14px; padding: 10px 12px; box-shadow: 0 8px 24px rgba(0,0,0,0.5);
             backdrop-filter: blur(8px);
         }
@@ -122,14 +120,14 @@
         .nav-info { flex: 1; min-width: 0; }
         .nav-street { font-weight: 700; font-size: 1rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
         .nav-dist { font-size: 0.85rem; opacity: 0.8; }
-        .nav-banner .ui-btn { flex: 0 0 auto; }
+        .nav-banner .ui-btn { flex: 0 0 auto; text-align: center; min-width: 44px; }
         /* Faixa de baixo da navegação: rua atual + velocidade, chegada e o que falta.
            Como no Waze e no Here WeGo: a próxima curva fica na faixa de cima e os
            dados da viagem ficam na faixa de baixo, legíveis num relance. */
         .nav-bottom {
             position: fixed; bottom: 10px; left: 50%; transform: translateX(-50%); z-index: 1002;
             display: none; width: min(560px, calc(100vw - 20px));
-            background: rgba(15, 23, 42, 0.95); color: #f1f5f9; border: 1px solid rgba(255,255,255,0.2);
+            background: rgba(30, 41, 59, 0.95); color: #f1f5f9; border: 1px solid rgba(255,255,255,0.2);
             border-radius: 14px; padding: 10px 12px; box-shadow: 0 8px 24px rgba(0,0,0,0.5);
             backdrop-filter: blur(8px);
         }
@@ -142,12 +140,10 @@
         .nav-stat-label { display: block; font-size: 0.68rem; opacity: 0.75; }
         /* Durante a navegação o painel e a bússola somem: a tela é o GPS. */
         body.navigating .compass-btn { display: none !important; }
-        body.navigating .toggle-panel { display: none !important; }
         .route-panel.hidden-nav { display: none; }
         /* Tela cheia: some a barrinha do site e a faixa de cima sobe. */
         body.fs .tools-bar { display: none; }
         body.fs .nav-banner { top: 10px; }
-        body.fs .compass-btn { top: 10px; }
         /* Seta do navegador (triângulo no mapa, gira com a direção) */
         .nav-arrow-wrap { width: 40px; height: 40px; }
         .nav-arrow-inner { width: 40px; height: 40px; transition: transform 0.3s linear; }
@@ -161,11 +157,13 @@
         #map3d { width: 100vw; height: 100vh; display: none; }
         #map3d.on { display: block; }
         #map.hidden-map { display: none; }
-        /* Botão bússola: vai para a localização atual */
+        /* Botão bússola: vai para a localização atual. Fica embaixo, ao lado
+           do painel fixo (no celular, logo acima dele): ao alcance do polegar,
+           e não lá em cima onde era ruim de usar. */
         .compass-btn {
-            position: fixed; top: 60px; right: 12px; z-index: 1000;
+            position: fixed; top: auto; bottom: 10px; right: 342px; z-index: 1000;
             width: 48px; height: 48px; border-radius: 50%;
-            background: rgba(15, 23, 42, 0.94); color: #f1f5f9;
+            background: rgba(30, 41, 59, 0.94); color: #f1f5f9;
             border: 1px solid rgba(255,255,255,0.25); font-size: 1.4rem;
             cursor: pointer; box-shadow: 0 4px 12px rgba(0,0,0,0.5);
             display: flex; align-items: center; justify-content: center;
@@ -175,9 +173,8 @@
         .compass-btn:disabled { opacity: 0.5; cursor: default; }
         @media (max-width: 640px) {
             .route-panel { bottom: 10px; right: 10px; left: auto; width: min(320px, calc(100vw - 20px)); max-height: 46vh; }
-            .route-panel.hidden-mobile { display: none; }
-            .toggle-panel { display: block; bottom: 10px; right: 10px; left: auto; }
-            .route-panel.hidden-mobile + .toggle-panel { bottom: 10px; }
+            /* Bússola embaixo, logo acima do painel fixo: ao alcance do polegar. */
+            .compass-btn { right: 12px; bottom: calc(46vh + 22px); top: auto; }
         }
         #map .leaflet-top { top: 52px; }
     </style>
@@ -197,9 +194,7 @@
     <div id="map"></div>
     <div id="map3d"></div>
 
-    <button class="compass-btn" id="compassBtn" title="Ir para minha localização atual">🧭</button>
-
-    <button class="ui-btn toggle-panel" id="togglePanel" style="display:none">🧭 Rota</button>
+    <button class="compass-btn" id="compassBtn" title="Ir para minha localização atual" aria-label="Ir para minha localização atual">🧭</button>
 
     <div class="nav-banner" id="navBanner">
         <div class="nav-turn" id="navTurnIcon">⬆️</div>
@@ -207,10 +202,10 @@
             <div class="nav-street" id="navStreet">Continue</div>
             <div class="nav-dist" id="navDist">—</div>
         </div>
-        <button class="ui-btn" id="viewBtn" title="Trocar entre a vista 3D e a vista de cima">🗺️ 2D</button>
-        <button class="ui-btn" id="fsBtn" title="Tela cheia (usar como GPS)">⛶ Tela cheia</button>
-        <button class="ui-btn" id="voiceBtn" title="Ligar/desligar a voz">🔊</button>
-        <button class="ui-btn" id="stopNavBtn" title="Parar a navegação">✕ Parar</button>
+        <button class="ui-btn" id="viewBtn" title="Trocar entre a vista 3D e a vista de cima" aria-label="Trocar entre a vista 3D e a vista de cima">🗺️</button>
+        <button class="ui-btn" id="fsBtn" title="Tela cheia (usar como GPS)" aria-label="Tela cheia">⛶</button>
+        <button class="ui-btn" id="voiceBtn" title="Ligar/desligar a voz" aria-label="Ligar ou desligar a voz">🔊</button>
+        <button class="ui-btn" id="stopNavBtn" title="Parar a navegação" aria-label="Parar a navegação">✕</button>
     </div>
 
     <div class="nav-bottom" id="navBottom">
@@ -224,20 +219,20 @@
         </div>
     </div>
 
-    <div class="route-panel hidden-mobile" id="routePanel">
-        <h1><button class="close-panel" id="closePanel" title="Fechar painel">✕</button>🧭 Traçador de Rotas <small>navegação e rotas</small></h1>
+    <div class="route-panel" id="routePanel">
+        <h1>🧭 Traçador de Rotas <small>navegação e rotas</small></h1>
         <div class="origin-line">📍 Saindo de: <b id="originName">buscando localização…</b></div>
         <div class="field">
             <input type="text" id="toInput" placeholder="Para onde você quer ir?" autocomplete="off">
             <div class="sugg" id="toSugg"></div>
         </div>
-        <button class="go-btn" id="navBtn" disabled>▶️ Partir</button>
-        <button class="ui-btn origin-toggle" id="tracerBtn">🧭 Traçador de Rotas</button>
-        <button class="ui-btn gps-btn" id="gpsBtn" style="display:none">📍 Ativar GPS</button>
+        <button class="go-btn" id="navBtn" disabled title="Partir — começar a navegação" aria-label="Partir">▶️</button>
+        <button class="ui-btn origin-toggle" id="tracerBtn" title="Traçador de Rotas — endereços A e B" aria-label="Traçador de Rotas">🧭</button>
+        <button class="ui-btn gps-btn" id="gpsBtn" style="display:none" title="Ativar GPS" aria-label="Ativar GPS">📍</button>
         <div class="row">
-            <button class="ui-btn mode-btn active" data-mode="driving">🚗 Carro</button>
-            <button class="ui-btn mode-btn" data-mode="cycling">🚲 Bicicleta</button>
-            <button class="ui-btn mode-btn" data-mode="foot">🚶 A pé</button>
+            <button class="ui-btn mode-btn active" data-mode="driving" title="Carro" aria-label="Carro">🚗</button>
+            <button class="ui-btn mode-btn" data-mode="cycling" title="Bicicleta" aria-label="Bicicleta">🚲</button>
+            <button class="ui-btn mode-btn" data-mode="foot" title="A pé" aria-label="A pé">🚶</button>
         </div>
         <div class="msg" id="msg">Digite para onde você quer ir.</div>
         <div class="summary" id="summary"></div>
@@ -257,8 +252,8 @@
                 <input type="text" id="popBInput" placeholder="Endereço B — para onde?" autocomplete="off">
                 <div class="sugg" id="popBSugg"></div>
             </div>
-            <button class="go-btn" id="popGoBtn">Traçar rota</button>
-            <div class="msg" id="popMsg">Digite os dois endereços e toque em "Traçar rota".</div>
+            <button class="go-btn" id="popGoBtn" title="Traçar rota" aria-label="Traçar rota">🛣️</button>
+            <div class="msg" id="popMsg">Digite os dois endereços e toque em 🛣️.</div>
         </div>
     </div>
 
@@ -486,7 +481,7 @@
             quietPoints = false;
             if (!fromPt || !toPt) { popMsg('Digite os dois endereços primeiro (A e B).'); return; }
             var ok = await drawRoute();
-            if (ok) { popMsg('Rota traçada. Toque em "Partir" para sair.'); closeTracer(); }
+            if (ok) { popMsg('Rota traçada. Toque em ▶️ para sair.'); closeTracer(); }
             else popMsg(msgEl.textContent); // mostra na janelinha o motivo (mesmo lugar, sem rota...)
         });
         // Busca no painel principal: só o destino (a origem é o GPS).
@@ -541,7 +536,7 @@
         var routeToken = 0;
         var quietPoints = false; // resolvendo A/B: não traça no meio do caminho
         async function drawRoute() {
-            if (!fromPt) { msg('Ative o GPS para começar a viagem, ou toque em "Traçador de Rotas" e digite os dois endereços.'); return false; }
+            if (!fromPt) { msg('Ative o GPS para começar a viagem, ou toque em 🧭 e digite os dois endereços.'); return false; }
             if (!toPt) { msg('Digite o destino primeiro.'); return false; }
             if (haversine(fromPt.lat, fromPt.lon, toPt.lat, toPt.lon) < 20) {
                 msg('Origem e destino são o mesmo lugar.');
@@ -604,7 +599,7 @@
                     stepsEl.appendChild(li);
                 });
                 stepsEl.style.display = 'block';
-                msg(steps.length < 2 ? 'Rota muito curta para navegar.' : 'Rota traçada. Toque em "Partir" para sair.');
+                msg(steps.length < 2 ? 'Rota muito curta para navegar.' : 'Rota traçada. Toque em ▶️ para sair.');
                 return true;
             } catch (e) {
                 if (myToken !== routeToken) return false;
@@ -839,7 +834,7 @@
             // Vista 3D (dirigindo) no lugar da vista de cima. Se o mapa 3D não
             // carregou, segue em 2D em vez de ficar com a tela preta.
             nav3d = (typeof maplibregl !== 'undefined');
-            document.getElementById('viewBtn').textContent = nav3d ? '🗺️ 2D' : '🧊 3D';
+            document.getElementById('viewBtn').textContent = nav3d ? '🗺️' : '🧊';
             if (nav3d) { initMap3d(); showMap3d(); }
             else showMap2d();
             msg('Navegação ligada. Siga a seta azul.');
@@ -854,7 +849,7 @@
                 speak('Sem sinal de GPS. Verifique a permissão do navegador.');
             }, { enableHighAccuracy: true, maximumAge: 2000, timeout: 10000 });
             speak('Navegação iniciada.');
-            navBtn.textContent = '⏸️ Navegando…';
+            navBtn.textContent = '⏸️';
             navBtn.disabled = true;
         }
         function stopNavigation() {
@@ -866,7 +861,6 @@
             navBottom.classList.remove('on');
             document.body.classList.remove('navigating');
             panel.classList.remove('hidden-nav');
-            syncToggle();
             showMap2d();
             if ('speechSynthesis' in window) window.speechSynthesis.cancel();
             toInput.disabled = false;
@@ -876,7 +870,7 @@
                 if (document.exitFullscreen) document.exitFullscreen();
                 else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
             }
-            navBtn.textContent = '▶️ Partir';
+            navBtn.textContent = '▶️';
             navBtn.disabled = !(navSteps && navSteps.length >= 2);
             msg('Navegação parada.');
         }
@@ -952,7 +946,7 @@
             if (!map3d) {
                 showMap2d();
                 nav3d = false;
-                document.getElementById('viewBtn').textContent = '🧊 3D';
+                document.getElementById('viewBtn').textContent = '🧊';
                 return;
             }
             mapEl.classList.add('hidden-map');
@@ -979,7 +973,7 @@
         }
         document.getElementById('viewBtn').addEventListener('click', function () {
             nav3d = !nav3d;
-            this.textContent = nav3d ? '🗺️ 2D' : '🧊 3D';
+            this.textContent = nav3d ? '🗺️' : '🧊';
             if (nav3d) { showMap3d(); if (nav.lastLat != null) updateMap3d(nav.lastLat, nav.lastLon); }
             else showMap2d();
         });
@@ -991,7 +985,7 @@
         var fsBtn = document.getElementById('fsBtn');
         var fsByNav = false;
         function isFullscreen() { return !!(document.fullscreenElement || document.webkitFullscreenElement); }
-        function updateFsBtn() { if (fsBtn) fsBtn.textContent = isFullscreen() ? '🗗 Sair' : '⛶ Tela cheia'; }
+        function updateFsBtn() { if (fsBtn) fsBtn.textContent = isFullscreen() ? '🗗' : '⛶'; }
         function toggleFullscreen() {
             if (isFullscreen()) {
                 if (document.exitFullscreen) document.exitFullscreen();
@@ -1015,34 +1009,10 @@
         document.addEventListener('webkitfullscreenchange', onFullscreenChange);
         if (fsBtn) fsBtn.addEventListener('click', toggleFullscreen);
 
-        // Painel no celular: botão "Rota" abre, ✕ no painel fecha.
-        // O botão "Rota" some quando o painel está aberto (antes ele ficava
-        // por cima do painel e podia ser tocado sem querer). E o resize NÃO
-        // fecha mais o painel: antes, ao abrir o teclado o navegador
-        // redimensionava a janela e o painel sumia no meio da digitação.
+        // Painel de rota fixo e sempre visível embaixo (não tem mais botão
+        // "Rota" nem ✕ para fechar): ele só some durante a navegação
+        // (classe .hidden-nav) e volta quando a navegação para.
         var panel = document.getElementById('routePanel');
-        var toggleBtn = document.getElementById('togglePanel');
-        function syncToggle() {
-            if (window.innerWidth <= 640) {
-                // No celular o botão só aparece quando o painel está fechado.
-                toggleBtn.style.display = panel.classList.contains('hidden-mobile') ? 'block' : 'none';
-            } else {
-                toggleBtn.style.display = 'none';
-                panel.classList.remove('hidden-mobile');
-            }
-        }
-        toggleBtn.addEventListener('click', function () {
-            panel.classList.remove('hidden-mobile');
-            syncToggle();
-        });
-        document.getElementById('closePanel').addEventListener('click', function () {
-            if (window.innerWidth <= 640) {
-                panel.classList.add('hidden-mobile');
-                syncToggle();
-            }
-        });
-        window.addEventListener('resize', syncToggle);
-        syncToggle();
 
         // O padrão é partir da localização atual (como um GPS e como o Uber):
         // o site pede a localização ao abrir, para a viagem partir de onde
@@ -1054,7 +1024,7 @@
         function requestGps() {
             if (!navigator.geolocation) {
                 document.getElementById('originName').textContent = 'ative o GPS';
-                msg('Este navegador não permite pegar sua localização. Toque em "Ativar GPS" ou digite outro endereço.');
+                msg('Este navegador não permite pegar sua localização. Toque em 📍 ou digite outro endereço.');
                 setGpsActive(false);
                 return;
             }
@@ -1064,7 +1034,7 @@
                 map.setView([pos.coords.latitude, pos.coords.longitude], 14);
             }, function (err) {
                 document.getElementById('originName').textContent = 'ative o GPS';
-                msg(geoErrorMessage(err) + ' Toque em "Ativar GPS" ou na bússola 🧭 para tentar de novo.');
+                msg(geoErrorMessage(err) + ' Toque em 📍 ou na bússola 🧭 para tentar de novo.');
                 setGpsActive(false);
             }, GEO_OPTS);
         }
