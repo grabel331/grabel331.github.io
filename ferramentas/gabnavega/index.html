@@ -107,6 +107,18 @@
         #map3d { width: 100vw; height: 100vh; display: none; }
         #map3d.on { display: block; }
         #map.hidden-map { display: none; }
+        /* Botão bússola: vai para a localização atual */
+        .compass-btn {
+            position: fixed; top: 60px; right: 12px; z-index: 1000;
+            width: 48px; height: 48px; border-radius: 50%;
+            background: rgba(15, 23, 42, 0.94); color: #f1f5f9;
+            border: 1px solid rgba(255,255,255,0.25); font-size: 1.4rem;
+            cursor: pointer; box-shadow: 0 4px 12px rgba(0,0,0,0.5);
+            display: flex; align-items: center; justify-content: center;
+            backdrop-filter: blur(6px);
+        }
+        .compass-btn:hover { background: #10b981; }
+        .compass-btn:disabled { opacity: 0.5; cursor: default; }
         @media (max-width: 640px) {
             .route-panel { top: auto; bottom: 10px; left: 10px; right: 10px; width: auto; max-height: 46vh; }
             .route-panel.hidden-mobile { display: none; }
@@ -130,6 +142,8 @@
 
     <div id="map"></div>
     <div id="map3d"></div>
+
+    <button class="compass-btn" id="compassBtn" title="Ir para minha localização atual">🧭</button>
 
     <button class="ui-btn toggle-panel" id="togglePanel" style="display:none">🧭 Rota</button>
 
@@ -282,13 +296,20 @@
             toMarker = toPt ? L.marker([toPt.lat, toPt.lon]).addTo(map).bindPopup('🔴 Destino: ' + toPt.name) : null;
             clearRoute();
         });
-        document.getElementById('locBtn').addEventListener('click', function () {
+        function goToMyLocation() {
             if (!navigator.geolocation) { msg('Este navegador não permite pegar sua localização.'); return; }
             msg('Pegando sua localização…');
             navigator.geolocation.getCurrentPosition(function (pos) {
+                // A localização atual vira o início da rota; dá para trocar
+                // depois digitando outro endereço no campo "De onde?".
                 setFrom({ lat: pos.coords.latitude, lon: pos.coords.longitude, name: 'Minha localização' });
+                map.setView([pos.coords.latitude, pos.coords.longitude], 16);
+                if (toPt) drawRoute();
             }, function () { msg('Não consegui pegar sua localização. Permita o acesso no navegador.'); }, { timeout: 10000 });
-        });
+        }
+        document.getElementById('locBtn').addEventListener('click', goToMyLocation);
+        // Bússola no mapa: vai para a localização atual.
+        document.getElementById('compassBtn').addEventListener('click', goToMyLocation);
         document.querySelectorAll('.mode-btn').forEach(function (b) {
             b.addEventListener('click', function () {
                 document.querySelectorAll('.mode-btn').forEach(function (x) { x.classList.remove('active'); });
