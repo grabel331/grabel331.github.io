@@ -72,28 +72,21 @@
            do site continua como está. */
         .route-panel .ui-btn, .modal-card .ui-btn, .nav-banner .ui-btn { border-radius: 999px; }
         .mode-btn { font-size: 1.25rem; padding: 10px 6px; }
-        /* Marcador de ponto de ônibus: ponto vermelho com onda pulsante ao redor
-           (como pedra no lago, ondas concêntricas saindo do ponto) — o vermelho
-           contrasta com o mapa e a ondulação chama o olho, fica fácil de achar
-           o ponto olhando o mapa. Só transform e opacidade na animação, para
-           não pesar no celular. */
-        .bus-stop-icon { background: transparent; border: none; display: flex; align-items: center; justify-content: center; }
-        .bus-stop-dot {
-            width: 12px; height: 12px; border-radius: 50%; position: relative; z-index: 2;
-            background: #ef4444; border: 2px solid #fff;
-            box-shadow: 0 0 0 2px rgba(239,68,68,0.45), 0 2px 6px rgba(0,0,0,0.5);
+        /* Marcador de ponto de ônibus: balão/pin de mapa (gotinha apontando
+           para baixo) bem visível, vermelho com borda branca e o desenho do
+           ônibus (🚌) dentro — fácil de achar o ponto olhando o mapa. O pin
+           é um quadrado girado -45° (o canto quadrado vira a pontinha embaixo)
+           e o emoji é girado de volta +45° para ficar em pé. */
+        .bus-stop-icon { background: transparent; border: none; }
+        .bus-stop-pin {
+            position: absolute; left: 50%; top: 6px; margin-left: -15px;
+            width: 30px; height: 30px;
+            background: #ef4444; border: 2px solid #fff; border-radius: 50% 50% 50% 0;
+            transform: rotate(-45deg);
+            box-shadow: 0 3px 8px rgba(0,0,0,0.5);
+            display: flex; align-items: center; justify-content: center;
         }
-        .bus-stop-icon::before, .bus-stop-icon::after {
-            content: ''; position: absolute; left: 50%; top: 50%;
-            width: 12px; height: 12px; margin: -6px 0 0 -6px; border-radius: 50%;
-            border: 2px solid rgba(239,68,68,0.9); pointer-events: none;
-            animation: bus-ripple 2s ease-out infinite;
-        }
-        .bus-stop-icon::after { animation-delay: 1s; }
-        @keyframes bus-ripple {
-            0% { transform: scale(1); opacity: 0.9; }
-            100% { transform: scale(3.2); opacity: 0; }
-        }
+        .bus-stop-pin .bus-stop-emoji { transform: rotate(45deg); font-size: 17px; line-height: 1; }
         /* Popup do ponto de ônibus (horários dentro da página, sem sair) */
         .bus-popup { font-size: 0.9rem; line-height: 1.45; }
         .bus-popup b { font-size: 1rem; }
@@ -720,7 +713,7 @@
                 if (!el || el.type !== 'node') return;
                 var name = (el.tags && el.tags.name) || 'Ponto de ônibus';
                 var marker = L.marker([el.lat, el.lon], {
-                    icon: L.divIcon({ className: 'bus-stop-icon', html: '<span class="bus-stop-dot"></span>', iconSize: [28, 28], iconAnchor: [14, 14] }),
+                    icon: L.divIcon({ className: 'bus-stop-icon', html: '<span class="bus-stop-pin"><span class="bus-stop-emoji">🚌</span></span>', iconSize: [40, 48], iconAnchor: [20, 42] }),
                     title: name
                 });
                 marker.on('click', function () { busOpenStop(name, el.lat, el.lon); });
