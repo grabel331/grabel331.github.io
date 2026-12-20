@@ -89,14 +89,17 @@
       text-shadow: 0 1px 3px #000; pointer-events: none;
     }
     #floatLayer { position: absolute; inset: 0; pointer-events: none; overflow: hidden; z-index: 4; }
+    /* GB2: textos de pontuação no topo, embaixo do HUD (corações) — antes
+       ficavam no meio da tela e tapavam as moedas e os obstáculos. */
     .float-txt {
-      position: absolute; font-weight: bold; font-size: 20px; color: #fff;
+      position: absolute; left: 0; right: 0; text-align: center;
+      font-weight: bold; font-size: 20px; color: #fff;
       text-shadow: 0 1px 4px #000, 0 0 8px rgba(0,0,0,0.5);
       animation: floatUp 0.9s ease-out forwards; white-space: nowrap;
     }
     @keyframes floatUp {
       from { opacity: 1; transform: translateY(0); }
-      to { opacity: 0; transform: translateY(-50px); }
+      to { opacity: 0; transform: translateY(-20px); }
     }
     .overlay {
       position: absolute; inset: 0; z-index: 5;
@@ -2841,8 +2844,10 @@ function addFloat(text) {
   const s = document.createElement('span');
   s.className = 'float-txt';
   s.textContent = text;
-  s.style.left = (42 + Math.random() * 16) + '%';
-  s.style.top = (38 + Math.random() * 10) + '%';
+  // GB2: no topo, embaixo do HUD (corações) — empilha para baixo quando
+  // vários aparecem juntos, para não tapar a pista nem os obstáculos.
+  const n = layer.querySelectorAll('.float-txt').length;
+  s.style.top = (80 + n * 26) + 'px';
   layer.appendChild(s);
   setTimeout(() => { if (s.parentNode) s.parentNode.removeChild(s); }, 950);
 }
