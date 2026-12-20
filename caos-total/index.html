@@ -737,10 +737,11 @@ function makePickupMesh(kind) {
 }
 
 // ---------- Composição da onda (pura, testável) ----------
+// Mais inimigos por onda: onda 1 com 8 (era 5), onda 3 com 19 (era 12).
 function waveComposition(n) {
-  var brutos = 4 + n;
-  var pernaltas = n >= 2 ? 2 + Math.floor(n / 2) : 0;
-  var espectros = n >= 3 ? 1 + Math.floor(n / 2) : 0;
+  var brutos = 6 + 2 * n;
+  var pernaltas = n >= 2 ? 3 + Math.floor(n / 2) : 0;
+  var espectros = n >= 3 ? 2 + Math.floor(n / 2) : 0;
   return { brutos: brutos, pernaltas: pernaltas, espectros: espectros, total: brutos + pernaltas + espectros };
 }
 
