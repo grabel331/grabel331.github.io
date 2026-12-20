@@ -60,6 +60,21 @@
            do site continua como está. */
         .route-panel .ui-btn, .modal-card .ui-btn, .nav-banner .ui-btn { border-radius: 999px; }
         .mode-btn { font-size: 1.25rem; padding: 10px 6px; }
+        .bus-btn { font-size: 1.25rem; padding: 10px 6px; }
+        .bus-btn.active { background: #10b981; border-color: #10b981; color: #fff; }
+        /* Marcador de ponto de ônibus no mapa (ícone 🚌 redondo) */
+        .bus-stop-icon {
+            background: rgba(15, 23, 42, 0.92); border: 1px solid rgba(255,255,255,0.4);
+            border-radius: 50%; display: flex; align-items: center; justify-content: center;
+            font-size: 1rem; box-shadow: 0 2px 8px rgba(0,0,0,0.5);
+        }
+        /* Popup do ponto de ônibus (horários dentro da página, sem sair) */
+        .bus-popup { font-size: 0.9rem; line-height: 1.45; }
+        .bus-popup b { font-size: 1rem; }
+        .bus-line { margin-top: 6px; padding-top: 6px; border-top: 1px solid rgba(0,0,0,0.12); }
+        .bus-line .bus-head { font-size: 0.8rem; opacity: 0.8; }
+        .bus-times { font-weight: 700; }
+        .bus-note { display: block; font-size: 0.72rem; opacity: 0.65; margin-top: 6px; }
         .gps-btn { font-size: 1.25rem; padding: 10px 6px; }
         .go-btn {
             width: 100%; padding: 12px; border: none; border-radius: 999px; font: inherit; font-weight: 700;
@@ -225,6 +240,7 @@
             <button class="ui-btn mode-btn active" data-mode="driving" title="Carro" aria-label="Carro">🚗</button>
             <button class="ui-btn mode-btn" data-mode="cycling" title="Bicicleta" aria-label="Bicicleta">🚲</button>
             <button class="ui-btn mode-btn" data-mode="foot" title="A pé" aria-label="A pé">🚶</button>
+            <button class="ui-btn bus-btn" id="busBtn" title="Ônibus — pontos e horários" aria-label="Ônibus">🚌</button>
         </div>
         <div class="controls-row">
             <button class="ui-btn panel-compass" id="compassBtn" title="Ir para minha localização atual" aria-label="Ir para minha localização atual">🎯</button>
@@ -490,6 +506,216 @@
                 mode = b.getAttribute('data-mode');
                 if (fromPt && toPt) drawRoute();
             });
+        });
+
+        // ---- Ônibus (pontos e horários dentro da página) ----
+        // Pontos de ônibus do OpenStreetMap via Overpass (grátis, sem chave) e
+        // horários programados do GTFS da ARTESP (intermunicipais, inclui o
+        // litoral) em JSON dentro do site. O popup mostra o nome do ponto e os
+        // próximos horários ali mesmo, sem sair do Traçador. As linhas
+        // municipais do litoral não têm GTFS público: nesses pontos aparece
+        // que não há horário programado.
+        var busOn = false;
+        var busLayer = L.layerGroup();
+        var busMarkers = {}; // id OSM -> marker
+        var busGtfs = {}; // região ('norte'|'baixada') -> dados ou null se falhou
+        var busGtfsLoading = {};
+        var busFetchTimer = null;
+        var busLastBbox = null;
+        var BUS_MIN_ZOOM = 13; // muito afastado tem ponto demais e não serve
+        var BUS_MAX_DIST_M = 120; // GTFS perto do ponto tocado, para o horário
+        function busRegionFor(lat, lon) {
+            if (lat >= -24.05 && lat <= -23.55 && lon >= -46.05 && lon <= -45.05) return 'norte';
+            if (lat >= -24.25 && lat <= -23.85 && lon >= -47.05 && lon <= -46.05) return 'baixada';
+            return null;
+        }
+        function busServiceFor(d) {
+            var day = d.getDay(); // 0 domingo, 6 sábado
+            if (day === 0) return 'SUN';
+            if (day === 6) return 'SAT';
+            return 'WD';
+        }
+        function busFmtMins(m) {
+            return ('0' + Math.floor(m / 60)).slice(-2) + ':' + ('0' + (m % 60)).slice(-2);
+        }
+        function busEscape(s) {
+            return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+        }
+        function busDistM(lat1, lon1, lat2, lon2) {
+            var R = 6371000, toRad = Math.PI / 180;
+            var dLat = (lat2 - lat1) * toRad, dLon = (lon2 - lon1) * toRad;
+            var a = Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+                Math.cos(lat1 * toRad) * Math.cos(lat2 * toRad) *
+                Math.sin(dLon / 2) * Math.sin(dLon / 2);
+            return 2 * R * Math.asin(Math.sqrt(a));
+        }
+        function busLoadGtfs(region) {
+            if (busGtfs[region] !== undefined) return Promise.resolve(busGtfs[region]);
+            if (busGtfsLoading[region]) return busGtfsLoading[region];
+            var p = fetch('bus-gtfs-' + region + '.json').then(function (r) {
+                if (!r.ok) throw new Error('HTTP ' + r.status);
+                return r.json();
+            }).then(function (data) {
+                busGtfs[region] = data;
+                return data;
+            }).catch(function () {
+                busGtfs[region] = null; // falhou: sem horários dessa região
+                return null;
+            });
+            busGtfsLoading[region] = p;
+            return p;
+        }
+        function busNextTimes(times, nowMins, n) {
+            var out = [];
+            for (var i = 0; i < times.length && out.length < n; i++) {
+                if (times[i] >= nowMins) out.push(times[i]);
+            }
+            return out;
+        }
+        // Linhas e próximos horários perto do ponto tocado (até 120 m).
+        // Junta paradas GTFS próximas da mesma linha (mesma rota e destino).
+        function busSchedulesFor(lat, lon) {
+            var region = busRegionFor(lat, lon);
+            if (!region) return { region: null, lines: [] };
+            var data = busGtfs[region];
+            if (!data || !data.stops) return { region: region, lines: [] };
+            var now = new Date();
+            var service = busServiceFor(now);
+            var nowMins = now.getHours() * 60 + now.getMinutes();
+            var byKey = {};
+            data.stops.forEach(function (s) {
+                if (busDistM(lat, lon, s.lat, s.lon) > BUS_MAX_DIST_M) return;
+                s.l.forEach(function (ln) {
+                    var times = (ln.t && ln.t[service]) || [];
+                    var key = ln.r + '|' + ln.h;
+                    if (!byKey[key]) byKey[key] = { route: ln.r, head: ln.h, next: [] };
+                    busNextTimes(times, nowMins, 3).forEach(function (m) {
+                        if (byKey[key].next.indexOf(m) === -1) byKey[key].next.push(m);
+                    });
+                });
+            });
+            var lines = Object.keys(byKey).map(function (k) {
+                var ln = byKey[k];
+                ln.next.sort(function (a, b) { return a - b; });
+                ln.next = ln.next.slice(0, 3);
+                return ln;
+            });
+            lines.sort(function (a, b) {
+                var na = a.next.length ? a.next[0] : 1e9;
+                var nb = b.next.length ? b.next[0] : 1e9;
+                return na - nb;
+            });
+            return { region: region, lines: lines.slice(0, 8), nowMins: nowMins };
+        }
+        function busStopPopupHtml(name, lat, lon) {
+            var res = busSchedulesFor(lat, lon);
+            var html = '<div class="bus-popup"><b>🚌 ' + busEscape(name) + '</b>';
+            if (!res.lines.length) {
+                html += '<br>Sem horário programado para este ponto.<br><span class="bus-note">Só as linhas intermunicipais (EMTU) têm horário aqui. As linhas municipais do litoral não publicam os horários.</span>';
+            } else {
+                html += '<div class="bus-lines">';
+                res.lines.forEach(function (ln) {
+                    var nextHtml;
+                    if (ln.next.length) {
+                        nextHtml = ln.next.map(function (m) {
+                            var diff = m - res.nowMins;
+                            var label = busFmtMins(m);
+                            if (diff <= 0) label += ' (agora)';
+                            else if (diff === 1) label += ' (em 1 min)';
+                            else label += ' (em ' + diff + ' min)';
+                            return label;
+                        }).join(' • ');
+                    } else {
+                        nextHtml = 'sem mais horários hoje';
+                    }
+                    html += '<div class="bus-line"><b>' + busEscape(ln.route) + '</b> <span class="bus-head">' + busEscape(ln.head) + '</span><br><span class="bus-times">' + nextHtml + '</span></div>';
+                });
+                html += '</div><span class="bus-note">Horários programados (ARTESP/EMTU). Sem tempo real.</span>';
+            }
+            html += '</div>';
+            return html;
+        }
+        function busOpenStop(name, lat, lon) {
+            var popup = L.popup({ maxWidth: 320 }).setLatLng([lat, lon])
+                .setContent('<div class="bus-popup"><b>🚌 ' + busEscape(name) + '</b><br><span class="bus-loading">Buscando horários…</span></div>')
+                .openOn(map);
+            var region = busRegionFor(lat, lon);
+            if (!region) {
+                popup.setContent('<div class="bus-popup"><b>🚌 ' + busEscape(name) + '</b><br>Sem horário programado para este ponto.</div>');
+                return;
+            }
+            busLoadGtfs(region).then(function (data) {
+                if (!data) {
+                    popup.setContent('<div class="bus-popup"><b>🚌 ' + busEscape(name) + '</b><br>Não consegui carregar os horários. Toque de novo para tentar.</div>');
+                    return;
+                }
+                popup.setContent(busStopPopupHtml(name, lat, lon));
+            });
+        }
+        function busClearMarkers() {
+            busLayer.clearLayers();
+            busMarkers = {};
+        }
+        function busRenderStops(elements) {
+            busClearMarkers();
+            elements.forEach(function (el) {
+                if (!el || el.type !== 'node') return;
+                var name = (el.tags && el.tags.name) || 'Ponto de ônibus';
+                var marker = L.marker([el.lat, el.lon], {
+                    icon: L.divIcon({ className: 'bus-stop-icon', html: '🚌', iconSize: [28, 28], iconAnchor: [14, 14] }),
+                    title: name
+                });
+                marker.on('click', function () { busOpenStop(name, el.lat, el.lon); });
+                marker.addTo(busLayer);
+                busMarkers[el.id] = marker;
+            });
+        }
+        function busOverpassQuery(b) {
+            var sw = b.getSouthWest(), ne = b.getNorthEast();
+            return '[out:json][timeout:25];node["highway"="bus_stop"](' +
+                sw.lat.toFixed(5) + ',' + sw.lng.toFixed(5) + ',' +
+                ne.lat.toFixed(5) + ',' + ne.lng.toFixed(5) + ');out body;';
+        }
+        async function busFetchStops() {
+            if (!busOn) return;
+            if (map.getZoom() < BUS_MIN_ZOOM) { busClearMarkers(); return; }
+            var b = map.getBounds();
+            var key = [b.getSouthWest().lat, b.getSouthWest().lng, b.getNorthEast().lat, b.getNorthEast().lng, map.getZoom()].join(',');
+            if (key === busLastBbox) return;
+            busLastBbox = key;
+            try {
+                var res = await fetch('https://overpass-api.de/api/interpreter', {
+                    method: 'POST',
+                    body: 'data=' + encodeURIComponent(busOverpassQuery(b))
+                });
+                if (!res.ok) throw new Error('HTTP ' + res.status);
+                var data = await res.json();
+                busRenderStops(data.elements || []);
+            } catch (e) {
+                msg('Não consegui buscar os pontos de ônibus. Toque em 🚌 de novo para tentar.');
+            }
+        }
+        function busSetOn(on) {
+            busOn = on;
+            var btn = document.getElementById('busBtn');
+            btn.classList.toggle('active', on);
+            if (on) {
+                busLayer.addTo(map);
+                busLastBbox = null;
+                busFetchStops();
+                msg('Pontos de ônibus ligados. Toque num ponto 🚌 para ver os horários.');
+            } else {
+                map.removeLayer(busLayer);
+                busClearMarkers();
+                busLastBbox = null;
+                msg('Pontos de ônibus desligados.');
+            }
+        }
+        document.getElementById('busBtn').addEventListener('click', function () { busSetOn(!busOn); });
+        map.on('moveend', function () {
+            if (!busOn) return;
+            if (busFetchTimer) clearTimeout(busFetchTimer);
+            busFetchTimer = setTimeout(busFetchStops, 600);
         });
 
         // ---- Rota (OSRM) ----
