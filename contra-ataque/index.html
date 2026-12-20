@@ -46,6 +46,28 @@
     }
     #game { width: 100%; height: 540px; touch-action: none; position: relative; }
     #game canvas { display: block; width: 100% !important; height: 100% !important; }
+    /* ---------- Tela cheia (16:9 deitado) ---------- */
+    .stage:fullscreen, .stage:-webkit-full-screen {
+      max-width: none; width: 100%; height: 100%;
+      border: 0; border-radius: 0; margin: 0;
+    }
+    .stage:fullscreen #game, .stage:-webkit-full-screen #game { height: 100%; }
+    /* Botão de sair da tela cheia, só aparece em fullscreen. */
+    .fs-exit {
+      position: absolute; top: 8px; left: 50%; transform: translateX(-50%);
+      z-index: 30; display: none; font: inherit; font-size: 0.85rem; font-weight: bold;
+      color: #fff; background: rgba(0,0,0,0.55); border: 1px solid rgba(255,255,255,0.5);
+      border-radius: 999px; padding: 0.35rem 0.8rem; cursor: pointer;
+    }
+    .stage:fullscreen .fs-exit, .stage:-webkit-full-screen .fs-exit { display: block; }
+    /* Aviso para virar o celular (quando travar a orientação não é suportado). */
+    .fs-hint {
+      position: absolute; top: 52px; left: 50%; transform: translateX(-50%);
+      z-index: 30; display: none; background: rgba(0,0,0,0.75); color: #fff;
+      padding: 0.4rem 0.9rem; border-radius: 999px; font-size: 0.9rem; white-space: nowrap;
+    }
+    .fs-hint.on { display: block; }
+
     @media (max-width: 640px) { #game { height: 62vh; } }
     .ver {
       position: absolute; right: 8px; bottom: 6px; z-index: 6;
@@ -255,11 +277,14 @@
         <button class="btn ghost" id="closeBuyBtn">Fechar (B)</button>
       </div>
 
-      <div class="ver">v1.1</div>
+      <div class="ver">v1.2</div>
+      <button class="fs-exit" id="fsExitBtn">⛶ Sair da tela cheia</button>
+      <div class="fs-hint" id="fsHint">📱 Vire o celular para jogar deitado</div>
     </div>
 
     <div class="below">
       <button id="playBtn" class="primary">▶ Jogar</button>
+      <button id="fsBtn">⛶ Tela cheia</button>
       <button id="pauseBtn">⏸ Pausar</button>
       <button id="restartBtn">↻ Reiniciar</button>
       <button id="buyBtn">🛒 Comprar</button>
@@ -274,12 +299,12 @@
 <script src="/tema.js?v=22" defer></script>
 <script>
 'use strict';
-// ---------- Contra-Ataque v1.1 ----------
+// ---------- Contra-Ataque v1.2 ----------
 // FPS por rodadas inspirado no Counter-Strike 1.6 (Valve, 2000):
 // CT vs T, bomba para plantar/desarmar nos sites A e B, dinheiro e compra
 // de armas, mapa estilo de_dust2 (Longo A, Meio, Túneis B). Tudo criado do
 // zero aqui — nenhum arquivo, mapa ou modelo do CS original.
-var CA_VERSION = 'v1.1';
+var CA_VERSION = 'v1.2';
 var $ = function (id) { return document.getElementById(id); };
 
 function clamp(v, a, b) { return v < a ? a : (v > b ? b : v); }
@@ -1449,12 +1474,58 @@ $('muteBtn').addEventListener('click', function () {
   $('muteBtn').textContent = state.muted ? '🔇 Mudo' : '🔊 Som';
 });
 $('buyBtn').addEventListener('click', function () { toggleBuy(); });
+$('fsBtn').addEventListener('click', toggleFullscreen);
+$('fsExitBtn').addEventListener('click', exitFullscreen);
 $('closeBuyBtn').addEventListener('click', function () { toggleBuy(false); });
 var _buyBtns = document.querySelectorAll('.buy-item');
 for (var _i = 0; _i < _buyBtns.length; _i++) {
   _buyBtns[_i].addEventListener('click', function () { buyItem(this.getAttribute('data-buy')); });
 }
 $('bestTxt').textContent = state.best > 0 ? ('🏆 Melhor: ' + state.best + ' rodadas vencidas numa partida.') : '';
+
+
+// ---------- Tela cheia + paisagem (16:9) ----------
+// O jogo é 16:9 e o celular é comprido (retrato): o botão de tela cheia
+// põe o palco em fullscreen e trava a orientação em paisagem. No iPhone,
+// travar a orientação não é suportado — a tela cheia funciona do mesmo
+// jeito e aparece um aviso para virar o celular.
+var stageEl = document.querySelector('.stage');
+function isFullscreen() { return !!(document.fullscreenElement || document.webkitFullscreenElement); }
+function enterFullscreen() {
+  var p = null;
+  if (stageEl.requestFullscreen) p = stageEl.requestFullscreen();
+  else if (stageEl.webkitRequestFullscreen) p = stageEl.webkitRequestFullscreen();
+  if (p && p.catch) p.catch(function () {});
+}
+function exitFullscreen() {
+  if (document.exitFullscreen) document.exitFullscreen();
+  else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
+}
+function showFsHint() {
+  if (window.innerHeight > window.innerWidth) {
+    var h = $('fsHint'); if (!h) return;
+    h.classList.add('on');
+    setTimeout(function () { h.classList.remove('on'); }, 5000);
+  }
+}
+function lockLandscape() {
+  try {
+    if (screen.orientation && screen.orientation.lock) {
+      var r = screen.orientation.lock('landscape');
+      if (r && r.catch) r.catch(function () { showFsHint(); });
+    } else { showFsHint(); }
+  } catch (e) { showFsHint(); }
+}
+function onFullscreenChange() {
+  var on = isFullscreen();
+  $('fsBtn').textContent = on ? '⛶ Sair da tela cheia' : '⛶ Tela cheia';
+  if (on) lockLandscape();
+  else { try { if (screen.orientation && screen.orientation.unlock) screen.orientation.unlock(); } catch (e) {} }
+  setTimeout(function () { if (typeof camera !== 'undefined' && camera) onResize(); }, 60);
+}
+function toggleFullscreen() { if (isFullscreen()) exitFullscreen(); else enterFullscreen(); }
+document.addEventListener('fullscreenchange', onFullscreenChange);
+document.addEventListener('webkitfullscreenchange', onFullscreenChange);
 
 // ---------- Ganchos para testes ----------
 window.CA = {
@@ -1466,7 +1537,7 @@ window.CA = {
   damagePlayer: damagePlayer, playerShoot: playerShoot, switchWeapon: switchWeapon,
   moveBot: moveBot, hasLOS: hasLOS, collideCircle: collideCircle, rayWall: rayWall,
   updateBot: updateBot, makeBot: makeBot, updatePlayer: updatePlayer, nextAfterRound: nextAfterRound,
-  buildSceneOnce: buildSceneOnce, setMode: setMode, startGame: startGame
+  buildSceneOnce: buildSceneOnce, setMode: setMode, startGame: startGame, toggleFullscreen: toggleFullscreen, isFullscreen: isFullscreen
 };
 </script>
 </body>
