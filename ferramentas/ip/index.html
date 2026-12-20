@@ -20,8 +20,8 @@
       left: 0;
       right: 0;
       z-index: 1000;
-      background: #fff;
-      border-bottom: 2px solid #0b2545;
+      background: var(--gp-navbg, #fff);
+      border-bottom: 2px solid var(--gp-navborder, #0b2545);
       padding: 8px 0;
       display: flex;
       justify-content: flex-start;
@@ -116,7 +116,7 @@
       border-radius: 3px;
       border: none;
       background: transparent;
-      color: #0b2545;
+      color: var(--gp-navlink, #0b2545);
       text-decoration: none;
       font-family: 'Segoe UI', Arial, sans-serif;
       font-size: 16px;
@@ -126,8 +126,8 @@
       box-shadow: none;
     }
     .tools-nav a:hover {
-      background: #e8eef5;
-      color: #0b2545;
+      background: var(--gp-navhover, #e8eef5);
+      color: var(--gp-navlink, #0b2545);
     }
     #map {
       width: 100%;
