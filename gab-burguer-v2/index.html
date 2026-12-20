@@ -152,7 +152,8 @@
       .below button { padding: 0.4rem 0.8rem; }
     }
     /* v5: bonequinho no vaso + cronômetro da tela do banheiro. */
-    .bath-art { width: 100%; max-width: 260px; height: auto; }
+    .bath-art { width: 100%; max-width: 300px; height: auto; animation: bathRock 1.2s ease-in-out infinite alternate; transform-origin: 50% 100%; }
+    @keyframes bathRock { from { transform: rotate(-1.5deg); } to { transform: rotate(1.5deg); } }
     .bath-timer { width: 84px; height: 84px; }
     .bath-timer .ring-bg { fill: none; stroke: rgba(255,255,255,0.25); stroke-width: 8; }
     .bath-timer .ring-fg { fill: none; stroke: #ffb703; stroke-width: 8; stroke-linecap: round; transform: rotate(-90deg); transform-origin: 50% 50%; }
@@ -163,8 +164,9 @@
     .poop { animation: poopFall 1.6s ease-in infinite; }
     .relief { animation: reliefBob 1.6s ease-in-out infinite; }
     .sweat { animation: sweatDrop 1.6s ease-in infinite; }
-    .bath-title { font-size: clamp(2rem, 8vw, 3.2rem); font-weight: 900; letter-spacing: 0.08em; line-height: 1.1; }
-    .bath-sub { font-size: 1.4rem; font-weight: bold; }
+    .bath-title { font-size: clamp(1.5rem, 6vw, 2.2rem); font-weight: 900; letter-spacing: 0.08em; line-height: 1.1; }
+    .bath-sub { font-size: 1.9rem; font-weight: bold; animation: bathSubPulse 0.9s ease-in-out infinite alternate; }
+    @keyframes bathSubPulse { from { transform: scale(1); } to { transform: scale(1.08); } }
   
     /* revisao6: esconder a barra de rolagem visivel da barrinha (a rolagem lateral continua funcionando) */
     .topbar { scrollbar-width: none; -ms-overflow-style: none; }
@@ -2209,7 +2211,7 @@ function gameOver(reason) {
 }
 function enterBathroom() {
   state.mode = 'bathroom';
-  state.bathTimer = 5; // pausa de 5 segundos no banheiro
+  state.bathTimer = 3; // pausa de 3 segundos no banheiro
   state.fat = 20;
   state.burgersSinceBath = 0;
   state.bathPending = false;
@@ -2353,7 +2355,7 @@ function update(dt) {
   if (state.mode === 'bathroom') {
     state.bathTimer -= dt;
     document.getElementById('bathNum').textContent = Math.max(1, Math.ceil(state.bathTimer - 0.0001));
-    document.getElementById('bathRing').style.strokeDashoffset = (276.5 * (1 - state.bathTimer / 5)).toFixed(1);
+    document.getElementById('bathRing').style.strokeDashoffset = (276.5 * (1 - state.bathTimer / 3)).toFixed(1);
     if (state.bathTimer <= 0) {
       document.getElementById('bathOv').hidden = true;
       state.mode = 'playing';
