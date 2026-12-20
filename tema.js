@@ -323,7 +323,7 @@
   ].join('\n');
 
   function saved() {
-    try { return localStorage.getItem(KEY) || 'claro'; } catch (e) { return 'claro'; }
+    try { return localStorage.getItem(KEY) || 'estrelas'; } catch (e) { return 'estrelas'; }
   }
 
   function markActive(name) {
@@ -398,7 +398,7 @@
   }
 
   function apply(name) {
-    if (!THEMES[name]) name = 'claro';
+    if (!THEMES[name]) name = 'estrelas';
     var t = THEMES[name];
     if (name === 'estrelas' && !somenteBarra()) { startStars(); } else { stopStars(); }
     var root = document.documentElement;
