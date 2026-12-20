@@ -67,7 +67,7 @@
         }
         .go-btn:hover { background: #059669; }
         .go-btn:disabled { opacity: 0.5; cursor: default; }
-        /* Linha de baixo do painel, tudo numa linha só: bússola, Traçador
+        /* Linha de baixo do painel, tudo numa linha só: localizar, Traçador
            de Rotas e Partir (ação principal, verde, bem visível). */
         .controls-row { display: flex; gap: 6px; margin-bottom: 6px; align-items: stretch; }
         .controls-row .panel-compass {
@@ -147,7 +147,7 @@
         .nav-stat { flex: 1; min-width: 0; text-align: center; }
         .nav-stat-value { display: block; font-weight: 700; font-size: 1.05rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
         .nav-stat-label { display: block; font-size: 0.68rem; opacity: 0.75; }
-        /* Durante a navegação o painel some (e a bússola, que vive dentro
+        /* Durante a navegação o painel some (e o botão de localizar, que vive dentro
            dele, some junto): a tela é o GPS. */
         .route-panel.hidden-nav { display: none; }
         /* Tela cheia: some a barrinha do site e a faixa de cima sobe. */
@@ -166,7 +166,7 @@
         #map3d { width: 100vw; height: 100vh; display: none; }
         #map3d.on { display: block; }
         #map.hidden-map { display: none; }
-        /* A bússola vive dentro do painel, na linha de baixo (estilo
+        /* O botão de localizar vive dentro do painel, na linha de baixo (estilo
            .panel-compass): não tem mais botão solto no mapa. */
         @media (max-width: 640px) {
             .route-panel { bottom: 10px; right: 10px; left: auto; width: min(560px, calc(100vw - 20px)); max-height: 46vh; }
@@ -227,7 +227,7 @@
             <button class="ui-btn mode-btn" data-mode="foot" title="A pé" aria-label="A pé">🚶</button>
         </div>
         <div class="controls-row">
-            <button class="ui-btn panel-compass" id="compassBtn" title="Ir para minha localização atual" aria-label="Ir para minha localização atual">🧭</button>
+            <button class="ui-btn panel-compass" id="compassBtn" title="Ir para minha localização atual" aria-label="Ir para minha localização atual">🎯</button>
             <button class="ui-btn tracer-btn" id="tracerBtn" title="Traçador de Rotas — endereços A e B" aria-label="Traçador de Rotas">🛣️ Traçador de Rotas</button>
             <button class="go-btn" id="navBtn" disabled title="Partir — começar a navegação" aria-label="Partir">▶️</button>
         </div>
@@ -1031,7 +1031,7 @@
                 map.setView([pos.coords.latitude, pos.coords.longitude], 14);
             }, function (err) {
                 document.getElementById('originName').textContent = 'ative o GPS';
-                msg(geoErrorMessage(err) + ' Toque em 📍 ou na bússola 🧭 para tentar de novo.');
+                msg(geoErrorMessage(err) + ' Toque em 📍 ou no alvo 🎯 para tentar de novo.');
                 setGpsActive(false);
             }, GEO_OPTS);
         }
