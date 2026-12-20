@@ -152,21 +152,32 @@
       .below button { padding: 0.4rem 0.8rem; }
     }
     /* v5: bonequinho no vaso + cronômetro da tela do banheiro. */
-    .bath-art { width: 100%; max-width: 300px; height: auto; animation: bathRock 1.2s ease-in-out infinite alternate; transform-origin: 50% 100%; }
-    @keyframes bathRock { from { transform: rotate(-1.5deg); } to { transform: rotate(1.5deg); } }
+    /* Animação nova: o bonequinho FAZENDO FORÇA — balanço rápido de um lado
+       para o outro, rosto ficando vermelho (blush pulsando), suor e o 💩 caindo.
+       E o texto principal "parando para cagar" com os três pontinhos pulando
+       em sequência (padrão "typing dots", o mais legível e engraçado para
+       reticências animadas). */
+    .bath-art { width: 100%; max-width: 300px; height: auto; animation: bathStrain 0.8s ease-in-out infinite; transform-origin: 50% 100%; }
+    @keyframes bathStrain { 0%, 100% { transform: rotate(-2deg) translateY(0); } 25% { transform: rotate(2deg) translateY(1px); } 50% { transform: rotate(-2deg) translateY(0); } 75% { transform: rotate(2.5deg) translateY(1px); } }
     .bath-timer { width: 84px; height: 84px; }
     .bath-timer .ring-bg { fill: none; stroke: rgba(255,255,255,0.25); stroke-width: 8; }
     .bath-timer .ring-fg { fill: none; stroke: #ffb703; stroke-width: 8; stroke-linecap: round; transform: rotate(-90deg); transform-origin: 50% 50%; }
     .bath-timer text { fill: #fff; font-size: 34px; font-weight: bold; text-anchor: middle; }
     @keyframes poopFall { 0% { transform: translateY(0); opacity: 0; } 15% { opacity: 1; } 70% { transform: translateY(26px); opacity: 1; } 100% { transform: translateY(34px); opacity: 0; } }
-    @keyframes reliefBob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(1.5px); } }
+    @keyframes reliefBob { 0%, 100% { transform: translateY(0) scaleY(1); } 50% { transform: translateY(2px) scaleY(0.94); } }
     @keyframes sweatDrop { 0% { transform: translateY(0); opacity: 0; } 30% { opacity: 1; } 100% { transform: translateY(14px); opacity: 0; } }
-    .poop { animation: poopFall 1.6s ease-in infinite; }
-    .relief { animation: reliefBob 1.6s ease-in-out infinite; }
+    @keyframes blushPulse { from { opacity: 0.55; } to { opacity: 1; } }
+    .poop { animation: poopFall 1.2s ease-in infinite; }
+    .relief { animation: reliefBob 1s ease-in-out infinite; }
     .sweat { animation: sweatDrop 1.6s ease-in infinite; }
-    .bath-title { font-size: clamp(1.5rem, 6vw, 2.2rem); font-weight: 900; letter-spacing: 0.08em; line-height: 1.1; }
-    .bath-sub { font-size: 1.9rem; font-weight: bold; animation: bathSubPulse 0.9s ease-in-out infinite alternate; }
-    @keyframes bathSubPulse { from { transform: scale(1); } to { transform: scale(1.08); } }
+    .blush { animation: blushPulse 0.8s ease-in-out infinite alternate; }
+    .bath-title { font-size: 0.8rem; font-weight: 700; letter-spacing: 0.35em; opacity: 0.7; line-height: 1.1; }
+    .bath-sub { font-size: clamp(1.6rem, 7vw, 2.6rem); font-weight: 900; line-height: 1.1; }
+    .bath-sub .dots { display: inline-flex; gap: 0.12em; margin-left: 0.12em; }
+    .bath-sub .dots i { width: 0.22em; height: 0.22em; border-radius: 50%; background: currentColor; animation: dotHop 0.9s ease-in-out infinite; }
+    .bath-sub .dots i:nth-child(2) { animation-delay: 0.15s; }
+    .bath-sub .dots i:nth-child(3) { animation-delay: 0.3s; }
+    @keyframes dotHop { 0%, 60%, 100% { transform: translateY(0); opacity: 0.5; } 30% { transform: translateY(-0.18em); opacity: 1; } }
   
     /* revisao6: esconder a barra de rolagem visivel da barrinha (a rolagem lateral continua funcionando) */
     .topbar { scrollbar-width: none; -ms-overflow-style: none; }
@@ -229,9 +240,9 @@
             <!-- olhos fechados, relaxados (alivio) -->
             <path d="M105 30 q3.5 3.5 7 0" stroke="#222222" stroke-width="2" fill="none" stroke-linecap="round"/>
             <path d="M121 30 q3.5 3.5 7 0" stroke="#222222" stroke-width="2" fill="none" stroke-linecap="round"/>
-            <!-- blush (sem graça) -->
-            <circle cx="108" cy="36" r="3" fill="#f4a7a7" opacity="0.85"/>
-            <circle cx="128" cy="36" r="3" fill="#f4a7a7" opacity="0.85"/>
+            <!-- blush (sem graça) — fica mais vermelho enquanto ele faz força -->
+            <circle class="blush" cx="108" cy="36" r="3" fill="#f4a7a7" opacity="0.85"/>
+            <circle class="blush" cx="128" cy="36" r="3" fill="#f4a7a7" opacity="0.85"/>
             <!-- boca: suspiro de alivio -->
             <ellipse cx="118" cy="39" rx="2.5" ry="3.5" fill="#7a3b2e"/>
             <circle class="sweat" cx="132" cy="28" r="3" fill="#9fd8f7"/>
@@ -239,12 +250,12 @@
           <rect x="106" y="48" width="26" height="26" rx="6" fill="#e63946"/>
           <rect x="102" y="72" width="12" height="18" rx="5" fill="#c98d5f"/>
           <rect x="126" y="72" width="12" height="18" rx="5" fill="#c98d5f"/>
-          <rect x="100" y="86" width="16" height="8" rx="3" fill="#1d3557"/>
-          <rect x="124" y="86" width="16" height="8" rx="3" fill="#1d3557"/>
+          <rect x="100" y="86" width="16" height="8" rx="3" fill="#222831"/>
+          <rect x="124" y="86" width="16" height="8" rx="3" fill="#222831"/>
           <text class="poop" x="150" y="96" font-size="20">💩</text>
         </svg>
+        <div class="bath-sub">parando para cagar<span class="dots"><i></i><i></i><i></i></span></div>
         <div class="bath-title">CHECK POINT</div>
-        <div class="bath-sub">cagando</div>
         <svg class="bath-timer" viewBox="0 0 100 100" role="img" aria-label="Contagem regressiva">
           <circle class="ring-bg" cx="50" cy="50" r="44"/>
           <circle id="bathRing" class="ring-fg" cx="50" cy="50" r="44"/>
@@ -369,7 +380,7 @@ function initMaterials() {
   sand: mat(0xf2d8a7), sea: mat(0x1e8fd0), seaLight: mat(0x4db8e8), // mar AZUL (antes cinza-esverdeado)
   white: mat(0xffffff), yellow: mat(0xffd93d), red: mat(0xe63946),
   skin: mat(0xc98d5f), hair: mat(0x222222), tank: mat(0xef5d4e), // regata CORAL (foto do Gabriel)
-  shorts: mat(0x1a1a1a), blue: mat(0x118ab2), dark: mat(0x222831), // bermuda PRETA (foto do Gabriel)
+  shorts: mat(0x219ebc), blue: mat(0x118ab2), dark: mat(0x222831), // bermuda AZUL MAR (cor de mar, um pouco mais escura — separada da mochila preta)
   green: mat(0x2e9e4f), greenDark: mat(0x1e7a38), trunk: mat(0x8a5a2b),
   bun: mat(0xe8a34c), patty: mat(0x6b3a1f), lettuce: mat(0x7bc043),
   trainRed: mat(0xd62828), trainSilver: mat(0xd9d9d9), glass: mat(0x9fd8f7),
@@ -819,8 +830,8 @@ function buildPlayer() {
   }
   parts.legL = leg(-0.13, false); parts.legR = leg(0.13, true);
 
-  // Bermuda preta, arredondada (cilindro, não caixa — menos Minecraft).
-  g.add(cyl(0.26, 0.30, 0.32, M.shorts, 0, 1.02, 0, 16));
+  // Bermuda azul mar, mais comprida (perto do joelho, sem cobrir a tatuagem da panturrilha).
+  g.add(cyl(0.27, 0.31, 0.5, M.shorts, 0, 0.93, 0, 16));
   // Tronco: regata coral arredondada (cápsula, não caixa) + barriga que cresce com a gordura.
   const torso = new THREE.Group();
   torso.position.set(0, 1.15, 0);
@@ -1976,6 +1987,24 @@ function makeBeachPerson() {
   g.rotation.y = Math.random() * Math.PI * 2; // olha para qualquer lado
   return g;
 }
+// Gente deitada na esteira/canga EMBAIXO DO GUARDA-SOL (haste + cone colorido,
+// igual ao guarda-sol solto da praia) — para a praia parecer uma praia de verdade.
+function makeUmbrellaPerson() {
+  const g = new THREE.Group();
+  const skin = [M.skin, M.skin2, M.skin3][Math.floor(Math.random() * 3)];
+  const suit = [M.red, M.blue, M.carYellow, M.shirtPurple, M.surfCyan][Math.floor(Math.random() * 5)];
+  const towel = mat([M.chairRed, M.surfCyan, M.awnYellow][Math.floor(Math.random() * 3)]);
+  const color = mat(UMBRELLA_COLORS[Math.floor(Math.random() * UMBRELLA_COLORS.length)]);
+  g.add(cyl(0.04, 0.04, 1.7, M.trunk, 0, 0.85, 0, 8)); // haste do guarda-sol
+  g.add(cone(1.15, 0.5, color, 0, 1.85, 0, 10)); // cone colorido
+  g.add(box(0.7, 0.05, 1.8, towel, 0.55, 0.05, 0, false)); // esteira/canga
+  const body = capsule(0.16, 0.7, skin, 0.55, 0.18, 0);
+  body.rotation.x = Math.PI / 2; g.add(body); // corpo deitado na esteira
+  g.add(sph(0.14, skin, 0.55, 0.2, -0.6, 10, 8)); // cabeça
+  g.add(sph(0.15, suit, 0.55, 0.18, 0.1, 10, 8)); // maiô/sunga
+  g.rotation.y = Math.random() * Math.PI * 2;
+  return g;
+}
 // Surfista parado na água, com a prancha (estático, sem animação).
 function makeSurfer() {
   const g = new THREE.Group();
@@ -2167,6 +2196,16 @@ function spawnAmbientPed(z) {
 }
 // GB2: ciclista ambiente pedalando na CICLOVIA (faixa laranja à esquerda, x -7.8).
 // É cenário (não é obstáculo): não colide, só dá vida à avenida.
+// GB2: gente ANDANDO na areia (sem guarda-sol), passeando pela praia.
+// Anda devagar de um lado para o outro, como os pedestres da calçada.
+function spawnBeachWalker(z) {
+  const mesh = makePedestrian();
+  const dir = Math.random() < 0.5 ? -1 : 1;
+  mesh.position.set(-(14 + Math.random() * 5), 0, z == null ? SPAWN_Z : z);
+  mesh.rotation.y = dir < 0 ? 0 : Math.PI;
+  scene.add(mesh);
+  state.scenery.push({ mesh, z: mesh.position.z, drift: dir * (0.4 + Math.random() * 0.3), walk: true, beach: true });
+}
 function spawnAmbientCyclist(z) {
   const mesh = makeCyclist();
   const dir = Math.random() < 0.5 ? -1 : 1; // -1 pedala junto com o jogador, 1 vem na direção contrária
@@ -2200,6 +2239,7 @@ function spawnScenery(z) {
   else if (r < 0.55) { mesh = makeBoat(); x = -(21 + Math.random() * 3); } // barco na água
   else if (r < 0.58) { mesh = makeBench(); x = -9.2; }
   else if (r < 0.62) { mesh = makeBeachPerson(); x = -(14 + Math.random() * 5); } // gente na praia
+  else if (r < 0.64) { mesh = makeUmbrellaPerson(); x = -(14 + Math.random() * 5); } // deitado na esteira embaixo do guarda-sol
   else if (r < 0.65) { mesh = makeMural(); x = -11.0; }
   else if (r < 0.67) { mesh = makePier(); x = -22; } // píer na linha d'água
   else if (r < 0.70) { mesh = makeLamp(); x = Math.random() < 0.5 ? -5.2 : 5.2; }
@@ -2786,8 +2826,10 @@ function update(dt) {
   state.ambT -= dt;
   if (state.ambT <= 0) {
     const nPeds = state.scenery.filter(s => s.walk).length;
+    const nBeach = state.scenery.filter(s => s.beach).length;
     const nCyc = state.scenery.filter(s => s.cycle).length;
     if (Math.random() < 0.25 && nCyc < 2) spawnAmbientCyclist();
+    else if (Math.random() < 0.3 && nBeach < 3) spawnBeachWalker();
     else if (nPeds < 6) spawnAmbientPed();
     state.ambT = 0.9 + Math.random() * 1.1;
   }
