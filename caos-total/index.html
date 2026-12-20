@@ -216,7 +216,7 @@
         <button class="btn" id="againBtn">↻ Jogar de novo</button>
       </div>
 
-      <div class="ver">v1.0</div>
+      <div class="ver">v1.1</div>
     </div>
 
     <div class="below">
@@ -235,12 +235,12 @@
 
 <script>
 'use strict';
-// ---------- Caos Total v1.0 ----------
+// ---------- Caos Total v1.1 ----------
 // FPS de terror/sobrevivência inspirado no Total Chaos (Doom II, wadaholic):
 // ilha abandonada, neblina, lanterna, status (vida/fôlego/fome/radiação/
 // sangramento), armas corpo a corpo + pouca munição, ondas de criaturas.
 // Tudo criado do zero aqui — nenhum arquivo, mapa ou modelo do mod original.
-var CT_VERSION = 'v1.0';
+var CT_VERSION = 'v1.1';
 var $ = function (id) { return document.getElementById(id); };
 
 function clamp(v, a, b) { return v < a ? a : (v > b ? b : v); }
@@ -319,8 +319,15 @@ function initMaterials() {
   M.brutoSkin = mat(0x4a3f35, { roughness: 0.9 });
   M.brutoDark = mat(0x2e2620, { roughness: 0.95 });
   M.brutoRage = mat(0x6e1f1a, { roughness: 0.9 });
-  M.spiderBody = mat(0x1f1a24, { roughness: 0.85 });
-  M.spiderLeg = mat(0x14101a, { roughness: 0.9 });
+  // Uniforme de soldado (estilo CS): colete tático, uniforme rasgado, bota,
+  // capacete, pele mutante, garras/presas, boca escura.
+  M.vest = mat(0x3a4034, { roughness: 0.95 });
+  M.uniform = mat(0x4a4a3f, { roughness: 0.95 });
+  M.skinMut = mat(0x8a7a68, { roughness: 0.85 });
+  M.boot = mat(0x1e1a16, { roughness: 0.9 });
+  M.helmet = mat(0x2c3136, { roughness: 0.5, metalness: 0.5 });
+  M.claw = mat(0xd8cfc0, { roughness: 0.6 });
+  M.mouthDark = mat(0x0a0505, { roughness: 1 });
   M.ghostBody = new THREE.MeshStandardMaterial({ color: 0xcfd8dc, roughness: 0.6, transparent: true, opacity: 0.75 });
   M.ghostDark = new THREE.MeshStandardMaterial({ color: 0x607d8b, roughness: 0.7, transparent: true, opacity: 0.7 });
   M.eyeRed = new THREE.MeshBasicMaterial({ color: 0xff2222 });
@@ -511,56 +518,166 @@ function inToxic(x, z) {
 
 // ---------- Inimigos (modelos criados do zero) ----------
 function makeBruto() {
+  // Humanoide grande e forte, estilo soldado do CS: uniforme rasgado, colete
+  // tático com bolsos, capacete rachado, punhos enormes com garras. Rosto
+  // virado para +z (a frente, para onde o inimigo anda). Pernas e braços são
+  // Groups com o pivô na junta, para o balanço da caminhada girar certo.
   var g = new THREE.Group();
-  var torso = box(0.85, 1.0, 0.5, M.brutoSkin, 0, 1.15, 0);
-  var head = box(0.5, 0.45, 0.45, M.brutoSkin, 0, 1.9, 0);
-  var eyeL = box(0.09, 0.07, 0.05, M.eyeRed, -0.12, 1.92, -0.24);
-  var eyeR = box(0.09, 0.07, 0.05, M.eyeRed, 0.12, 1.92, -0.24);
-  var legL = box(0.3, 0.7, 0.34, M.brutoDark, -0.22, 0.35, 0);
-  var legR = box(0.3, 0.7, 0.34, M.brutoDark, 0.22, 0.35, 0);
-  var armL = box(0.24, 0.95, 0.26, M.brutoSkin, -0.56, 1.2, 0);
-  var armR = box(0.24, 0.95, 0.26, M.brutoSkin, 0.56, 1.2, 0);
-  // Ombros largos e corcunda: uma caixa inclinada nas costas.
-  var hump = box(0.7, 0.4, 0.3, M.brutoDark, 0, 1.55, 0.3);
-  g.add(torso); g.add(head); g.add(eyeL); g.add(eyeR);
-  g.add(legL); g.add(legR); g.add(armL); g.add(armR); g.add(hump);
+  function leg(x) {
+    var lg = new THREE.Group();
+    lg.position.set(x, 0.98, 0);
+    var thigh = cyl(0.17, 0.13, 0.46, M.uniform, 0, -0.23, 0, 10);
+    var knee = sph(0.13, M.brutoSkin, 0, -0.48, 0, 10, 8);
+    var shin = cyl(0.13, 0.10, 0.44, M.uniform, 0, -0.70, 0, 10);
+    var boot = box(0.22, 0.16, 0.42, M.boot, 0, -0.90, 0.06);
+    lg.add(thigh); lg.add(knee); lg.add(shin); lg.add(boot);
+    return lg;
+  }
+  var legL = leg(-0.24), legR = leg(0.24);
+  // Tronco afunilado: ombros largos, cintura estreita (como um soldado).
+  var hips = box(0.62, 0.24, 0.40, M.uniform, 0, 1.06, 0);
+  var torso = cyl(0.42, 0.30, 0.72, M.uniform, 0, 1.42, 0, 12);
+  var chest = sph(0.34, M.uniform, 0, 1.68, 0, 12, 10);
+  chest.scale.set(1.45, 0.75, 0.95);
+  // Colete tático com bolsos na frente e cinto.
+  var vest = box(0.72, 0.60, 0.46, M.vest, 0, 1.42, 0.02);
+  var pouchL = box(0.20, 0.16, 0.08, M.brutoDark, -0.18, 1.34, 0.26);
+  var pouchR = box(0.20, 0.16, 0.08, M.brutoDark, 0.18, 1.34, 0.26);
+  var belt = box(0.66, 0.10, 0.44, M.boot, 0, 1.08, 0);
+  var padL = sph(0.16, M.vest, -0.47, 1.72, 0, 10, 8);
+  padL.scale.set(1.2, 0.7, 1);
+  var padR = sph(0.16, M.vest, 0.47, 1.72, 0, 10, 8);
+  padR.scale.set(1.2, 0.7, 1);
+  // Corcunda nas costas.
+  var hump = sph(0.30, M.brutoDark, 0, 1.58, -0.28, 10, 8);
+  hump.scale.set(1.3, 0.8, 0.8);
+  // Pescoço e cabeça oval com queixo, olhos vermelhos e capacete.
+  var neck = cyl(0.11, 0.13, 0.16, M.brutoSkin, 0, 1.82, 0, 8);
+  var head = sph(0.26, M.brutoSkin, 0, 2.02, 0, 12, 10);
+  head.scale.set(0.92, 1.12, 1.0);
+  var jaw = box(0.24, 0.14, 0.20, M.brutoSkin, 0, 1.88, 0.06);
+  var brow = box(0.30, 0.05, 0.08, M.brutoDark, 0, 2.08, 0.22);
+  var eyeL = sph(0.045, M.eyeRed, -0.10, 2.04, 0.22, 8, 6);
+  var eyeR = sph(0.045, M.eyeRed, 0.10, 2.04, 0.22, 8, 6);
+  var mouth = box(0.14, 0.03, 0.04, M.mouthDark, 0, 1.92, 0.24);
+  var helmet = new THREE.Mesh(new THREE.SphereGeometry(0.29, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2), M.helmet);
+  helmet.position.set(0, 2.06, 0);
+  helmet.rotation.x = -0.15;
+  // Braços: ombro, cotovelo, antebraço e punho grande com garras.
+  function arm(x) {
+    var ag = new THREE.Group();
+    ag.position.set(x, 1.70, 0);
+    var upper = cyl(0.13, 0.11, 0.42, M.uniform, 0, -0.21, 0, 10);
+    var elbow = sph(0.11, M.brutoSkin, 0, -0.44, 0, 10, 8);
+    var fore = cyl(0.11, 0.095, 0.40, M.brutoSkin, 0, -0.64, 0, 10);
+    var fist = sph(0.15, M.brutoSkin, 0, -0.90, 0, 10, 8);
+    fist.scale.set(1, 1.25, 1.1);
+    var clawL = cone(0.03, 0.12, M.claw, -0.06, -0.98, 0.12, 6);
+    clawL.rotation.x = Math.PI / 2;
+    var clawR = cone(0.03, 0.12, M.claw, 0.06, -0.98, 0.12, 6);
+    clawR.rotation.x = Math.PI / 2;
+    ag.add(upper); ag.add(elbow); ag.add(fore); ag.add(fist); ag.add(clawL); ag.add(clawR);
+    return ag;
+  }
+  var armL = arm(-0.52), armR = arm(0.52);
+  g.add(legL); g.add(legR); g.add(hips); g.add(torso); g.add(chest);
+  g.add(vest); g.add(pouchL); g.add(pouchR); g.add(belt); g.add(padL); g.add(padR);
+  g.add(hump); g.add(neck); g.add(head); g.add(jaw); g.add(brow);
+  g.add(eyeL); g.add(eyeR); g.add(mouth); g.add(helmet);
+  g.add(armL); g.add(armR);
   g.userData = { legL: legL, legR: legR, armL: armL, armR: armR, torso: torso, eyeL: eyeL, eyeR: eyeR };
   return g;
 }
 function makePernalta() {
-  // Aranha: corpo baixo, 8 pernas finas, olhos verdes brilhando.
+  // Humanoide esguio de pernas longas, estilo soldado esquelético: tronco
+  // fino com costelas marcadas, braços compridos até quase o chão, cabeça
+  // pequena com olhos verdes e boca escura com presas — é daí que sai o ácido.
+  // Rosto virado para +z (a frente). As 2 pernas longas giram no quadril.
   var g = new THREE.Group();
-  var body = sph(0.55, M.spiderBody, 0, 0.75, 0, 12, 10);
-  body.scale.set(1.15, 0.75, 1.3);
-  var head = sph(0.3, M.spiderBody, 0, 0.8, -0.6, 10, 8);
-  var eyeL = sph(0.07, M.eyeGreen, -0.12, 0.88, -0.82, 8, 6);
-  var eyeR = sph(0.07, M.eyeGreen, 0.12, 0.88, -0.82, 8, 6);
-  g.add(body); g.add(head); g.add(eyeL); g.add(eyeR);
-  var legs = [];
-  for (var i = 0; i < 8; i++) {
-    var side = i < 4 ? -1 : 1;
-    var idx = i % 4;
-    var leg = cyl(0.04, 0.06, 1.1, M.spiderLeg, side * 0.75, 0.55, -0.5 + idx * 0.35, 6);
-    leg.rotation.z = side * 0.9;
-    g.add(leg); legs.push(leg);
+  function leg(x) {
+    var lg = new THREE.Group();
+    lg.position.set(x, 1.38, 0);
+    var thigh = cyl(0.09, 0.07, 0.66, M.uniform, 0, -0.33, 0, 8);
+    var knee = sph(0.07, M.skinMut, 0, -0.67, 0, 8, 6);
+    var shin = cyl(0.07, 0.05, 0.66, M.skinMut, 0, -1.00, 0, 8);
+    var foot = box(0.13, 0.09, 0.36, M.boot, 0, -1.33, 0.08);
+    lg.add(thigh); lg.add(knee); lg.add(shin); lg.add(foot);
+    return lg;
   }
-  g.userData = { legs: legs, body: body };
+  var legL = leg(-0.20), legR = leg(0.20);
+  var body = cyl(0.26, 0.18, 0.85, M.uniform, 0, 1.80, 0, 10);
+  var rib1 = cyl(0.27, 0.27, 0.05, M.brutoDark, 0, 1.66, 0, 10);
+  var rib2 = cyl(0.25, 0.25, 0.05, M.brutoDark, 0, 1.86, 0, 10);
+  var belt = box(0.40, 0.08, 0.30, M.boot, 0, 1.40, 0);
+  var neck = cyl(0.07, 0.09, 0.22, M.skinMut, 0, 2.28, 0, 8);
+  var head = sph(0.20, M.skinMut, 0, 2.44, 0, 12, 10);
+  head.scale.set(0.85, 1.25, 0.9);
+  var eyeL = sph(0.05, M.eyeGreen, -0.08, 2.48, 0.17, 8, 6);
+  var eyeR = sph(0.05, M.eyeGreen, 0.08, 2.48, 0.17, 8, 6);
+  var mouth = sph(0.07, M.mouthDark, 0, 2.32, 0.16, 8, 6);
+  mouth.scale.set(1.2, 0.7, 0.6);
+  var fangL = cone(0.02, 0.08, M.claw, -0.05, 2.30, 0.18, 6);
+  fangL.rotation.x = Math.PI;
+  var fangR = cone(0.02, 0.08, M.claw, 0.05, 2.30, 0.18, 6);
+  fangR.rotation.x = Math.PI;
+  // Braços compridos até quase o chão, levemente abertos.
+  function arm(x, side) {
+    var ag = new THREE.Group();
+    ag.position.set(x, 2.10, 0);
+    ag.rotation.z = side * 0.22;
+    var upper = cyl(0.07, 0.06, 0.56, M.uniform, 0, -0.28, 0, 8);
+    var elbow = sph(0.06, M.skinMut, 0, -0.57, 0, 8, 6);
+    var fore = cyl(0.06, 0.045, 0.62, M.skinMut, 0, -0.88, 0, 8);
+    var hand = sph(0.07, M.skinMut, 0, -1.22, 0, 8, 6);
+    hand.scale.set(0.8, 1.4, 0.7);
+    var finger = cyl(0.015, 0.01, 0.22, M.claw, 0, -1.38, 0.03, 6);
+    ag.add(upper); ag.add(elbow); ag.add(fore); ag.add(hand); ag.add(finger);
+    return ag;
+  }
+  var armL = arm(-0.30, -1), armR = arm(0.30, 1);
+  g.add(legL); g.add(legR); g.add(body); g.add(rib1); g.add(rib2); g.add(belt);
+  g.add(neck); g.add(head); g.add(eyeL); g.add(eyeR); g.add(mouth);
+  g.add(fangL); g.add(fangR); g.add(armL); g.add(armR);
+  g.userData = { legs: [legL, legR], body: body };
   return g;
 }
 function makeEspectro() {
-  // Ser flutuante: manto comprido, sem pernas, olhos pálidos.
+  // Figura humanoide flutuante: manto rasgado, tronco fino, cabeça com capuz
+  // e olhos pálidos, braços compridos estendidos para frente. Sem pernas.
+  // Rosto virado para +z (a frente). Os braços giram no ombro.
   var g = new THREE.Group();
   var robe = cone(0.55, 1.7, M.ghostBody, 0, 1.0, 0, 10);
-  var torso = cyl(0.34, 0.42, 0.9, M.ghostBody, 0, 1.75, 0, 10);
-  var head = sph(0.3, M.ghostBody, 0, 2.4, 0, 12, 10);
-  head.scale.set(0.9, 1.15, 0.95);
-  var eyeL = sph(0.06, M.eyePale, -0.11, 2.42, -0.26, 8, 6);
-  var eyeR = sph(0.06, M.eyePale, 0.11, 2.42, -0.26, 8, 6);
-  var armL = cyl(0.09, 0.07, 0.9, M.ghostDark, -0.45, 1.7, -0.15, 8);
-  armL.rotation.z = 0.5;
-  var armR = cyl(0.09, 0.07, 0.9, M.ghostDark, 0.45, 1.7, -0.15, 8);
-  armR.rotation.z = -0.5;
-  g.add(robe); g.add(torso); g.add(head); g.add(eyeL); g.add(eyeR); g.add(armL); g.add(armR);
+  var tear1 = cone(0.07, 0.35, M.ghostDark, -0.30, 0.25, 0.35, 6);
+  var tear2 = cone(0.07, 0.30, M.ghostDark, 0.25, 0.20, -0.30, 6);
+  var tear3 = cone(0.06, 0.28, M.ghostDark, 0.05, 0.22, 0.45, 6);
+  var torso = cyl(0.30, 0.38, 0.85, M.ghostBody, 0, 1.75, 0, 10);
+  var shroud = sph(0.34, M.ghostDark, 0, 2.08, 0, 12, 10);
+  shroud.scale.set(1.35, 0.55, 1.0);
+  var neck = cyl(0.09, 0.11, 0.16, M.ghostBody, 0, 2.22, 0, 8);
+  var head = sph(0.27, M.ghostBody, 0, 2.40, 0, 12, 10);
+  head.scale.set(0.9, 1.2, 0.95);
+  var hood = cone(0.36, 0.55, M.ghostDark, 0, 2.55, -0.05, 10);
+  hood.rotation.x = -0.25;
+  var eyeL = sph(0.06, M.eyePale, -0.10, 2.44, 0.24, 8, 6);
+  var eyeR = sph(0.06, M.eyePale, 0.10, 2.44, 0.24, 8, 6);
+  var mouth = box(0.12, 0.03, 0.04, M.mouthDark, 0, 2.30, 0.25);
+  // Braços: ombro, cotovelo, antebraço e mão comprida.
+  function arm(x, side) {
+    var ag = new THREE.Group();
+    ag.position.set(x, 1.98, 0);
+    ag.rotation.z = side * 0.5;
+    var upper = cyl(0.08, 0.065, 0.46, M.ghostDark, 0, -0.23, 0, 8);
+    var elbow = sph(0.065, M.ghostBody, 0, -0.47, 0, 8, 6);
+    var fore = cyl(0.065, 0.05, 0.46, M.ghostDark, 0, -0.70, 0, 8);
+    var hand = sph(0.07, M.eyePale, 0, -0.96, 0, 8, 6);
+    hand.scale.set(0.8, 1.5, 0.7);
+    ag.add(upper); ag.add(elbow); ag.add(fore); ag.add(hand);
+    return ag;
+  }
+  var armL = arm(-0.38, -1), armR = arm(0.38, 1);
+  g.add(robe); g.add(tear1); g.add(tear2); g.add(tear3); g.add(torso); g.add(shroud);
+  g.add(neck); g.add(head); g.add(hood); g.add(eyeL); g.add(eyeR); g.add(mouth);
+  g.add(armL); g.add(armR);
   g.userData = { robe: robe, armL: armL, armR: armR };
   return g;
 }
