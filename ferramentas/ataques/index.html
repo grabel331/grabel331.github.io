@@ -94,21 +94,6 @@
       color: #ffffff;
       border-color: #60a5fa;
     }
-    .btn-external.active {
-      background-color: #2563eb;
-      color: #ffffff;
-      border-color: #2563eb;
-    }
-    .btn-open {
-      background-color: #166534;
-      color: #ffffff;
-      border-color: #166534;
-    }
-    .btn-open:hover {
-      background-color: #15803d;
-      color: #ffffff;
-      border-color: #22c55e;
-    }
     .viewer {
       position: relative;
       flex: 1;
@@ -131,13 +116,7 @@
       border-radius: 4px;
       font-size: 11px;
       color: #94a3b8;
-    }
-    .notice a {
-      color: #60a5fa;
-      text-decoration: none;
-    }
-    .notice a:hover {
-      text-decoration: underline;
+      pointer-events: none;
     }
 
     /* revisao6: esconder a barra de rolagem visivel da barrinha (a rolagem lateral continua funcionando) */
@@ -164,46 +143,23 @@
   </nav>
 
   <header>
-    <div class="btn-group" id="avBtns">
-      <button class="btn-external active" data-url="https://www.paloaltonetworks.com/" data-name="Palo Alto Networks">Palo Alto Networks</button>
-      <button class="btn-external" data-url="https://www.kaspersky.com/" data-name="Kaspersky">Kaspersky</button>
-      <button class="btn-external" data-url="https://www.bitdefender.com/" data-name="Bitdefender">Bitdefender</button>
-      <button class="btn-external" data-url="https://br.norton.com/" data-name="Norton">Norton</button>
-      <button class="btn-external" data-url="https://www.eset.com/br/" data-name="ESET">ESET</button>
-      <button class="btn-external" data-url="https://www.avast.com/" data-name="Avast">Avast</button>
-      <button class="btn-external" data-url="https://www.mcafee.com/" data-name="McAfee">McAfee</button>
-      <button class="btn-external" data-url="https://www.avira.com/" data-name="Avira">Avira</button>
-    </div>
     <div class="btn-group">
-      <a class="btn-external btn-open" id="openNewTab" href="https://www.paloaltonetworks.com/" target="_blank" rel="noopener noreferrer">Abrir em nova aba ↗</a>
+      <a class="btn-external" href="https://www.paloaltonetworks.com/" target="_blank" rel="noopener noreferrer">Palo Alto Networks ↗</a>
+      <a class="btn-external" href="https://www.kaspersky.com/" target="_blank" rel="noopener noreferrer">Kaspersky ↗</a>
+      <a class="btn-external" href="https://www.bitdefender.com/" target="_blank" rel="noopener noreferrer">Bitdefender ↗</a>
+      <a class="btn-external" href="https://br.norton.com/" target="_blank" rel="noopener noreferrer">Norton ↗</a>
+      <a class="btn-external" href="https://www.eset.com/br/" target="_blank" rel="noopener noreferrer">ESET ↗</a>
+      <a class="btn-external" href="https://www.avast.com/" target="_blank" rel="noopener noreferrer">Avast ↗</a>
+      <a class="btn-external" href="https://www.mcafee.com/" target="_blank" rel="noopener noreferrer">McAfee ↗</a>
+      <a class="btn-external" href="https://www.avira.com/" target="_blank" rel="noopener noreferrer">Avira ↗</a>
     </div>
   </header>
 
   <div class="viewer">
-    <iframe id="avFrame" src="https://www.paloaltonetworks.com/" loading="lazy" referrerpolicy="no-referrer" title="Antivírus"></iframe>
-    <div class="notice" id="avNotice">Mostrando: <b id="avName">Palo Alto Networks</b> — se o site não carregar aqui (ele pode bloquear), <a id="avNoticeLink" href="https://www.paloaltonetworks.com/" target="_blank" rel="noopener noreferrer">abra em nova aba ↗</a></div>
+    <iframe src="https://threatmap.checkpoint.com/" loading="lazy" referrerpolicy="no-referrer" title="Check Point ThreatMap"></iframe>
+    <div class="notice">Painel central fixo: Check Point ThreatMap</div>
   </div>
 
-  <script>
-    (function () {
-      var btns = document.querySelectorAll('#avBtns .btn-external');
-      var frame = document.getElementById('avFrame');
-      var openLink = document.getElementById('openNewTab');
-      var noticeLink = document.getElementById('avNoticeLink');
-      var nameEl = document.getElementById('avName');
-      btns.forEach(function (btn) {
-        btn.addEventListener('click', function () {
-          btns.forEach(function (b) { b.classList.remove('active'); });
-          btn.classList.add('active');
-          frame.src = btn.getAttribute('data-url');
-          frame.title = btn.getAttribute('data-name');
-          openLink.href = btn.getAttribute('data-url');
-          noticeLink.href = btn.getAttribute('data-url');
-          nameEl.textContent = btn.getAttribute('data-name');
-        });
-      });
-    })();
-  </script>
   <script src="/tema.js?v=21" defer></script>
 </body>
 </html>
