@@ -253,7 +253,7 @@ var state = {
   mode: 'menu', // menu | playing | paused | over
   health: 100, stamina: 100, hunger: 0, radiation: 0, bleeding: false,
   wave: 0, kills: 0, score: 0,
-  weapon: 'picareta', mag: 0, reserve: 24, reloading: false, reloadT: 0,
+  weapon: 'pistola', mag: 8, reserve: 24, reloading: false, reloadT: 0,
   combo: 0, comboT: 0, swingT: 0, fireT: 0, dashT: 0, dashCd: 0,
   yaw: 0, pitch: 0, px: 0, pz: 8, vy: 0,
   spawnQueue: [], spawnT: 0, betweenT: 0, waveActive: false,
@@ -1322,7 +1322,7 @@ function startGame() {
   state.mode = 'playing';
   state.health = 100; state.stamina = 100; state.hunger = 0; state.radiation = 0; state.bleeding = false;
   state.wave = 0; state.kills = 0; state.score = 0;
-  state.weapon = 'picareta'; state.mag = 0; state.reserve = 24; state.reloading = false;
+  state.weapon = 'pistola'; state.mag = 8; state.reserve = 24; state.reloading = false;
   state.combo = 0; state.fireT = 0; state.swingT = 0; state.dashT = 0; state.dashCd = 0;
   state.yaw = 0; state.pitch = 0; state.px = 0; state.pz = 8; state.hurtT = 0;
   state.spawnQueue = []; state.waveActive = false; state.betweenT = 0;
