@@ -2673,14 +2673,13 @@ function addObject(type, laneIdx, z, y) {
 // Ciclista e skatista (criança) NÃO são obstáculos: saíram da pista e agora
 // são só cenário na calçada/ciclovia (spawnAmbientCyclist/spawnAmbientSkater).
 function pickObstacleType(d, avoid) {
-  const pool = ['crab', 'starfish', 'octopus', 'jellyfish', 'dog', 'turtle', 'seagull', 'capybara', 'car', 'moto', 'bus', 'barrier', 'gate'];
+  const pool = ['crab', 'starfish', 'octopus', 'jellyfish', 'dog', 'turtle', 'capybara', 'car', 'moto', 'bus', 'barrier', 'gate']; // sem gaivota (atrapalhava demais)
   if (d > 150) pool.push('puddle');
   if (d > 200) pool.push('cat', 'bin'); // lixeira na pista (obstáculo)
   if (d > 300) pool.push('train');
   if (d > 500) pool.push('barrel');
   if (d > 600) pool.push('kite');
   if (d > 800) pool.push('ball');
-  if (d > 1000) pool.push('flock');
   if (d > 1200) pool.push('truck');
   const fresh = pool.filter(t => avoid.indexOf(t) === -1);
   const list = fresh.length > 0 ? fresh : pool;
