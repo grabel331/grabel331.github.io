@@ -1234,7 +1234,7 @@ function updatePlayer(dt) {
   if (len > 1) { fx /= len; fz /= len; }
   if (state.phase === 'freeze' || state.phase === 'roundEnd' || state.phase === 'matchEnd') { fx = 0; fz = 0; }
   var sin = Math.sin(state.yaw), cos = Math.cos(state.yaw);
-  var mx = fx * cos - fz * sin, mz = fx * sin + fz * cos;
+  var mx = fx * cos + fz * sin, mz = -fx * sin + fz * cos;
   var np = collideCircle(state.px + mx * speed * dt, state.pz + mz * speed * dt, 0.5);
   var moving = Math.abs(mx) + Math.abs(mz) > 0.1;
   state.px = np.x; state.pz = np.z;
