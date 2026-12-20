@@ -255,7 +255,7 @@
         <button class="btn ghost" id="closeBuyBtn">Fechar (B)</button>
       </div>
 
-      <div class="ver">v1.0</div>
+      <div class="ver">v1.1</div>
     </div>
 
     <div class="below">
@@ -274,12 +274,12 @@
 <script src="/tema.js?v=22" defer></script>
 <script>
 'use strict';
-// ---------- Contra-Ataque v1.0 ----------
+// ---------- Contra-Ataque v1.1 ----------
 // FPS por rodadas inspirado no Counter-Strike 1.6 (Valve, 2000):
 // CT vs T, bomba para plantar/desarmar nos sites A e B, dinheiro e compra
 // de armas, mapa estilo de_dust2 (Longo A, Meio, Túneis B). Tudo criado do
 // zero aqui — nenhum arquivo, mapa ou modelo do CS original.
-var CA_VERSION = 'v1.0';
+var CA_VERSION = 'v1.1';
 var $ = function (id) { return document.getElementById(id); };
 
 function clamp(v, a, b) { return v < a ? a : (v > b ? b : v); }
@@ -447,6 +447,9 @@ function buildScene() {
     sand: mat(0xc2a878), wall: mat(0xd8c49a), wallDark: mat(0xbfa77e),
     crate: mat(0x9a7b4f), crateDark: mat(0x7d6240),
     ct: mat(0x2e4a7a), ctDark: mat(0x1d3557), t: mat(0x8a7d3c), tDark: mat(0x6b5f2e),
+    ctHelmet: mat(0x22385e), ctVest: mat(0x1a2436),
+    tVest: mat(0x5a4632), tBala: mat(0x2e2a1e), tScarf: mat(0xa8905e),
+    boot: mat(0x14181d), glove: mat(0x1a1a1a), belt: mat(0x14161a),
     skin: mat(0xc98d5f), gun: mat(0x222831), red: mat(0xe63946), white: mat(0xf8f9fa),
     siteA: mat(0x2e7d32), siteB: mat(0x1565c0)
   };
@@ -519,21 +522,116 @@ function buildScene() {
   bombMesh.position.set(0, 0.15, 0); bombMesh.visible = false;
   scene.add(bombMesh);
 }
+// ---------- Bonecos humanoides estilo CS (nada de quadradinho) ----------
+// Tudo criado do zero com cilindros e esferas: tronco afunilado (ombro largo,
+// cintura estreita), pescoço, cabeça oval, braços com cotovelo e mão segurando
+// o fuzil, pernas com joelho e bota. CT = azul-marinho + capacete e óculos
+// (estilo SAS); T = tons de deserto + balaclava, faixa dos olhos e lenço
+// (estilo Phoenix). Os pontos de articulação são os mesmos de antes — a
+// caminhada gira legL/legR no quadril — só o modelo mudou.
+function cyl(rt, rb, h, m, seg) {
+  return new THREE.Mesh(new THREE.CylinderGeometry(rt, rb, h, seg || 10), m);
+}
+function sph(r, m, w, h) {
+  return new THREE.Mesh(new THREE.SphereGeometry(r, w || 12, h || 10), m);
+}
+function makeLeg(team, side) {
+  var pants = team === 'CT' ? M.ctDark : M.tDark;
+  var leg = new THREE.Group();
+  leg.position.set(0.13 * side, 0.88, 0); // pivô no quadril
+  var thigh = cyl(0.085, 0.068, 0.44, pants, 8);
+  thigh.position.y = -0.22; leg.add(thigh);
+  var knee = sph(0.07, pants, 8, 6);
+  knee.position.y = -0.45; leg.add(knee);
+  var shin = new THREE.Group();
+  shin.position.y = -0.45; shin.rotation.x = 0.10; // joelho levemente dobrado
+  var shinM = cyl(0.062, 0.05, 0.38, pants, 8);
+  shinM.position.y = -0.19; shin.add(shinM);
+  var boot = sph(0.075, M.boot, 8, 6);
+  boot.scale.set(1, 0.62, 1.9); boot.position.set(0, -0.40, -0.03); shin.add(boot);
+  leg.add(shin);
+  return leg;
+}
+function makeArm(team, side, rx, rz, foreX) {
+  var shirt = team === 'CT' ? M.ct : M.t;
+  var arm = new THREE.Group();
+  arm.position.set(0.31 * side, 1.60, 0);
+  arm.rotation.x = rx; arm.rotation.z = rz;
+  var upper = cyl(0.058, 0.05, 0.30, shirt, 8);
+  upper.position.y = -0.15; arm.add(upper);
+  var elbow = sph(0.05, shirt, 8, 6);
+  elbow.position.y = -0.30; arm.add(elbow);
+  var fore = new THREE.Group();
+  fore.position.y = -0.30; fore.rotation.x = foreX;
+  var foreM = cyl(0.048, 0.042, 0.28, M.skin, 8);
+  foreM.position.y = -0.14; fore.add(foreM);
+  var hand = sph(0.055, M.glove, 8, 6);
+  hand.position.y = -0.30; fore.add(hand);
+  arm.add(fore);
+  return arm;
+}
 function makeBotMesh(team) {
   var g = new THREE.Group();
   var shirt = team === 'CT' ? M.ct : M.t;
-  var pants = team === 'CT' ? M.ctDark : M.tDark;
-  var legL = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.8, 0.24), pants);
-  legL.position.set(-0.14, 0.4, 0); g.add(legL);
-  var legR = legL.clone(); legR.position.x = 0.14; g.add(legR);
-  var torso = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.85, 0.34), shirt);
-  torso.position.set(0, 1.22, 0); g.add(torso);
-  var head = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.34, 0.34), M.skin);
-  head.position.set(0, 1.85, 0); g.add(head);
-  var cap = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.12, 0.38), team === 'CT' ? M.ctDark : M.tDark);
-  cap.position.set(0, 2.04, 0); g.add(cap);
-  var gun = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.12, 0.7), M.gun);
-  gun.position.set(0.2, 1.3, -0.35); g.add(gun);
+  var vest = team === 'CT' ? M.ctVest : M.tVest;
+  // Pernas (pivô no quadril — a caminhada gira legL/legR aqui).
+  var legL = makeLeg(team, -1), legR = makeLeg(team, 1);
+  g.add(legL); g.add(legR);
+  // Tronco afunilado: ombro largo, cintura estreita.
+  var torso = cyl(0.30, 0.235, 0.80, shirt, 10);
+  torso.position.set(0, 1.28, 0); g.add(torso);
+  var shL = sph(0.11, shirt, 8, 6); shL.position.set(-0.30, 1.62, 0); g.add(shL);
+  var shR = sph(0.11, shirt, 8, 6); shR.position.set(0.30, 1.62, 0); g.add(shR);
+  // Colete tático com bolsos.
+  var vestM = cyl(0.315, 0.26, 0.52, vest, 10);
+  vestM.position.set(0, 1.30, 0); g.add(vestM);
+  var pL = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.13, 0.05), vest);
+  pL.position.set(-0.10, 1.28, -0.31); g.add(pL);
+  var pR = pL.clone(); pR.position.x = 0.10; g.add(pR);
+  // Cinto e pescoço.
+  var belt = cyl(0.25, 0.25, 0.08, M.belt, 10);
+  belt.position.set(0, 0.90, 0); g.add(belt);
+  var neck = cyl(0.07, 0.08, 0.12, M.skin, 8);
+  neck.position.set(0, 1.72, 0); g.add(neck);
+  // Cabeça oval.
+  var head = sph(0.185, team === 'CT' ? M.skin : M.tBala, 12, 10);
+  head.scale.set(0.92, 1.12, 0.98);
+  head.position.set(0, 1.87, 0); g.add(head);
+  if (team === 'CT') {
+    // Capacete + óculos (estilo SAS).
+    var helm = new THREE.Mesh(new THREE.SphereGeometry(0.21, 12, 8, 0, Math.PI * 2, 0, Math.PI * 0.55), M.ctHelmet);
+    helm.position.set(0, 1.90, 0.01); g.add(helm);
+    var gog = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.06, 0.04), M.gun);
+    gog.position.set(0, 1.90, -0.19); g.add(gog);
+  } else {
+    // Balaclava: abertura do rosto + faixa dos olhos + lenço no pescoço.
+    var face = sph(0.13, M.skin, 10, 8);
+    face.scale.set(1, 1.15, 0.45);
+    face.position.set(0, 1.85, -0.14); g.add(face);
+    var eyes = new THREE.Mesh(new THREE.BoxGeometry(0.17, 0.035, 0.03), M.gun);
+    eyes.position.set(0, 1.89, -0.20); g.add(eyes);
+    var scarf = cyl(0.115, 0.135, 0.09, M.tScarf, 10);
+    scarf.position.set(0, 1.70, 0); g.add(scarf);
+  }
+  // Braços segurando o fuzil (mão direita no punho, esquerda no cano).
+  g.add(makeArm(team, 1, 0.9, -0.28, 0.5));
+  g.add(makeArm(team, -1, 1.0, 0.5, 0.35));
+  // Fuzil: corpo, cano, coronha, carregador, mira e punho.
+  var gun = new THREE.Group();
+  gun.position.set(0.10, 1.36, -0.30); gun.rotation.y = 0.18;
+  var body = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.11, 0.55), M.gun);
+  gun.add(body);
+  var barrel = cyl(0.025, 0.025, 0.35, M.gun, 8);
+  barrel.rotation.x = Math.PI / 2; barrel.position.set(0, 0.01, -0.42); gun.add(barrel);
+  var stock = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.12, 0.18), M.gun);
+  stock.position.set(0, -0.01, 0.32); gun.add(stock);
+  var mag = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.16, 0.09), M.gun);
+  mag.position.set(0, -0.12, -0.05); mag.rotation.x = 0.15; gun.add(mag);
+  var sight = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.05, 0.08), M.gun);
+  sight.position.set(0, 0.08, -0.05); gun.add(sight);
+  var grip = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.12, 0.06), M.gun);
+  grip.position.set(0, -0.10, 0.12); grip.rotation.x = 0.3; gun.add(grip);
+  g.add(gun);
   g.userData = { legL: legL, legR: legR, torso: torso, head: head };
   scene.add(g);
   return g;
