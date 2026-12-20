@@ -309,6 +309,14 @@ document.getElementById('verMenu').textContent = GB2_VERSION;
 document.getElementById('verGame').textContent = GB2_VERSION;
 const LANE_X = [-4.4, -2.2, 0, 2.2, 4.4]; // x de cada pista (-2, -1, 0, 1, 2) — 5 faixas
 const SPAWN_Z = -95, KILL_Z = 12;
+const SEG_N = 17, SEG_LEN = 10; // GB2: pista segmentada (morros) — 17 trechos de 10 m = 170 m
+// GB2: morros na pista (TESTE) — a pista sobe/desce e faz curvas suaves.
+// Altura e deslocamento lateral do chão numa distância d ao longo da pista
+// (d = state.dist - z; o jogador está em d = state.dist).
+function trackH(d) { return 1.2 * Math.sin(d * 0.016) + 0.7 * Math.sin(d * 0.033 + 1.7); }
+function trackC(d) { return 4.0 * Math.sin(d * 0.008 + 0.5); } // curva lateral (a pista vira para os lados)
+function trackSlope(d) { return 1.2 * 0.016 * Math.cos(d * 0.016) + 0.7 * 0.033 * Math.cos(d * 0.033 + 1.7); }
+function trackCurve(d) { return 4.0 * 0.008 * Math.cos(d * 0.008 + 0.5); }
 // Sem nomes de cidade no jogo: só distância em metros e marcos sem nome.
 const FAT_MAX = 100, FAT_PER_BURGER = 12, FAT_CAP_WIDTH = 1.6;
 const MAX_HEARTS = 5; // GB2: máximo de corações (pega coração no caminho para recuperar)
@@ -333,7 +341,7 @@ function newState() {
     dustT: 0, streakT: 0, leafT: 0, birdT: 0,
     streaks: [], leaves: [], birds: [],
     speed: 16, baseSpeed: 16,
-    objects: [], scenery: [], dashes: [], clouds: [],
+    objects: [], scenery: [], dashes: [], clouds: [], roadSegs: [],
     spawnT: 0, decorT: 0, bathT: 0, bathPending: false,
     invulnT: 0, bathTimer: 0, runPhase: 0, milestone: 0, bathLane: null, ambT: 0,
     lastTrafficDist: -999, // GB2: semáforo espaçado (não um atrás do outro)
@@ -390,6 +398,7 @@ function initMaterials() {
   windowDark: mat(0x2b3a4a), tire: mat(0x1a1a1a), roof: mat(0x8d99ae),
   // v4: paleta das ruas do centro histórico
   cobble: mat(0xbdbdb4), sidewalk: mat(0x9d9d94), curbY: mat(0xe9c46a),
+  dirt: mat(0x7a5230), cement: mat(0x8f8f88), // GB2: trechos de terra e cimento da pista (morros)
   bikeRed: mat(0xb8543f), boardwalk: mat(0x8f8f86), sandL: mat(0xe8d6a4),
   seaCalm: mat(0x2a9fd8), seaDeep: mat(0x1565a8), pierWood: mat(0x8a6a45),
   clay: mat(0xb5651d), clayDark: mat(0x9a4e1a), cream: mat(0xf5eeda),
@@ -596,8 +605,8 @@ function initThree() {
   scene.add(sunGlow);
 
   camera = new THREE.PerspectiveCamera(62, 880 / 540, 0.1, 300);
-  camera.position.set(0, 4.6, 9.4); // 5 faixas: um pouco mais longe e mais alto, para a rua larga caber na tela
-  camera.lookAt(0, 1.1, -10);
+  camera.position.set(trackC(0) * 0.45, 4.6 + trackH(0), 9.4); // 5 faixas: um pouco mais longe e mais alto, para a rua larga caber na tela
+  camera.lookAt(trackC(25) * 0.7, 1.1 + trackH(25), -10);
 
   renderer = new THREE.WebGLRenderer({ antialias: true });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
@@ -623,6 +632,7 @@ function initThree() {
 
   buildWorld();
   player = buildPlayer();
+  player.position.set(trackC(0), trackH(0), 0); // GB2: morros — já nasce na altura da pista
   scene.add(player);
   // GB2: sombra redonda no chão que acompanha o jogador (ajuda a ler o pulo).
   playerShadow = new THREE.Mesh(new THREE.CircleGeometry(0.55, 20),
@@ -641,6 +651,26 @@ function initThree() {
   }
 }
 
+// GB2: morros — posiciona os trechos da pista e as faixas brancas conforme
+// a altura e a curva da pista na distância de cada um. Chamado no build e
+// a cada frame (a pista rola com o jogo).
+function layoutTrack() {
+  for (const seg of state.roadSegs) {
+    const sd = state.dist - seg.position.z;
+    seg.position.y = trackH(sd);
+    seg.position.x = trackC(sd);
+    seg.rotation.x = Math.atan(trackSlope(sd));
+    seg.rotation.y = -Math.atan(trackCurve(sd));
+    seg.userData.slab.material = (Math.floor(sd / 200) % 3 === 1) ? M.dirt : M.cement; // terra 200 m a cada 600 m
+  }
+  for (const d of state.dashes) {
+    const dd = state.dist - d.position.z;
+    d.position.y = trackH(dd) + 0.14;
+    d.position.x = d.userData.baseX + trackC(dd);
+    d.rotation.x = Math.atan(trackSlope(dd));
+    d.rotation.y = -Math.atan(trackCurve(dd));
+  }
+}
 function buildWorld() {
   // Chão de areia à direita da pista e faixa de areia larga à esquerda (praia,
   // v5: textura de areia). O mar fica mais longe, com a areia entre o calçadão e a água.
@@ -662,24 +692,28 @@ function buildWorld() {
 
   // Rua de paralelepípedos (cinza claro) + calçadas + meio-fio amarelo (v5: textura de pedra).
   // 5 faixas: a rua é mais larga (11 em vez de 8.6) e tudo ao lado foi empurrado para fora.
-  const road = new THREE.Mesh(new THREE.BoxGeometry(11, 0.12, 170),
-    new THREE.MeshLambertMaterial({ map: cobbleTexture() }));
-  road.position.set(0, 0.06, -60);
-  road.receiveShadow = false; // rua limpa, sem sombra sujando a visão
-  scene.add(road);
-  const walkR = box(1.6, 0.16, 170, M.sidewalk, 6.3, 0.08, -60, false);
-  const walkL = box(1.6, 0.16, 170, M.sidewalk, -6.3, 0.08, -60, false);
-  walkR.receiveShadow = false; walkL.receiveShadow = false;
-  scene.add(walkR); scene.add(walkL);
-  scene.add(box(0.18, 0.2, 170, M.curbY, -5.55, 0.1, -60, false));
-  scene.add(box(0.18, 0.2, 170, M.curbY, 5.55, 0.1, -60, false));
-  // Ciclofaixa vermelha desbotada entre a pista e o calçadão, à esquerda.
-  const bike = box(1.4, 0.1, 170, M.bikeRed, -7.8, 0.05, -60, false);
-  bike.receiveShadow = false; scene.add(bike);
-  // Calçadão largo (cinza) à beira-mar. Sem cerca aqui: é praia aberta,
-  // com areia até a água (a Rio-Santos é mar de um lado, morros do outro).
-  const board = box(3.6, 0.14, 170, M.boardwalk, -10.6, 0.07, -60, false);
-  board.receiveShadow = false; scene.add(board);
+  // GB2: pista segmentada (morros) — 17 trechos de 10 m que rolam e reciclam.
+  // Cada trecho tem a pista, o aterro embaixo (para a pista não flutuar sobre
+  // a areia), calçadas, meios-fios, ciclofaixa e calçadão. Trechos de terra
+  // e cimento alternam a cada 200 m (um trecho de terra a cada 600 m).
+  state.roadSegs = [];
+  for (let i = 0; i < SEG_N; i++) {
+    const seg = new THREE.Group();
+    const slab = new THREE.Mesh(new THREE.BoxGeometry(11, 0.12, SEG_LEN), M.cement);
+    slab.position.set(0, 0.06, 0); seg.add(slab);
+    const skirt = new THREE.Mesh(new THREE.BoxGeometry(19.5, 3, SEG_LEN), M.dirt);
+    skirt.position.set(-2.65, -1.56, 0); seg.add(skirt); // aterro: x -12.4..7.1, do chão até a pista
+    seg.add(box(1.6, 0.16, SEG_LEN, M.sidewalk, 6.3, 0.08, 0, false));
+    seg.add(box(1.6, 0.16, SEG_LEN, M.sidewalk, -6.3, 0.08, 0, false));
+    seg.add(box(0.18, 0.2, SEG_LEN, M.curbY, -5.55, 0.1, 0, false));
+    seg.add(box(0.18, 0.2, SEG_LEN, M.curbY, 5.55, 0.1, 0, false));
+    seg.add(box(1.4, 0.1, SEG_LEN, M.bikeRed, -7.8, 0.05, 0, false));
+    seg.add(box(3.6, 0.14, SEG_LEN, M.boardwalk, -10.6, 0.07, 0, false));
+    seg.position.set(0, 0, 12 - i * SEG_LEN);
+    seg.userData.slab = slab;
+    scene.add(seg);
+    state.roadSegs.push(seg);
+  }
   // Faixa verde ao pé dos morros, à direita.
   const hillBase = new THREE.Mesh(new THREE.PlaneGeometry(30, 170), M.grass);
   hillBase.rotation.x = -Math.PI / 2; hillBase.position.set(28, 0.0, -60);
@@ -689,12 +723,12 @@ function buildWorld() {
   for (let i = 0; i < 30; i++) {
     for (const x of [-3.3, -1.1, 1.1, 3.3]) {
       const d = box(0.18, 0.02, 1.6, M.white, x, 0.14, 10 - i * 4, false);
+      d.userData.baseX = x; // faixa acompanha a curva da pista
       scene.add(d);
       state.dashes.push(d);
     }
   }
-
-  // Sol (esfera brilhante) com halo + nuvens.
+  layoutTrack(); // posiciona trechos e faixas na altura/curva certas (também no menu)
   const sun = sph(4, mat(0xffd93d, { emissive: 0xffd93d }), 42, 26, -95, 20, 14);
   sun.castShadow = false; scene.add(sun);
   // GB2: halo do sol (brilho radial, sem asset externo).
@@ -2246,7 +2280,7 @@ function spawnAmbientPed(z) {
   mesh.position.set(side * 6.3, 0, z == null ? SPAWN_Z : z); // NA CALÇADA (antes ficava na beira da pista)
   mesh.rotation.y = dir < 0 ? 0 : Math.PI;
   scene.add(mesh);
-  state.scenery.push({ mesh, z: mesh.position.z, drift: dir * (0.7 + Math.random() * 0.7), walk: true });
+  state.scenery.push({ mesh, z: mesh.position.z, drift: dir * (0.7 + Math.random() * 0.7), walk: true, baseX: side * 6.3, onRoad: true }); // pedestre na calçada — acompanha os morros
 }
 // GB2: ciclista ambiente pedalando na CICLOVIA (faixa laranja à esquerda, x -7.8).
 // É cenário (não é obstáculo): não colide, só dá vida à avenida.
@@ -2258,7 +2292,7 @@ function spawnBeachWalker(z) {
   mesh.position.set(-(14 + Math.random() * 5), 0, z == null ? SPAWN_Z : z);
   mesh.rotation.y = dir < 0 ? 0 : Math.PI;
   scene.add(mesh);
-  state.scenery.push({ mesh, z: mesh.position.z, drift: dir * (0.4 + Math.random() * 0.3), walk: true, beach: true });
+  state.scenery.push({ mesh, z: mesh.position.z, drift: dir * (0.4 + Math.random() * 0.3), walk: true, beach: true, baseX: mesh.position.x, onRoad: false }); // areia plana
 }
 function spawnAmbientCyclist(z) {
   const mesh = makeCyclist();
@@ -2266,7 +2300,7 @@ function spawnAmbientCyclist(z) {
   mesh.position.set(-7.8, 0, z == null ? SPAWN_Z : z);
   mesh.rotation.y = dir < 0 ? 0 : Math.PI;
   scene.add(mesh);
-  state.scenery.push({ mesh, z: mesh.position.z, drift: dir * (1.5 + Math.random() * 1), cycle: true });
+  state.scenery.push({ mesh, z: mesh.position.z, drift: dir * (1.5 + Math.random() * 1), cycle: true, baseX: -7.8, onRoad: true }); // ciclovia — acompanha os morros
 }
 function spawnScenery(z) {
   const zz = z == null ? SPAWN_Z : z;
@@ -2287,14 +2321,14 @@ function spawnScenery(z) {
       const t = makeTree();
       t.position.set(x + 5 + Math.random() * 6, 0, zz + (Math.random() * 6 - 3));
       scene.add(t);
-      state.scenery.push({ mesh: t, z: t.position.z });
+      state.scenery.push({ mesh: t, z: t.position.z, baseX: t.position.x, onRoad: false }); // árvore no chão plano
     }
     if (Math.random() < 0.5) { // morrinho atrás das casas
       const hh = 4 + Math.random() * 3;
       const hill = cone(3.5 + Math.random() * 2, hh, mat([0x4a7a62, 0x5b8a72, 0x6a9a7e][Math.floor(Math.random() * 3)]), 0, hh / 2, 0, 7);
       hill.position.set(x + 9 + Math.random() * 5, 0, zz + (Math.random() * 8 - 4));
       scene.add(hill);
-      state.scenery.push({ mesh: hill, z: hill.position.z });
+      state.scenery.push({ mesh: hill, z: hill.position.z, baseX: hill.position.x, onRoad: false }); // morrinho no chão plano
     }
   }
   else if (r < 0.33) { mesh = makeTree(); x = Math.random() < 0.75 ? (12 + Math.random() * 10) : -(15 + Math.random() * 3); } // árvores da mata (direita) e da praia
@@ -2325,11 +2359,11 @@ function spawnScenery(z) {
       mesh = makeTrafficLight(); x = -4.9;
       mesh.position.set(x, 0, zz);
       scene.add(mesh);
-      state.scenery.push({ mesh, z: zz });
+      state.scenery.push({ mesh, z: zz, baseX: -4.9, onRoad: true }); // semáforo na pista — acompanha os morros
       const cw = makeCrosswalk();
       cw.position.set(0, 0, zz);
       scene.add(cw);
-      state.scenery.push({ mesh: cw, z: zz });
+      state.scenery.push({ mesh: cw, z: zz, baseX: 0, onRoad: true }); // faixa de pedestre na pista
       return;
     }
     mesh = makeRoyalPalm(); x = -(8.6 + Math.random() * 0.8); // sem semáforo agora: palmeira
@@ -2345,7 +2379,9 @@ function spawnScenery(z) {
   else { mesh = makeCrosswalk(); x = 0; }
   mesh.position.set(x, 0, zz);
   scene.add(mesh);
-  state.scenery.push({ mesh, z: mesh.position.z });
+  // GB2: morros — o cenário na beira da pista acompanha a altura e a curva;
+  // casas e árvores (r < 0.33) e tudo fora da pista (|x| > 12.5) ficam no chão plano.
+  state.scenery.push({ mesh, z: mesh.position.z, baseX: x, onRoad: r >= 0.33 && Math.abs(x) <= 12.5 });
 }
 
 // ---------- spawn de linhas (sempre com caminho livre) ----------
@@ -2560,9 +2596,9 @@ function slide() {
 }
 function resetStateKeepWorld() {
   // O mundo (faixas, nuvens, cenário) fica na cena: preserva ao reiniciar.
-  const keep = { dashes: state.dashes, clouds: state.clouds, scenery: state.scenery, birds: state.birds };
+  const keep = { dashes: state.dashes, clouds: state.clouds, scenery: state.scenery, birds: state.birds, roadSegs: state.roadSegs };
   state = newState();
-  state.dashes = keep.dashes; state.clouds = keep.clouds; state.scenery = keep.scenery; state.birds = keep.birds;
+  state.dashes = keep.dashes; state.clouds = keep.clouds; state.scenery = keep.scenery; state.birds = keep.birds; state.roadSegs = keep.roadSegs;
   state.threeOK = true;
 }
 function startGame() {
@@ -2764,11 +2800,11 @@ function update(dt) {
     state.speed = Math.max(0, state.speed - dt * 25);
     const k = Math.min(1, state.dyingT / 0.7);
     player.rotation.x = -Math.PI / 2 * k - 0.08 * (1 - k);
-    player.position.y = 0.3 * k;
-    player.position.x = state.x;
+    player.position.y = 0.3 * k + trackH(state.dist);
+    player.position.x = state.x + trackC(state.dist);
     if (state.dyingT > 0.7) {
-      camera.position.x = state.x * 0.45 + (Math.random() - 0.5) * 0.15;
-      camera.position.y = 4.4 + (Math.random() - 0.5) * 0.15;
+      camera.position.x = (state.x + trackC(state.dist)) * 0.45 + (Math.random() - 0.5) * 0.15;
+      camera.position.y = 4.4 + trackH(state.dist) + (Math.random() - 0.5) * 0.15;
     }
     if (state.dyingT >= 1.6) { explode(); }
     return;
@@ -2786,8 +2822,8 @@ function update(dt) {
       p.mesh.scale.set(s, s, s);
       if (p.life <= 0) { scene.remove(p.mesh); state.particles.splice(i, 1); }
     }
-    camera.position.x = state.x * 0.45 + (Math.random() - 0.5) * 0.3;
-    camera.position.y = 4.4 + (Math.random() - 0.5) * 0.3;
+    camera.position.x = (state.x + trackC(state.dist)) * 0.45 + (Math.random() - 0.5) * 0.3;
+    camera.position.y = 4.4 + trackH(state.dist) + (Math.random() - 0.5) * 0.3;
     if (state.explodeT <= 0) {
       for (const p of state.particles) scene.remove(p.mesh);
       state.particles = [];
@@ -2926,6 +2962,8 @@ function update(dt) {
   for (const o of state.objects) {
     o.z += dz;
     o.mesh.position.z = o.z;
+    o.mesh.position.x -= o.curveX || 0; // volta ao espaço sem curva (a lógica abaixo usa o x da pista)
+    o.mesh.position.y -= o.groundH || 0; // volta ao espaço sem morro
     // GB2: ímã atrai hambúrguer, moeda, garrafa e coração de qualquer pista.
     if (state.magnetT > 0 && (o.type === 'burger' || o.type === 'coin' || o.type === 'bottle' || o.type === 'heart') && Math.abs(o.z) < 10) {
       o.mesh.position.x += (state.x - o.mesh.position.x) * Math.min(1, dt * 6);
@@ -3037,6 +3075,11 @@ function update(dt) {
       if (o.mesh.userData.arrow) o.mesh.userData.arrow.position.y = 4.7 + bob;
       if (o.mesh.userData.arrowSign) o.mesh.userData.arrowSign.position.y = 3.6 + bob;
     }
+    // GB2: morros — o objeto acompanha a altura e a curva da pista na sua posição.
+    o.curveX = trackC(state.dist - o.z);
+    o.groundH = trackH(state.dist - o.z);
+    o.mesh.position.x += o.curveX;
+    o.mesh.position.y += o.groundH;
   }
   // Se o banheiro passou sem o jogador entrar, libera outro depois.
   for (const o of state.objects) {
@@ -3072,12 +3115,26 @@ function update(dt) {
       s.mesh.userData.canopy.rotation.z = Math.sin(state.runPhase * 0.8 + s.z * 0.1) * 0.05;
       s.mesh.userData.canopy.rotation.x = Math.cos(state.runPhase * 0.6 + s.z * 0.13) * 0.03;
     }
+    // GB2: morros — o cenário na beira da pista acompanha a altura e a curva
+    // (casas e árvores ficam no chão plano, fora da pista).
+    if (s.onRoad) {
+      const sd = state.dist - s.z;
+      s.mesh.position.y = trackH(sd);
+      s.mesh.position.x = s.baseX + trackC(sd);
+    }
     if (s.z > 14) { scene.remove(s.mesh); state.scenery.splice(i, 1); }
+  }
+  // GB2: morros — os trechos da pista rolam e reciclam; a altura, a curva e
+  // o material (terra/cimento) são recalculados em layoutTrack().
+  for (const seg of state.roadSegs) {
+    seg.position.z += dz;
+    if (seg.position.z > 12) seg.position.z -= SEG_N * SEG_LEN;
   }
   for (const d of state.dashes) {
     d.position.z += dz;
     if (d.position.z > 12) d.position.z -= 120;
   }
+  layoutTrack();
   for (const c of state.clouds) {
     c.position.x += dt * 0.6;
     c.position.z += dz * 0.15;
@@ -3249,13 +3306,13 @@ function update(dt) {
 function updatePlayerVisual(dt) {
   if (!player) return;
   const fatW = 1 + (state.fat / FAT_MAX) * (FAT_CAP_WIDTH - 1);
-  player.position.x = state.x;
+  player.position.x = state.x + trackC(state.dist); // GB2: morros — o jogador acompanha a curva da pista
   const sliding = state.slideT > 0;
   const bob = !state.jumping && !state.flying && !sliding ? Math.abs(Math.sin(state.runPhase)) * 0.06 : 0;
   // Cambalhota: levanta o corpo no meio do giro para não atravessar o chão.
   const flipLift = (state.flipT > 0 && !state.flying)
     ? Math.sin((1 - state.flipT / state.flipDur) * Math.PI) * 1.9 : 0;
-  player.position.y = state.jumpY + bob + flipLift;
+  player.position.y = trackH(state.dist) + state.jumpY + bob + flipLift; // GB2: morros — o jogador sobe e desce com a pista
   player.scale.set(fatW, sliding ? 0.6 : 1, 1 + (fatW - 1) * 0.6);
   // Animação estilo Crash: cambalhota (volta completa no eixo x), giradinha
   // ao trocar de pista e balanço do corpo ao correr — ele não corre reto e fixo.
@@ -3315,15 +3372,16 @@ function updatePlayerVisual(dt) {
   }
   // GB2: sombra no chão acompanha o jogador e encolhe quando ele pula.
   if (playerShadow) {
-    playerShadow.position.x = state.x;
+    playerShadow.position.x = state.x + trackC(state.dist);
+    playerShadow.position.y = trackH(state.dist) + 0.14; // sombra no chão da pista (que sobe e desce)
     const shScale = Math.max(0.45, 1 - state.jumpY * 0.22);
     playerShadow.scale.set(shScale, shScale, shScale);
     playerShadow.material.opacity = Math.max(0.08, 0.2 - state.jumpY * 0.05);
   }
-  // Câmera segue um pouco o jogador.
-  camera.position.x = state.x * 0.45;
-  camera.position.y = 4.6 + state.jumpY * 0.25;
-  camera.lookAt(state.x * 0.7, 1.1, -10);
+  // Câmera segue um pouco o jogador — e acompanha a altura e a curva da pista (morros).
+  camera.position.x = (state.x + trackC(state.dist)) * 0.45;
+  camera.position.y = 4.6 + trackH(state.dist) + state.jumpY * 0.25;
+  camera.lookAt(state.x * 0.7 + trackC(state.dist + 25), 1.1 + trackH(state.dist + 25), -10);
   // FOV abre com a velocidade (+ FEBRE) e a câmera inclina ao trocar de pista.
   const targetFov = 62 + Math.min(8, Math.max(0, state.speed - 14) * 0.6) + (state.feverT > 0 ? 5 : 0);
   camera.fov += (targetFov - camera.fov) * 0.08;
