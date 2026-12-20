@@ -758,18 +758,26 @@
             busLayer.clearLayers();
             busMarkers = {};
         }
+        // Os pontos já buscados ficam guardados aqui: mover o mapa não apaga
+        // os que já apareceram, e a busca só traz os novos. Antes a lista era
+        // apagada a cada busca e, com a internet lenta, o mapa ficava sem
+        // nenhum ponto enquanto o próximo carregava.
+        var busStopCache = {}; // id OSM -> {lat, lon, name}
         function busRenderStops(elements) {
-            busClearMarkers();
             elements.forEach(function (el) {
                 if (!el || el.type !== 'node') return;
-                var name = (el.tags && el.tags.name) || 'Ponto de ônibus';
-                var marker = L.marker([el.lat, el.lon], {
+                busStopCache[el.id] = { lat: el.lat, lon: el.lon, name: (el.tags && el.tags.name) || 'Ponto de ônibus' };
+            });
+            Object.keys(busStopCache).forEach(function (id) {
+                if (busMarkers[id]) return;
+                var s = busStopCache[id];
+                var marker = L.marker([s.lat, s.lon], {
                     icon: L.divIcon({ className: 'bus-stop-icon', html: '<span class="bus-stop-pin"><span class="bus-stop-emoji">🚌</span></span>', iconSize: [56, 64], iconAnchor: [28, 56] }),
-                    title: name
+                    title: s.name
                 });
-                marker.on('click', function () { busOpenStop(name, el.lat, el.lon); });
+                marker.on('click', function () { busOpenStop(s.name, s.lat, s.lon); });
                 marker.addTo(busLayer);
-                busMarkers[el.id] = marker;
+                busMarkers[id] = marker;
             });
         }
         function busOverpassQuery(b) {
@@ -780,22 +788,29 @@
         }
         async function busFetchStops() {
             if (!busOn) return;
-            if (map.getZoom() < BUS_MIN_ZOOM) { busClearMarkers(); return; }
-            var b = map.getBounds();
-            var key = [b.getSouthWest().lat, b.getSouthWest().lng, b.getNorthEast().lat, b.getNorthEast().lng, map.getZoom()].join(',');
+            if (map.getZoom() < BUS_MIN_ZOOM) { busClearMarkers(); busLastBbox = null; return; }
+            // Área um pouco maior que a tela e chave arredondada: mover pouco
+            // não dispara outra busca. Se a busca falhar, os pontos que já
+            // estavam no mapa continuam lá — nada some no meio da navegação.
+            var b = map.getBounds().pad(0.25);
+            var key = [b.getSouthWest().lat.toFixed(2), b.getSouthWest().lng.toFixed(2), b.getNorthEast().lat.toFixed(2), b.getNorthEast().lng.toFixed(2)].join(',');
             if (key === busLastBbox) return;
             busLastBbox = key;
-            try {
-                var res = await fetch('https://overpass-api.de/api/interpreter', {
-                    method: 'POST',
-                    body: 'data=' + encodeURIComponent(busOverpassQuery(b))
-                });
-                if (!res.ok) throw new Error('HTTP ' + res.status);
-                var data = await res.json();
-                busRenderStops(data.elements || []);
-            } catch (e) {
-                msg('Não consegui buscar os pontos de ônibus. Toque em 🚌 de novo para tentar.');
+            var query = busOverpassQuery(b);
+            var urls = ['https://overpass-api.de/api/interpreter', 'https://overpass.kumi.systems/api/interpreter'];
+            for (var i = 0; i < urls.length; i++) {
+                try {
+                    var res = await fetch(urls[i], {
+                        method: 'POST',
+                        body: 'data=' + encodeURIComponent(query)
+                    });
+                    if (!res.ok) throw new Error('HTTP ' + res.status);
+                    var data = await res.json();
+                    busRenderStops(data.elements || []);
+                    return;
+                } catch (e) { /* tenta o próximo servidor */ }
             }
+            msg('Não consegui buscar os pontos de ônibus. Toque em 🚌 de novo para tentar.');
         }
         function busSetOn(on) {
             busOn = on;
