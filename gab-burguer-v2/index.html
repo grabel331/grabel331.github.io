@@ -366,8 +366,8 @@ function initMaterials() {
   asphalt: mat(0x4a4a55), asphaltLight: mat(0x5a5a66),
   sand: mat(0xf2d8a7), sea: mat(0x1d8a99), seaLight: mat(0x2a9d8f),
   white: mat(0xffffff), yellow: mat(0xffd93d), red: mat(0xe63946),
-  skin: mat(0xc98d5f), hair: mat(0x222222), tank: mat(0x9aa0a6), // regata CINZA
-  shorts: mat(0x1d3557), blue: mat(0x118ab2), dark: mat(0x222831), // v5: bermuda azul escuro (não vira bloco vermelho)
+  skin: mat(0xc98d5f), hair: mat(0x222222), tank: mat(0xef5d4e), // regata CORAL (foto do Gabriel)
+  shorts: mat(0x1a1a1a), blue: mat(0x118ab2), dark: mat(0x222831), // bermuda PRETA (foto do Gabriel)
   green: mat(0x2e9e4f), greenDark: mat(0x1e7a38), trunk: mat(0x8a5a2b),
   bun: mat(0xe8a34c), patty: mat(0x6b3a1f), lettuce: mat(0x7bc043),
   trainRed: mat(0xd62828), trainSilver: mat(0xd9d9d9), glass: mat(0x9fd8f7),
@@ -425,7 +425,9 @@ function initMaterials() {
   lighthouseW: mat(0xf8f9fa), lighthouseR: mat(0xd62828),
   towerWood: mat(0x8a6a45), towerWhite: mat(0xf8f9fa),
   netWhite: mat(0xf8f9fa), flagR: mat(0xe63946), flagB: mat(0x118ab2),
-  trampMat: mat(0xff6d00, { emissive: 0x7a2e00, roughness: 0.5 }) // GB2: lona do trampolim — laranja vivo, bem visível no chão
+  trampMat: mat(0xff6d00, { emissive: 0x7a2e00, roughness: 0.5 }), // GB2: lona do trampolim — laranja vivo, bem visível no chão
+  tattoo: mat(0x141414), // GB2: tatuagem na panturrilha direita (foto do Gabriel)
+  packBlack: mat(0x1a1a1a) // GB2: mochila preta pequena (foto do Gabriel)
   };
 }
 const HOUSE_COLORS = [0xf7f3e8, 0xf5eeda, 0xf2d38a, 0xd9a441, 0xc96f4a]; // paredes das casinhas coloniais
@@ -781,41 +783,50 @@ function buildPlayer() {
   // Pernas: grupos no quadril, para balançar ao correr.
   // O personagem corre para -z (para dentro da tela), de COSTAS para a câmera:
   // rosto, barriga e ponta do pé em -z; coque e nuca em +z (lado da câmera).
-  function leg(sideX) {
+  function leg(sideX, isRight) {
     const hip = new THREE.Group();
     hip.position.set(sideX, 0.95, 0);
     const thigh = capsule(0.085, 0.33, M.skin, 0, -0.25, 0);
     const shin = capsule(0.07, 0.31, M.skin, 0, -0.68, 0);
-    const foot = new THREE.Group(); // GB2: tênis branco com sola vermelha
+    if (isRight) hip.add(cyl(0.078, 0.078, 0.12, M.tattoo, 0, -0.58, 0, 12)); // tatuagem na panturrilha direita (foto do Gabriel)
+    const foot = new THREE.Group(); // GB2: tênis branco com sola vermelha, arredondado
     foot.position.set(0, -0.9, -0.04);
-    foot.add(box(0.16, 0.09, 0.32, M.sneakerW, 0, 0, 0));
-    foot.add(box(0.17, 0.04, 0.33, M.sneakerR, 0, -0.05, 0));
-    foot.add(box(0.17, 0.05, 0.1, M.sneakerR, 0, 0.02, -0.14));
+    const shoe = sph(0.08, M.sneakerW, 0, 0, 0, 12, 8);
+    shoe.scale.set(1, 0.55, 2.0);
+    foot.add(shoe);
+    const sole = sph(0.08, M.sneakerR, 0, -0.04, 0, 12, 8);
+    sole.scale.set(1.05, 0.3, 2.05);
+    foot.add(sole);
     hip.add(thigh); hip.add(shin); hip.add(foot);
     g.add(hip);
     return hip;
   }
-  parts.legL = leg(-0.13); parts.legR = leg(0.13);
+  parts.legL = leg(-0.13, false); parts.legR = leg(0.13, true);
 
-  // Bermuda vermelha.
-  g.add(box(0.56, 0.32, 0.34, M.shorts, 0, 1.02, 0));
-  // Tronco: regata branca + barriga que cresce com a gordura.
+  // Bermuda preta, arredondada (cilindro, não caixa — menos Minecraft).
+  g.add(cyl(0.26, 0.30, 0.32, M.shorts, 0, 1.02, 0, 16));
+  // Tronco: regata coral arredondada (cápsula, não caixa) + barriga que cresce com a gordura.
   const torso = new THREE.Group();
   torso.position.set(0, 1.15, 0);
-  torso.add(box(0.56, 0.55, 0.32, M.tank, 0, 0.22, 0));
+  const torsoBody = capsule(0.22, 0.2, M.tank, 0, 0.22, 0);
+  torsoBody.scale.set(1.25, 1, 0.7);
+  torso.add(torsoBody);
   const belly = sph(0.24, M.tank, 0, 0.08, -0.14, 16, 12); // barriga na frente (-z)
   belly.scale.set(1, 0.9, 0.7);
   torso.add(belly);
-  torso.add(box(0.58, 0.09, 0.34, M.blue, 0, 0.46, 0)); // detalhe azul
   const gb2plate = makeTextPlate('GB2', 0.34, 0.13, '#ffffff', '#0b2545');
   gb2plate.position.set(0, 0.22, -0.175); // "GB2" no peito (-z)
   torso.add(gb2plate);
-  const pack = new THREE.Group(); // GB2: mochila nas costas (+z)
-  pack.position.set(0, 0.2, 0.22);
-  pack.add(box(0.4, 0.44, 0.14, M.packTeal, 0, 0, 0));
-  pack.add(box(0.42, 0.1, 0.15, M.capRed, 0, 0.2, 0));
-  pack.add(box(0.08, 0.4, 0.03, M.dark, -0.14, 0, -0.08));
-  pack.add(box(0.08, 0.4, 0.03, M.dark, 0.14, 0, -0.08));
+  const pack = new THREE.Group(); // GB2: mochila preta pequena, baixa (foto do Gabriel)
+  pack.position.set(0, -0.06, 0.20); // abaixo da linha da barriga, não em cima
+  const packBody = sph(0.17, M.packBlack, 0, 0, 0, 14, 10);
+  packBody.scale.set(1, 1.05, 0.55);
+  pack.add(packBody);
+  const packPocket = sph(0.09, M.packBlack, 0, -0.04, 0.09, 12, 8);
+  packPocket.scale.set(1, 0.85, 0.5);
+  pack.add(packPocket);
+  pack.add(capsule(0.025, 0.19, M.packBlack, -0.12, 0.16, 0)); // alças arredondadas
+  pack.add(capsule(0.025, 0.19, M.packBlack, 0.12, 0.16, 0));
   torso.add(pack);
   g.add(torso);
   parts.torso = torso; parts.belly = belly;
