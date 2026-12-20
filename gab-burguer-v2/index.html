@@ -380,7 +380,7 @@ function initMaterials() {
   sand: mat(0xf2d8a7), sea: mat(0x1e8fd0), seaLight: mat(0x4db8e8), // mar AZUL (antes cinza-esverdeado)
   white: mat(0xffffff), yellow: mat(0xffd93d), red: mat(0xe63946),
   skin: mat(0xc98d5f), hair: mat(0x222222), tank: mat(0xef5d4e), // regata CORAL (foto do Gabriel)
-  shorts: mat(0x219ebc), blue: mat(0x118ab2), dark: mat(0x222831), // bermuda AZUL MAR (cor de mar, um pouco mais escura — separada da mochila preta)
+  shorts: mat(0x7f848c), blue: mat(0x118ab2), dark: mat(0x222831), // bermuda CINZA (sem mochila, cinza está tranquilo — não confunde com nada)
   green: mat(0x2e9e4f), greenDark: mat(0x1e7a38), trunk: mat(0x8a5a2b),
   bun: mat(0xe8a34c), patty: mat(0x6b3a1f), lettuce: mat(0x7bc043),
   trainRed: mat(0xd62828), trainSilver: mat(0xd9d9d9), glass: mat(0x9fd8f7),
@@ -812,40 +812,53 @@ function buildPlayer() {
   // Pernas: grupos no quadril, para balançar ao correr.
   // O personagem corre para -z (para dentro da tela), de COSTAS para a câmera:
   // rosto, barriga e ponta do pé em -z; coque e nuca em +z (lado da câmera).
-  // Pernas humanas: coxa afunilada + joelho + canela com panturrilha + pé.
-  // Nada de cápsula (pílula): cada segmento é um cilindro afunilado, com articulação.
+  // Pernas humanas: coxa afunilada + JOELHO COM ARTICULAÇÃO + canela com
+  // panturrilha + pé. O joelho dobra para o lado certo: a canela gira para
+  // trás (calcanhar sobe) quando a perna vai para trás — nunca para frente.
+  // Nada de cápsula (pílula): cada segmento é um cilindro afunilado.
   function leg(sideX, isRight) {
     const hip = new THREE.Group();
     hip.position.set(sideX, 0.95, 0);
     // Bermuda de verdade: cada perna da bermuda é presa ao quadril e balança
-    // junto com a perna, com abertura entre as duas — não é uma saia (um tubo só).
-    hip.add(cyl(0.105, 0.1, 0.28, M.shorts, 0, -0.1, 0, 14)); // perna da bermuda
-    hip.add(cyl(0.1, 0.105, 0.05, M.shorts, 0, -0.25, 0, 14)); // barra da bermuda
+    // junto com a perna, com abertura BEM visível entre as duas — não é uma
+    // saia (um tubo só). Cintura curta em cima, pernas separadas embaixo.
+    hip.add(cyl(0.1, 0.095, 0.3, M.shorts, 0, -0.11, 0, 14)); // perna da bermuda
+    hip.add(cyl(0.095, 0.1, 0.05, M.shorts, 0, -0.27, 0, 14)); // barra da bermuda
     const thigh = cyl(0.095, 0.075, 0.32, M.skin, 0, -0.38, 0, 14); // coxa afunilada
-    const knee = sph(0.07, M.skin, 0, -0.56, 0, 10, 8); // joelho
+    hip.add(thigh);
+    // Joelho: saliente para FRENTE (-z, sentido da corrida) — nunca para trás.
+    const knee = sph(0.07, M.skin, 0, -0.56, -0.035, 10, 8);
     knee.scale.set(1, 0.8, 1);
-    const shin = cyl(0.07, 0.055, 0.32, M.skin, 0, -0.72, 0, 14); // canela afunilada
-    const calf = sph(0.075, M.skin, 0, -0.66, 0.045, 10, 8); // panturrilha (volume atrás, +z)
-    calf.scale.set(0.9, 1.3, 0.8);
-    if (isRight) hip.add(cyl(0.078, 0.078, 0.12, M.tattoo, 0, -0.7, 0, 12)); // tatuagem na panturrilha direita (foto do Gabriel)
-    hip.add(cyl(0.062, 0.062, 0.14, M.sneakerW, 0, -0.86, 0, 10)); // meia branca cano baixo
+    hip.add(knee);
+    // Grupo do joelho: gira a canela + pé. Flexiona para trás (calcanhar sobe)
+    // quando a perna está atrás — como um joelho humano correndo.
+    const kneeG = new THREE.Group();
+    kneeG.position.set(0, -0.56, 0);
+    const shin = cyl(0.07, 0.055, 0.32, M.skin, 0, -0.16, 0, 14); // canela afunilada
+    const calf = sph(0.07, M.skin, 0, -0.12, 0.035, 10, 8); // panturrilha (volume atrás, +z), abaixo do joelho
+    calf.scale.set(0.9, 1.2, 0.75);
+    kneeG.add(shin); kneeG.add(calf);
+    if (isRight) kneeG.add(cyl(0.076, 0.076, 0.12, M.tattoo, 0, -0.07, 0, 12)); // tatuagem no ALTO da panturrilha direita (foto do Gabriel)
+    kneeG.add(cyl(0.062, 0.062, 0.14, M.sneakerW, 0, -0.3, 0, 10)); // meia branca cano baixo
     const foot = new THREE.Group(); // GB2: sapato PRETO cano baixo, sola branca, arredondado
-    foot.position.set(0, -0.9, -0.04);
+    foot.position.set(0, -0.34, -0.04);
     const shoe = sph(0.08, M.packBlack, 0, 0, 0, 12, 8);
     shoe.scale.set(1, 0.55, 2.0);
     foot.add(shoe);
     const sole = sph(0.08, M.sneakerW, 0, -0.04, 0, 12, 8);
     sole.scale.set(1.05, 0.3, 2.05);
     foot.add(sole);
-    hip.add(thigh); hip.add(knee); hip.add(shin); hip.add(calf); hip.add(foot);
+    kneeG.add(foot);
+    hip.add(kneeG);
     g.add(hip);
-    return hip;
+    return { hip, kneeG };
   }
-  parts.legL = leg(-0.135, false); parts.legR = leg(0.135, true);
+  const legLParts = leg(-0.14, false); parts.legL = legLParts.hip; parts.kneeL = legLParts.kneeG;
+  const legRParts = leg(0.14, true); parts.legR = legRParts.hip; parts.kneeR = legRParts.kneeG;
 
-  // Cintura da bermuda: cobre o topo das pernas da bermuda (a abertura entre
-  // elas fica visível embaixo, como uma bermuda de verdade).
-  g.add(cyl(0.25, 0.28, 0.2, M.shorts, 0, 1.02, 0, 16));
+  // Cintura da bermuda: só um cós curto no topo (não desce cobrindo as pernas).
+  // A abertura entre as pernas da bermuda fica visível logo abaixo do cós.
+  g.add(cyl(0.24, 0.26, 0.12, M.shorts, 0, 1.06, 0, 16));
   // Tronco humano: peito afunilado (ombro mais largo que a cintura) + cintura
   // + pescoço, com a regata coral por cima. Nada de cápsula (pílula).
   // SEM mochila (o Gabriel pediu para tirar).
@@ -858,6 +871,10 @@ function buildPlayer() {
   waist.scale.z = 0.68;
   torso.add(waist);
   torso.add(cyl(0.065, 0.075, 0.14, M.skin, 0, 0.5, 0, 12)); // pescoço
+  // REGATA de verdade: alcinhas finas sobre os ombros (da frente para as
+  // costas) — os braços ficam nus, sem manga. A regata cobre o peito, não os ombros.
+  torso.add(box(0.09, 0.03, 0.3, M.tank, -0.2, 0.46, 0, false)); // alcinha esquerda
+  torso.add(box(0.09, 0.03, 0.3, M.tank, 0.2, 0.46, 0, false)); // alcinha direita
   const belly = sph(0.24, M.tank, 0, 0.08, -0.14, 16, 12); // barriga na frente (-z)
   belly.scale.set(1, 0.9, 0.7);
   torso.add(belly);
@@ -867,12 +884,14 @@ function buildPlayer() {
   g.add(torso);
   parts.torso = torso; parts.belly = belly;
 
-  // Braços humanos: manga da regata no ombro + braço superior afunilado +
-  // cotovelo + antebraço + mão. Nada de cápsula (pílula).
+  // Braços humanos: ombro NU (pele, sem manga — é regata) + braço superior
+  // afunilado + cotovelo + antebraço + mão. Nada de cápsula (pílula).
   function arm(sideX) {
     const sh = new THREE.Group();
     sh.position.set(sideX, 1.6, 0);
-    sh.add(sph(0.1, M.tank, 0, 0, 0, 12, 10)); // ombro com forma (manga da regata)
+    const shoulder = sph(0.095, M.skin, 0, 0, 0, 12, 10); // ombro de pele, sem manga
+    shoulder.scale.set(1, 0.85, 1);
+    sh.add(shoulder);
     sh.add(cyl(0.068, 0.058, 0.22, M.skin, 0, -0.11, 0, 12)); // braço superior afunilado
     sh.add(sph(0.055, M.skin, 0, -0.24, 0, 10, 8)); // cotovelo
     sh.add(cyl(0.058, 0.048, 0.22, M.skin, 0, -0.36, 0, 12)); // antebraço afunilado
@@ -3245,17 +3264,24 @@ function updatePlayerVisual(dt) {
   const swing = Math.sin(state.runPhase) * (state.jumping ? 0.25 : 0.9);
   playerParts.legL.rotation.x = swing;
   playerParts.legR.rotation.x = -swing;
+  // Joelho flexiona para trás (calcanhar sobe) quando a perna está atrás —
+  // nunca dobra para frente (curupira).
+  playerParts.kneeL.rotation.x = -Math.max(0, -swing) * 1.0;
+  playerParts.kneeR.rotation.x = -Math.max(0, swing) * 1.0;
   playerParts.armL.rotation.x = -swing * 0.8;
   playerParts.armR.rotation.x = swing * 0.8;
   if (state.jumping) {
     playerParts.legL.rotation.x = 0.5; playerParts.legR.rotation.x = -0.3;
+    playerParts.kneeL.rotation.x = -0.5; playerParts.kneeR.rotation.x = -0.3;
   }
   if (state.flying) { // GB2: no voo do trampolim — pernas encolhidas, braços para cima
     playerParts.legL.rotation.x = 0.9; playerParts.legR.rotation.x = 0.9;
+    playerParts.kneeL.rotation.x = -1.2; playerParts.kneeR.rotation.x = -1.2;
     playerParts.armL.rotation.x = -2.4; playerParts.armR.rotation.x = -2.4;
   }
   if (sliding) {
     playerParts.legL.rotation.x = 1.2; playerParts.legR.rotation.x = 1.2;
+    playerParts.kneeL.rotation.x = -0.5; playerParts.kneeR.rotation.x = -0.5;
     playerParts.armL.rotation.x = -1.0; playerParts.armR.rotation.x = -1.0;
   }
   // GB2: bolha do escudo (visível enquanto o escudo está ativo).
