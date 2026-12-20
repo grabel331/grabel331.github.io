@@ -47,6 +47,15 @@
         }
         .route-panel h1 { font-size: 1.05rem; margin-bottom: 8px; }
         .route-panel h1 small { font-weight: 400; opacity: 0.7; font-size: 0.75rem; }
+        /* Minimizar o painel: o botão ▾ no topo recolhe a janela para só a
+           barrinha do título, para ver o mapa inteiro; ▴ abre de novo. O
+           painel sempre abre aberto; o estado não é guardado. */
+        .panel-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+        .panel-head h1 { margin-bottom: 0; flex: 1; min-width: 0; }
+        .panel-min-btn { flex: 0 0 auto; width: 34px; height: 34px; padding: 0; font-size: 1.1rem; line-height: 1; }
+        .route-panel.minimized { max-height: none; overflow: visible; padding-bottom: 12px; }
+        .route-panel.minimized > *:not(.panel-head) { display: none; }
+        .route-panel.minimized .panel-head { margin-bottom: 0; }
         .field { position: relative; margin-bottom: 6px; }
         .field input {
             width: 100%; padding: 9px 10px; border-radius: 9px; font: inherit; font-size: 0.9rem;
@@ -246,7 +255,10 @@
     </div>
 
     <div class="route-panel" id="routePanel">
-        <h1>🛣️ Traçador de Rotas <small>navegação e rotas</small></h1>
+        <div class="panel-head">
+            <h1>🛣️ Traçador de Rotas <small>navegação e rotas</small></h1>
+            <button class="ui-btn panel-min-btn" id="panelMinBtn" title="Minimizar painel" aria-label="Minimizar painel">▾</button>
+        </div>
         <div class="origin-line">📍 Saindo de: <b id="originName">buscando localização…</b></div>
         <div class="field">
             <input type="text" id="toInput" placeholder="Para onde você quer ir?" autocomplete="off">
@@ -762,15 +774,37 @@
         // os que já apareceram, e a busca só traz os novos. Antes a lista era
         // apagada a cada busca e, com a internet lenta, o mapa ficava sem
         // nenhum ponto enquanto o próximo carregava.
-        var busStopCache = {}; // id OSM -> {lat, lon, name}
-        function busRenderStops(elements) {
-            elements.forEach(function (el) {
-                if (!el || el.type !== 'node') return;
-                busStopCache[el.id] = { lat: el.lat, lon: el.lon, name: (el.tags && el.tags.name) || 'Ponto de ônibus' };
+        // Os pontos daqui mesmo (bus-stops.json, 2.048 paradas do GTFS/ARTESP)
+        // carregam na hora, sem depender da internet: o Overpass só completa
+        // com as paradas que não estão no arquivo, e se ele falhar os pontos
+        // locais continuam no mapa — nada de mensagem de erro à toa.
+        var busStopCache = {}; // id -> {lat, lon, name} ('g'+id = GTFS, número = OSM)
+        var busLocalLoaded = false;
+        function busLoadLocalStops() {
+            if (busLocalLoaded) return Promise.resolve();
+            busLocalLoaded = true;
+            return fetch('bus-stops.json').then(function (r) { return r.json(); }).then(function (d) {
+                (d.stops || []).forEach(function (s) {
+                    busStopCache['g' + s.id] = { lat: s.lat, lon: s.lon, name: s.n };
+                });
+                busRenderVisible();
+            }).catch(function () { /* sem arquivo local: o Overpass tenta depois */ });
+        }
+        function busRenderVisible() {
+            if (!busOn || map.getZoom() < BUS_MIN_ZOOM) return;
+            var b = map.getBounds().pad(0.25);
+            var sw = b.getSouthWest(), ne = b.getNorthEast();
+            Object.keys(busMarkers).forEach(function (id) {
+                var s = busStopCache[id];
+                if (!s || s.lat < sw.lat || s.lat > ne.lat || s.lon < sw.lng || s.lon > ne.lng) {
+                    busLayer.removeLayer(busMarkers[id]);
+                    delete busMarkers[id];
+                }
             });
             Object.keys(busStopCache).forEach(function (id) {
                 if (busMarkers[id]) return;
                 var s = busStopCache[id];
+                if (s.lat < sw.lat || s.lat > ne.lat || s.lon < sw.lng || s.lon > ne.lng) return;
                 var marker = L.marker([s.lat, s.lon], {
                     icon: L.divIcon({ className: 'bus-stop-icon', html: '<span class="bus-stop-pin"><span class="bus-stop-emoji">🚌</span></span>', iconSize: [56, 64], iconAnchor: [28, 56] }),
                     title: s.name
@@ -779,6 +813,13 @@
                 marker.addTo(busLayer);
                 busMarkers[id] = marker;
             });
+        }
+        function busRenderStops(elements) {
+            elements.forEach(function (el) {
+                if (!el || el.type !== 'node') return;
+                busStopCache[el.id] = { lat: el.lat, lon: el.lon, name: (el.tags && el.tags.name) || 'Ponto de ônibus' };
+            });
+            busRenderVisible();
         }
         function busOverpassQuery(b) {
             var sw = b.getSouthWest(), ne = b.getNorthEast();
@@ -789,9 +830,10 @@
         async function busFetchStops() {
             if (!busOn) return;
             if (map.getZoom() < BUS_MIN_ZOOM) { busClearMarkers(); busLastBbox = null; return; }
+            busRenderVisible(); // mostra na hora os pontos locais já guardados
             // Área um pouco maior que a tela e chave arredondada: mover pouco
-            // não dispara outra busca. Se a busca falhar, os pontos que já
-            // estavam no mapa continuam lá — nada some no meio da navegação.
+            // não dispara outra busca. O Overpass é só um complemento: se ele
+            // falhar, os pontos locais continuam lá e não aparece erro.
             var b = map.getBounds().pad(0.25);
             var key = [b.getSouthWest().lat.toFixed(2), b.getSouthWest().lng.toFixed(2), b.getNorthEast().lat.toFixed(2), b.getNorthEast().lng.toFixed(2)].join(',');
             if (key === busLastBbox) return;
@@ -810,14 +852,17 @@
                     return;
                 } catch (e) { /* tenta o próximo servidor */ }
             }
-            msg('Não consegui buscar os pontos de ônibus. Toque em 🚌 de novo para tentar.');
+            if (Object.keys(busMarkers).length === 0) {
+                msg('Não consegui buscar os pontos de ônibus. Toque em 🚌 de novo para tentar.');
+            }
         }
         function busSetOn(on) {
             busOn = on;
             if (on) {
                 busLayer.addTo(map);
                 busLastBbox = null;
-                busFetchStops();
+                busLoadLocalStops(); // pontos do arquivo local, na hora
+                busFetchStops(); // Overpass completa com o resto, em segundo plano
             } else {
                 map.removeLayer(busLayer);
                 busClearMarkers();
@@ -836,6 +881,7 @@
         }
         map.on('moveend', function () {
             if (!busOn) return;
+            busRenderVisible(); // os pontos locais já guardados aparecem na hora
             if (busFetchTimer) clearTimeout(busFetchTimer);
             busFetchTimer = setTimeout(busFetchStops, 600);
         });
@@ -1367,6 +1413,17 @@
         // "Rota" nem ✕ para fechar): ele só some durante a navegação
         // (classe .hidden-nav) e volta quando a navegação para.
         var panel = document.getElementById('routePanel');
+
+        // Minimizar/maximizar o painel: o botão ▾ no topo recolhe a janela
+        // para só a barrinha do título (para ver o mapa inteiro) e ▴ abre de
+        // novo. O painel sempre abre aberto.
+        var panelMinBtn = document.getElementById('panelMinBtn');
+        if (panelMinBtn) panelMinBtn.addEventListener('click', function () {
+            var minimized = panel.classList.toggle('minimized');
+            panelMinBtn.textContent = minimized ? '▴' : '▾';
+            panelMinBtn.title = minimized ? 'Maximizar painel' : 'Minimizar painel';
+            panelMinBtn.setAttribute('aria-label', minimized ? 'Maximizar painel' : 'Minimizar painel');
+        });
 
         // O padrão é partir da localização atual (como um GPS e como o Uber):
         // o site pede a localização ao abrir, para a viagem partir de onde
