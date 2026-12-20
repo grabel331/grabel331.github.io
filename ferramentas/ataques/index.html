@@ -63,17 +63,26 @@
       border-bottom: 1px solid #2a2e39;
       padding: 10px 14px;
       display: flex;
-      flex-wrap: wrap;
+      flex-direction: column;
       gap: 8px;
-      align-items: center;
-      justify-content: space-between;
-      overflow-x: auto;
+      align-items: stretch;
+      flex-shrink: 0;
     }
-    .btn-group {
+    .btn-row {
       display: flex;
-      flex-wrap: nowrap;
       gap: 6px;
       align-items: center;
+      overflow-x: auto;
+      scrollbar-width: none;
+      -ms-overflow-style: none;
+    }
+    .btn-row::-webkit-scrollbar { display: none; }
+    .btn-label {
+      flex-shrink: 0;
+      font-size: 12px;
+      font-weight: 600;
+      color: #94a3b8;
+      white-space: nowrap;
     }
     .btn-external {
       background-color: #1e222d;
@@ -143,15 +152,26 @@
   </nav>
 
   <header>
-    <div class="btn-group">
+    <div class="btn-row">
+      <span class="btn-label">Antivírus:</span>
       <a class="btn-external" href="https://www.paloaltonetworks.com/" target="_blank" rel="noopener noreferrer">Palo Alto Networks ↗</a>
-      <a class="btn-external" href="https://www.kaspersky.com/" target="_blank" rel="noopener noreferrer">Kaspersky ↗</a>
       <a class="btn-external" href="https://www.bitdefender.com/" target="_blank" rel="noopener noreferrer">Bitdefender ↗</a>
       <a class="btn-external" href="https://br.norton.com/" target="_blank" rel="noopener noreferrer">Norton ↗</a>
       <a class="btn-external" href="https://www.eset.com/br/" target="_blank" rel="noopener noreferrer">ESET ↗</a>
-      <a class="btn-external" href="https://www.avast.com/" target="_blank" rel="noopener noreferrer">Avast ↗</a>
       <a class="btn-external" href="https://www.mcafee.com/" target="_blank" rel="noopener noreferrer">McAfee ↗</a>
-      <a class="btn-external" href="https://www.avira.com/" target="_blank" rel="noopener noreferrer">Avira ↗</a>
+      <a class="btn-external" href="https://www.crowdstrike.com/" target="_blank" rel="noopener noreferrer">CrowdStrike Falcon ↗</a>
+      <a class="btn-external" href="https://www.sentinelone.com/" target="_blank" rel="noopener noreferrer">SentinelOne ↗</a>
+      <a class="btn-external" href="https://www.microsoft.com/en-us/windows/comprehensive-security" target="_blank" rel="noopener noreferrer">Microsoft Defender ↗</a>
+      <a class="btn-external" href="https://www.f-secure.com/" target="_blank" rel="noopener noreferrer">F-Secure ↗</a>
+    </div>
+    <div class="btn-row">
+      <span class="btn-label">Mapas ao vivo:</span>
+      <a class="btn-external" href="https://cybermap.kaspersky.com/pt" target="_blank" rel="noopener noreferrer">Kaspersky Cybermap ↗</a>
+      <a class="btn-external" href="https://horizon.netscout.com/" target="_blank" rel="noopener noreferrer">NETSCOUT Horizon ↗</a>
+      <a class="btn-external" href="https://www.fortinet.com/br/fortiguard/threat-intelligence/threat-map" target="_blank" rel="noopener noreferrer">Fortinet Threat Map ↗</a>
+      <a class="btn-external" href="https://sicherheitstacho.eu/" target="_blank" rel="noopener noreferrer">Sicherheitstacho (Honeypots) ↗</a>
+      <a class="btn-external" href="https://livethreatmap.radware.com/" target="_blank" rel="noopener noreferrer">Radware Threat Map ↗</a>
+      <a class="btn-external" href="https://www.spamhaus.com/threat-map/" target="_blank" rel="noopener noreferrer">Spamhaus Botnets ↗</a>
     </div>
   </header>
 
