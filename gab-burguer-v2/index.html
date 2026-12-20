@@ -444,7 +444,7 @@ function initMaterials() {
   packBlack: mat(0x1a1a1a) // GB2: mochila preta pequena (foto do Gabriel)
   };
 }
-const HOUSE_COLORS = [0xf7f3e8, 0xf5eeda, 0xf2d38a, 0xd9a441, 0xc96f4a]; // paredes das casinhas coloniais
+const HOUSE_COLORS = [0xe63946, 0x118ab2, 0x06a77d, 0xffd93d, 0xf72585, 0xf4842c]; // paredes das casinhas — cores FORTES, bem diferentes do chão cinza-bege (antes eram creme/amarelo pálido, parecidas com o chão)
 const UMBRELLA_COLORS = [0xe63946, 0xffb703, 0x118ab2, 0x06d6a0, 0xf72585];
 
 function box(w, h, d, material, x, y, z, shadow) {
@@ -1398,18 +1398,19 @@ function makeBus() {
       g.add(w); wheels.push(w);
     }
     g.userData.halfLen = 1.9;
-  } else { // ônibus
-    g.add(box(2.2, 1.9, 6.8, color, 0, 1.45, 0)); // corpo
-    g.add(box(2.25, 0.3, 6.85, M.roof, 0, 2.55, 0)); // teto
+  } else { // ônibus — 2.0 de largura, bem dentro de UMA faixa só (a faixa tem
+    // 2.2): sobra margem dos dois lados, nunca fica em cima da divisória.
+    g.add(box(2.0, 1.9, 6.8, color, 0, 1.45, 0)); // corpo
+    g.add(box(2.05, 0.3, 6.85, M.roof, 0, 2.55, 0)); // teto
     for (let i = 0; i < 3; i++) {
-      g.add(box(0.06, 0.6, 1.4, M.glass, -1.12, 1.8, -2.2 + i * 2.2, false));
-      g.add(box(0.06, 0.6, 1.4, M.glass, 1.12, 1.8, -2.2 + i * 2.2, false));
+      g.add(box(0.06, 0.6, 1.4, M.glass, -1.02, 1.8, -2.2 + i * 2.2, false));
+      g.add(box(0.06, 0.6, 1.4, M.glass, 1.02, 1.8, -2.2 + i * 2.2, false));
     }
-    g.add(box(1.9, 0.9, 0.08, M.glass, 0, 1.7, 3.42, false)); // para-brisa
+    g.add(box(1.7, 0.9, 0.08, M.glass, 0, 1.7, 3.42, false)); // para-brisa
     g.add(sph(0.13, M.headlight, -0.7, 0.7, 3.45, 10, 8)); // faróis acesos
     g.add(sph(0.13, M.headlight, 0.7, 0.7, 3.45, 10, 8));
     g.add(box(1.0, 0.5, 0.08, M.dark, 0, 1.0, 3.42, false)); // grade
-    for (const [x, z] of [[-1.12, 2.2], [1.12, 2.2], [-1.12, -2.2], [1.12, -2.2]]) {
+    for (const [x, z] of [[-1.02, 2.2], [1.02, 2.2], [-1.02, -2.2], [1.02, -2.2]]) {
       const w = wheel(0.42, 0.22, x, 0.42, z);
       g.add(w); wheels.push(w);
     }
@@ -2278,6 +2279,21 @@ function spawnScenery(z) {
     else if (rr < 0.31) mesh = makeChurch();
     else mesh = makeHouse();
     x = 7.5 + Math.random() * 3.5;
+    // Atrás das casas: mais montanhas e árvores (lado direito, a serra).
+    const nTrees = 1 + (Math.random() < 0.5 ? 1 : 0);
+    for (let i = 0; i < nTrees; i++) {
+      const t = makeTree();
+      t.position.set(x + 5 + Math.random() * 6, 0, zz + (Math.random() * 6 - 3));
+      scene.add(t);
+      state.scenery.push({ mesh: t, z: t.position.z });
+    }
+    if (Math.random() < 0.5) { // morrinho atrás das casas
+      const hh = 4 + Math.random() * 3;
+      const hill = cone(3.5 + Math.random() * 2, hh, mat([0x4a7a62, 0x5b8a72, 0x6a9a7e][Math.floor(Math.random() * 3)]), 0, hh / 2, 0, 7);
+      hill.position.set(x + 9 + Math.random() * 5, 0, zz + (Math.random() * 8 - 4));
+      scene.add(hill);
+      state.scenery.push({ mesh: hill, z: hill.position.z });
+    }
   }
   else if (r < 0.33) { mesh = makeTree(); x = Math.random() < 0.75 ? (12 + Math.random() * 10) : -(15 + Math.random() * 3); } // árvores da mata (direita) e da praia
   else if (r < 0.38) { mesh = makeRoyalPalm(); x = Math.random() < 0.6 ? -(8.6 + Math.random() * 0.8) : (6.2 + Math.random() * 0.8); }
@@ -2469,10 +2485,10 @@ function spawnRow() {
       addObject('heart', li, SPAWN_Z - 4, 0.6);
     }
   }
-  // GB2: trampolim — um a cada ~700-1000 m, numa pista livre. Não é
+  // GB2: trampolim — um a cada ~450-700 m, numa pista livre. Não é
   // obstáculo: é um item bom que lança o jogador num voo longo.
   if (state.dist >= state.nextTrampAt) {
-    state.nextTrampAt = state.dist + 700 + Math.random() * 300;
+    state.nextTrampAt = state.dist + 450 + Math.random() * 250;
     if (free.length > 0) {
       const li = free[Math.floor(Math.random() * free.length)];
       addObject('trampoline', li, SPAWN_Z - 10, 0);
