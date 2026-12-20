@@ -195,7 +195,7 @@
         <span id="hudScore">🍔 0 &nbsp;•&nbsp; 0 pts</span>
         <span id="hudDist">0 m</span>
         <span id="hudLevel">Nv 1</span>
-        <span id="hudHearts">❤️❤️❤️</span>
+        <span id="hudHearts">❤️❤️❤️🖤🖤</span>
       </div>
       <div class="powbar" id="powBar"></div>
       <div class="fatlabel" id="fatLabel">😋 Gordura</div>
@@ -293,6 +293,7 @@ const LANE_X = [-4.4, -2.2, 0, 2.2, 4.4]; // x de cada pista (-2, -1, 0, 1, 2) �
 const SPAWN_Z = -95, KILL_Z = 12;
 // Sem nomes de cidade no jogo: só distância em metros e marcos sem nome.
 const FAT_MAX = 100, FAT_PER_BURGER = 12, FAT_CAP_WIDTH = 1.6;
+const MAX_HEARTS = 5; // GB2: máximo de corações (pega coração no caminho para recuperar)
 
 let state, raf = null, lastT = 0;
 let best = 0;
@@ -307,7 +308,7 @@ function newState() {
     fat: 0, burgers: 0, burgersSinceBath: 0,
     combo: 0, comboT: 0, maxCombo: 0,
     coins: 0, bottles: 0, level: 1,
-    hearts: 3, score: 0, dist: 0,
+    hearts: 3, score: 0, dist: 0, nextHeartAt: 450, recentTypes: [],
     magnetT: 0, shieldT: 0, slowT: 0, multT: 0, feverT: 0,
     dustT: 0, streakT: 0, leafT: 0, birdT: 0,
     streaks: [], leaves: [], birds: [],
@@ -383,7 +384,7 @@ function initMaterials() {
   dogBrown: mat(0x8a5a2b), dogTan: mat(0xd9a066), turtleG: mat(0x3f7d4e),
   turtleShell: mat(0x2e6b34), gullW: mat(0x2e2e2e), gullGray: mat(0x4d4d4d), // gaivota: corpo quase preto e asa cinza escuro (antes branca 0xf7f7f2 sumia no céu)
   capyBrown: mat(0x7a5230), busBlue: mat(0x118ab2), busGreen: mat(0x06a77d),
-  motoRed: mat(0xd62828), motoBlack: mat(0x222831), helmetY: mat(0xffb703),
+  motoRed: mat(0xd62828), heartRed: mat(0xe63946), motoBlack: mat(0x222831), helmetY: mat(0xffb703),
   skin2: mat(0xe8b48a), skin3: mat(0x8a5a33), shirtOrange: mat(0xf3722c),
   shirtPurple: mat(0x7209b7), hatStraw: mat(0xe9c46a), packBlue: mat(0x118ab2),
   chairRed: mat(0xe63946), surfCyan: mat(0x06d6a0), binGreen: mat(0x2e7d32),
@@ -1237,6 +1238,18 @@ function makeBottle() {
   g.userData.spin = true;
   return g;
 }
+// GB2: coração para pegar no caminho — recupera +1 coração (máx. 5).
+function makeHeart() {
+  const g = new THREE.Group();
+  const m = M.heartRed;
+  g.add(sph(0.2, m, -0.18, 0.12, 0, 10, 8)); // lobo esquerdo
+  g.add(sph(0.2, m, 0.18, 0.12, 0, 10, 8)); // lobo direito
+  const tip = cone(0.3, 0.45, m, 0, -0.18, 0, 4);
+  tip.rotation.x = Math.PI; // ponta para baixo
+  g.add(tip);
+  g.userData.spin = true;
+  return g;
+}
 // Power-up ÍMÃ: atrai hambúrgueres por 8 s.
 function makeMagnet() {
   const g = new THREE.Group();
@@ -1880,6 +1893,7 @@ function addObject(type, laneIdx, z, y) {
   if (type === 'burger') mesh = makeBurger();
   else if (type === 'coin') mesh = makeCoin();
   else if (type === 'bottle') mesh = makeBottle();
+  else if (type === 'heart') mesh = makeHeart();
   else if (type === 'power-magnet') mesh = makeMagnet();
   else if (type === 'power-shield') mesh = makeShield();
   else if (type === 'power-slow') mesh = makeSlowmo();
@@ -1913,6 +1927,7 @@ function addObject(type, laneIdx, z, y) {
   if (type === 'burger') mesh.position.y = y || 0.6;
   if (type === 'coin') mesh.position.y = y || 0.6;
   if (type === 'bottle') mesh.position.y = y || 0.6;
+  if (type === 'heart') mesh.position.y = y || 0.6;
   if (type.indexOf('power-') === 0) mesh.position.y = 1.0; // power-up flutua no meio
   if (type === 'seagull') mesh.position.y = 1.6; // voa na altura da cabeça
   if (type === 'jellyfish') mesh.position.y = 1.6; // água-viva flutua na altura da cabeça
@@ -1924,6 +1939,25 @@ function addObject(type, laneIdx, z, y) {
   state.objects.push(o);
   return o;
 }
+// GB2: sorteia o obstáculo de um conjunto variado conforme a distância
+// (progressão mantida: cada tipo só entra depois da sua distância mínima).
+// O sorteio é uniforme no conjunto e evita os 3 últimos tipos sorteados,
+// para não vir bloco do mesmo item nem trecho de um só tipo.
+function pickObstacleType(d, avoid) {
+  const pool = ['crab', 'starfish', 'octopus', 'jellyfish', 'dog', 'turtle', 'seagull', 'capybara', 'car', 'moto', 'bus', 'cyclist', 'barrier', 'gate'];
+  if (d > 150) pool.push('puddle');
+  if (d > 200) pool.push('cat');
+  if (d > 300) pool.push('train');
+  if (d > 400) pool.push('skate');
+  if (d > 500) pool.push('barrel');
+  if (d > 600) pool.push('kite');
+  if (d > 800) pool.push('ball');
+  if (d > 1000) pool.push('flock');
+  if (d > 1200) pool.push('truck');
+  const fresh = pool.filter(t => avoid.indexOf(t) === -1);
+  const list = fresh.length > 0 ? fresh : pool;
+  return list[Math.floor(Math.random() * list.length)];
+}
 function spawnRow() {
   // 5 faixas: bloqueia 2 ou 3, sempre sobram pelo menos 2 livres.
   const lanes = [0, 1, 2, 3, 4].sort(() => Math.random() - 0.5);
@@ -1932,35 +1966,10 @@ function spawnRow() {
   const avail = (state.bathPending && state.bathLane != null) ? lanes.filter(l => l !== state.bathLane) : lanes;
   const blocked = avail.slice(0, Math.min(nBlocked, avail.length));
   for (const li of blocked) {
-    const r = Math.random();
-    let type = 'crab';
-    let y = 0;
-    const d = state.dist;
-    // GB2: novos obstáculos entram conforme a distância (progressão).
-    if (d > 300 && r < 0.08) type = 'train';
-    else if (d > 200 && r < 0.16) type = 'cat'; // gato rápido (200 m)
-    else if (d > 400 && r < 0.24) type = 'skate'; // skatista muda de pista (400 m)
-    else if (d > 500 && r < 0.31) type = 'barrel'; // barril rolando (500 m)
-    else if (d > 800 && r < 0.38) type = 'ball'; // bola quicando (800 m)
-    else if (d > 600 && r < 0.44) { type = 'kite'; y = 1.6; } // pipa (600 m)
-    else if (d > 1000 && r < 0.50) type = 'flock'; // bando de gaivotas (1000 m)
-    else if (d > 1200 && r < 0.56) type = 'truck'; // food truck (1200 m)
-    else if (d > 150 && r < 0.62) type = 'puddle'; // poça (150 m)
-    // Menos caranguejo: era 70% dos obstáculos; agora divide com outros seres marinhos.
-    else if (r < 0.40) type = 'crab';
-    else if (r < 0.48) type = 'starfish'; // estrela-do-mar
-    else if (r < 0.56) type = 'octopus'; // polvo
-    else if (r < 0.64) { type = 'jellyfish'; y = 1.6; } // água-viva
-    else if (r < 0.70) type = 'dog';
-    else if (r < 0.76) type = 'turtle';
-    else if (r < 0.80) { type = 'seagull'; y = 1.6; }
-    else if (r < 0.84) type = 'capybara';
-    else if (r < 0.88) type = 'car';
-    else if (r < 0.91) type = 'moto';
-    else if (r < 0.94) type = 'bus';
-    else if (r < 0.96) type = 'cyclist';
-    else if (r < 0.98) type = 'barrier';
-    else type = 'gate';
+    const type = pickObstacleType(state.dist, state.recentTypes);
+    const y = (type === 'kite' || type === 'jellyfish' || type === 'seagull' || type === 'flock') ? 1.6 : 0;
+    state.recentTypes.push(type);
+    if (state.recentTypes.length > 3) state.recentTypes.shift();
     addObject(type, li, SPAWN_Z, y);
   }
   // GB2: moedas numa pista livre (linha de 3) — valem pontos e não engordam.
@@ -2004,6 +2013,15 @@ function spawnRow() {
     for (let i = 0; i < n; i++) {
       const y = high ? (i === 1 || i === 2 ? 2.3 : 0.6) : 0.6;
       addObject('burger', li, SPAWN_Z - i * 2.2, y);
+    }
+  }
+  // GB2: coração para pegar — um a cada ~400-600 m, numa pista livre.
+  // Só aparece se ainda cabe coração (abaixo do máximo de 5).
+  if (state.dist >= state.nextHeartAt) {
+    state.nextHeartAt = state.dist + 400 + Math.random() * 200;
+    if (state.hearts < MAX_HEARTS && free.length > 0) {
+      const li = free[Math.floor(Math.random() * free.length)];
+      addObject('heart', li, SPAWN_Z - 4, 0.6);
     }
   }
 }
@@ -2392,14 +2410,14 @@ function update(dt) {
   for (const o of state.objects) {
     o.z += dz;
     o.mesh.position.z = o.z;
-    // GB2: ímã atrai hambúrguer, moeda e garrafa de qualquer pista.
-    if (state.magnetT > 0 && (o.type === 'burger' || o.type === 'coin' || o.type === 'bottle') && Math.abs(o.z) < 10) {
+    // GB2: ímã atrai hambúrguer, moeda, garrafa e coração de qualquer pista.
+    if (state.magnetT > 0 && (o.type === 'burger' || o.type === 'coin' || o.type === 'bottle' || o.type === 'heart') && Math.abs(o.z) < 10) {
       o.mesh.position.x += (state.x - o.mesh.position.x) * Math.min(1, dt * 6);
       o.z += dz * 0.8;
       o.mesh.position.z = o.z;
     }
     if (o.type === 'burger') { o.mesh.rotation.y += dt * 3; o.mesh.position.y = o.y + Math.sin(state.runPhase * 0.5 + o.z) * 0.05; }
-    if (o.type === 'coin' || o.type === 'bottle') { o.mesh.rotation.y += dt * 4; o.mesh.position.y = o.y + Math.sin(state.runPhase * 0.7 + o.z) * 0.08; }
+    if (o.type === 'coin' || o.type === 'bottle' || o.type === 'heart') { o.mesh.rotation.y += dt * 4; o.mesh.position.y = o.y + Math.sin(state.runPhase * 0.7 + o.z) * 0.08; }
     if (o.type === 'puddle') { // poça: os anéis ondulam como água
       const t = performance.now() * 0.0016 + o.z * 0.3;
       o.mesh.children[0].scale.set(1 + 0.05 * Math.sin(t), 1 + 0.05 * Math.sin(t), 1);
@@ -2531,14 +2549,14 @@ function update(dt) {
     const o = state.objects[i];
     const halfLen = HALF_LEN[o.type] || 0.9;
     // Quase! Passou raspando na pista do lado: bônus.
-    if (!o.passed && o.z - halfLen > 0 && o.type !== 'burger' && o.type !== 'coin' && o.type !== 'bottle' && o.type.indexOf('power-') !== 0 && o.type !== 'bathroom') {
+    if (!o.passed && o.z - halfLen > 0 && o.type !== 'burger' && o.type !== 'coin' && o.type !== 'bottle' && o.type !== 'heart' && o.type.indexOf('power-') !== 0 && o.type !== 'bathroom') {
       o.passed = true;
       if (Math.abs(o.lane - state.lane) === 1 && state.invulnT <= 0) {
         addScore(25);
         addFloat('+25 quase!');
       }
     }
-    const reach = (o.type === 'burger' || o.type === 'coin' || o.type.indexOf('power-') === 0) ? 1.2 : halfLen;
+    const reach = (o.type === 'burger' || o.type === 'coin' || o.type === 'heart' || o.type.indexOf('power-') === 0) ? 1.2 : halfLen;
     if (Math.abs(o.z) > reach || o.lane !== state.lane) continue;
     if (o.type === 'burger') {
       // Coleta se o hambúrguer está na altura do corpo do jogador
@@ -2599,6 +2617,19 @@ function update(dt) {
         addFloat('+25 💧');
         spawnSparkle(o.mesh.position.x, o.y + 0.3, 0, M.starY);
         beep(1200, 0.08, 'sine');
+      }
+      continue;
+    }
+    if (o.type === 'heart') {
+      // GB2: coração recupera +1 coração (até o máximo de 5).
+      const feet = state.jumpY - 0.4, head = state.jumpY + 1.9;
+      if (o.y >= feet && o.y <= head) {
+        scene.remove(o.mesh);
+        state.objects.splice(i, 1);
+        state.hearts = Math.min(MAX_HEARTS, state.hearts + 1);
+        addFloat('+1 ❤️');
+        spawnSparkle(o.mesh.position.x, o.y + 0.3, 0, M.heartRed);
+        beep(990, 0.1, 'sine'); setTimeout(() => beep(1320, 0.12, 'sine'), 100);
       }
       continue;
     }
@@ -2746,7 +2777,7 @@ function drawHUD() {
   document.getElementById('hudScore').textContent = '🍔 ' + state.burgers + '  •  ' + Math.floor(state.score) + ' pts' + combo + coinTxt + bottleTxt;
   document.getElementById('hudDist').textContent = Math.floor(state.dist) + ' m';
   document.getElementById('hudLevel').textContent = 'Nv ' + state.level;
-  document.getElementById('hudHearts').textContent = '❤️'.repeat(Math.max(0, state.hearts)) + '🖤'.repeat(Math.max(0, 3 - state.hearts));
+  document.getElementById('hudHearts').textContent = '❤️'.repeat(Math.max(0, state.hearts)) + '🖤'.repeat(Math.max(0, MAX_HEARTS - state.hearts));
   // GB2: barra de power-ups ativos com o tempo restante.
   let pb = '';
   if (state.magnetT > 0) pb += '<span>🧲 ' + Math.ceil(state.magnetT) + 's</span>';
