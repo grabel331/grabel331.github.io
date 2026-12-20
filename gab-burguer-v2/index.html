@@ -218,7 +218,7 @@
         <div class="big">🍔🏖️</div>
         <h1>🍔 Gaburgue 2 <span style="font-size:0.55em;vertical-align:middle">GB2</span></h1>
         <p id="menuText">Corre, pega hambúrguer, moeda e garrafa d'água. Power-ups ajudam: ímã, escudo, câmera lenta e estrela 2x. Quanto mais come, mais rápido — e mais gordo — fica.</p>
-        <p>← → pista • ↑ pula • ↓ desliza • 🚻 banheiro alivia a gordura<br>🧲 ímã • 🛡️ escudo • ⏱️ câmera lenta • ⭐ 2x • 🪙 moeda não engorda • 💧 garrafa não engorda</p>
+        <p>← → pista • ↑ pula • ↓ desliza • 🚽 banheiro alivia a gordura<br>🧲 ímã • 🛡️ escudo • ⏱️ câmera lenta • ⭐ 2x • 🪙 moeda não engorda • 💧 garrafa não engorda</p>
         <button class="btn" id="startBtn">▶ Jogar</button>
         <div class="ver" id="verMenu"></div>
       </div>
@@ -714,7 +714,7 @@ function buildWorld() {
     const b = makeBird();
     b.position.set(-30 + Math.random() * 60, 13 + Math.random() * 6, -40 - Math.random() * 40);
     scene.add(b);
-    state.birds.push({ mesh: b, speed: 0.5 + Math.random() * 0.5, phase: Math.random() * 6 }); // GB2: gaivotas devagar, como o resto do cenário
+    state.birds.push({ mesh: b, speed: 0.25 + Math.random() * 0.25, phase: Math.random() * 6 }); // GB2: gaivotas bem devagar, voo calmo
   }
   // Morros verdes à direita (a serra) e Ilhabela do outro lado do canal, à esquerda.
   // GB2: cumeada ondulada — os morros sobem e descem ao longe, como a Rio-Santos
@@ -809,13 +809,26 @@ function buildPlayer() {
   // Pernas: grupos no quadril, para balançar ao correr.
   // O personagem corre para -z (para dentro da tela), de COSTAS para a câmera:
   // rosto, barriga e ponta do pé em -z; coque e nuca em +z (lado da câmera).
+  // Pernas: grupos no quadril, para balançar ao correr.
+  // O personagem corre para -z (para dentro da tela), de COSTAS para a câmera:
+  // rosto, barriga e ponta do pé em -z; coque e nuca em +z (lado da câmera).
+  // Pernas humanas: coxa afunilada + joelho + canela com panturrilha + pé.
+  // Nada de cápsula (pílula): cada segmento é um cilindro afunilado, com articulação.
   function leg(sideX, isRight) {
     const hip = new THREE.Group();
     hip.position.set(sideX, 0.95, 0);
-    const thigh = capsule(0.085, 0.33, M.skin, 0, -0.25, 0);
-    const shin = capsule(0.07, 0.31, M.skin, 0, -0.68, 0);
-    if (isRight) hip.add(cyl(0.078, 0.078, 0.12, M.tattoo, 0, -0.58, 0, 12)); // tatuagem na panturrilha direita (foto do Gabriel)
-    hip.add(cyl(0.075, 0.075, 0.14, M.sneakerW, 0, -0.84, 0, 10)); // meia branca cano baixo
+    // Bermuda de verdade: cada perna da bermuda é presa ao quadril e balança
+    // junto com a perna, com abertura entre as duas — não é uma saia (um tubo só).
+    hip.add(cyl(0.105, 0.1, 0.28, M.shorts, 0, -0.1, 0, 14)); // perna da bermuda
+    hip.add(cyl(0.1, 0.105, 0.05, M.shorts, 0, -0.25, 0, 14)); // barra da bermuda
+    const thigh = cyl(0.095, 0.075, 0.32, M.skin, 0, -0.38, 0, 14); // coxa afunilada
+    const knee = sph(0.07, M.skin, 0, -0.56, 0, 10, 8); // joelho
+    knee.scale.set(1, 0.8, 1);
+    const shin = cyl(0.07, 0.055, 0.32, M.skin, 0, -0.72, 0, 14); // canela afunilada
+    const calf = sph(0.075, M.skin, 0, -0.66, 0.045, 10, 8); // panturrilha (volume atrás, +z)
+    calf.scale.set(0.9, 1.3, 0.8);
+    if (isRight) hip.add(cyl(0.078, 0.078, 0.12, M.tattoo, 0, -0.7, 0, 12)); // tatuagem na panturrilha direita (foto do Gabriel)
+    hip.add(cyl(0.062, 0.062, 0.14, M.sneakerW, 0, -0.86, 0, 10)); // meia branca cano baixo
     const foot = new THREE.Group(); // GB2: sapato PRETO cano baixo, sola branca, arredondado
     foot.position.set(0, -0.9, -0.04);
     const shoe = sph(0.08, M.packBlack, 0, 0, 0, 12, 8);
@@ -824,58 +837,64 @@ function buildPlayer() {
     const sole = sph(0.08, M.sneakerW, 0, -0.04, 0, 12, 8);
     sole.scale.set(1.05, 0.3, 2.05);
     foot.add(sole);
-    hip.add(thigh); hip.add(shin); hip.add(foot);
+    hip.add(thigh); hip.add(knee); hip.add(shin); hip.add(calf); hip.add(foot);
     g.add(hip);
     return hip;
   }
-  parts.legL = leg(-0.13, false); parts.legR = leg(0.13, true);
+  parts.legL = leg(-0.135, false); parts.legR = leg(0.135, true);
 
-  // Bermuda azul mar, mais comprida (perto do joelho, sem cobrir a tatuagem da panturrilha).
-  g.add(cyl(0.27, 0.31, 0.5, M.shorts, 0, 0.93, 0, 16));
-  // Tronco: regata coral arredondada (cápsula, não caixa) + barriga que cresce com a gordura.
+  // Cintura da bermuda: cobre o topo das pernas da bermuda (a abertura entre
+  // elas fica visível embaixo, como uma bermuda de verdade).
+  g.add(cyl(0.25, 0.28, 0.2, M.shorts, 0, 1.02, 0, 16));
+  // Tronco humano: peito afunilado (ombro mais largo que a cintura) + cintura
+  // + pescoço, com a regata coral por cima. Nada de cápsula (pílula).
+  // SEM mochila (o Gabriel pediu para tirar).
   const torso = new THREE.Group();
   torso.position.set(0, 1.15, 0);
-  const torsoBody = capsule(0.22, 0.2, M.tank, 0, 0.22, 0);
-  torsoBody.scale.set(1.25, 1, 0.7);
-  torso.add(torsoBody);
+  const chest = cyl(0.26, 0.2, 0.4, M.tank, 0, 0.24, 0, 18); // peito: ombro largo, cintura estreita
+  chest.scale.z = 0.68;
+  torso.add(chest);
+  const waist = cyl(0.2, 0.19, 0.14, M.tank, 0, 0.02, 0, 18); // cintura
+  waist.scale.z = 0.68;
+  torso.add(waist);
+  torso.add(cyl(0.065, 0.075, 0.14, M.skin, 0, 0.5, 0, 12)); // pescoço
   const belly = sph(0.24, M.tank, 0, 0.08, -0.14, 16, 12); // barriga na frente (-z)
   belly.scale.set(1, 0.9, 0.7);
   torso.add(belly);
   const gb2plate = makeTextPlate('GB2', 0.34, 0.13, '#ffffff', '#0b2545');
   gb2plate.position.set(0, 0.22, -0.175); // "GB2" no peito (-z)
   torso.add(gb2plate);
-  const pack = new THREE.Group(); // GB2: mochila preta QUADRADA, um pouco maior, baixa (foto do Gabriel)
-  pack.position.set(0, -0.06, 0.20); // abaixo da linha da barriga, não em cima
-  pack.add(box(0.44, 0.48, 0.16, M.packBlack, 0, 0, 0)); // corpo quadrado
-  pack.add(box(0.46, 0.1, 0.17, M.packBlack, 0, 0.26, 0)); // aba de cima
-  pack.add(box(0.3, 0.2, 0.06, M.packBlack, 0, -0.06, 0.1)); // bolso da frente
-  // Alças largas que saem do topo da mochila e chegam até a linha do ombro
-  // (antes eram curtas e flutuavam soltas acima da mochila, desconectadas).
-  const strapL = box(0.09, 0.5, 0.03, M.packBlack, -0.13, 0.25, -0.02);
-  strapL.rotation.z = 0.12; pack.add(strapL);
-  const strapR = box(0.09, 0.5, 0.03, M.packBlack, 0.13, 0.25, -0.02);
-  strapR.rotation.z = -0.12; pack.add(strapR);
-  torso.add(pack);
   g.add(torso);
   parts.torso = torso; parts.belly = belly;
 
-  // Braços: grupos no ombro, com ombro redondo (manga da regata) e braço mais grosso.
+  // Braços humanos: manga da regata no ombro + braço superior afunilado +
+  // cotovelo + antebraço + mão. Nada de cápsula (pílula).
   function arm(sideX) {
     const sh = new THREE.Group();
     sh.position.set(sideX, 1.6, 0);
-    sh.add(sph(0.1, M.tank, 0, 0, 0, 12, 10)); // ombro com forma (não é um pauzinho)
-    sh.add(capsule(0.075, 0.42, M.skin, 0, -0.27, 0));
-    sh.add(sph(0.08, M.skin, 0, -0.56, 0, 10, 8));
+    sh.add(sph(0.1, M.tank, 0, 0, 0, 12, 10)); // ombro com forma (manga da regata)
+    sh.add(cyl(0.068, 0.058, 0.22, M.skin, 0, -0.11, 0, 12)); // braço superior afunilado
+    sh.add(sph(0.055, M.skin, 0, -0.24, 0, 10, 8)); // cotovelo
+    sh.add(cyl(0.058, 0.048, 0.22, M.skin, 0, -0.36, 0, 12)); // antebraço afunilado
+    const hand = sph(0.055, M.skin, 0, -0.5, 0, 10, 8); // mão (achatada, não é bolinha)
+    hand.scale.set(0.85, 1.3, 0.45);
+    sh.add(hand);
     g.add(sh);
     return sh;
   }
   parts.armL = arm(-0.34); parts.armR = arm(0.34);
 
-  // Cabeça + cabelo com coque.
+  // Cabeça humana: crânio OVAL (mais alto que largo, como um ovo — não é uma
+  // bolinha) + queixo, cabelo com coque.
   const head = new THREE.Group();
   head.position.set(0, 1.86, 0);
-  head.add(sph(0.23, M.skin, 0, 0, 0, 18, 14));
-  const hair = sph(0.25, M.hair, 0, 0.06, 0.03, 24, 18); // cabelo cobre a cabeça (capacete) e a nuca (+z)
+  const skull = sph(0.22, M.skin, 0, 0, 0, 18, 14);
+  skull.scale.set(0.92, 1.12, 1.05); // oval: mais alto que largo
+  head.add(skull);
+  const jaw = sph(0.14, M.skin, 0, -0.15, -0.08, 12, 10); // queixo (frente, -z)
+  jaw.scale.set(0.95, 0.7, 1.0);
+  head.add(jaw);
+  const hair = sph(0.25, M.hair, 0, 0.06, 0.05, 24, 18); // cabelo cobre a cabeça (capacete) e a nuca (+z)
   hair.scale.set(1, 0.78, 1);
   head.add(hair);
   head.add(sph(0.09, M.hair, 0, 0.26, 0.03, 10, 8)); // coque nas costas (+z), visível da câmera
@@ -883,7 +902,7 @@ function buildPlayer() {
   head.add(sph(0.025, M.hair, -0.08, 0.02, -0.2, 8, 6));
   head.add(box(0.09, 0.02, 0.02, M.hair, 0.08, 0.08, -0.21, false)); // sobrancelha
   head.add(box(0.09, 0.02, 0.02, M.hair, -0.08, 0.08, -0.21, false));
-  const smile = torus(0.06, 0.014, M.hair, 0, -0.07, -0.21, Math.PI); // GB2: sorriso
+  const smile = torus(0.06, 0.014, M.hair, 0, -0.07, -0.22, Math.PI); // GB2: sorriso
   smile.rotation.z = Math.PI; // arco para baixo
   head.add(smile);
   // Sem boné: só o cabelo com o coque.
@@ -1159,27 +1178,40 @@ function makeBathroom() {
   c2.fillStyle = '#ffffff'; c2.fillRect(0, 0, 256, 64);
   c2.fillStyle = '#0b2545'; c2.font = 'bold 34px sans-serif';
   c2.textAlign = 'center'; c2.textBaseline = 'middle';
-  c2.fillText('BANHEIRO 🚻', 128, 34);
+  c2.fillText('BANHEIRO', 128, 34);
   const tex = new THREE.CanvasTexture(cv2);
   const sign = new THREE.Mesh(new THREE.PlaneGeometry(1.7, 0.42),
     new THREE.MeshLambertMaterial({ map: tex }));
   sign.position.set(0, 1.85, 0.96);
   g.add(sign);
-  // Seta VERMELHA e grande apontando pra baixo + placa 🚻 maior, balançando
-  // devagar — pra achar o banheiro de longe.
-  const arrow = cone(0.75, 1.6, M.red, 0, 4.1, 0, 12);
+  // Seta VERMELHA apontando pra baixo + privadinha desenhada, balançando
+  // BEM devagar — pra achar o banheiro de longe. Só a privada, sem bonequinhos.
+  const arrow = cone(0.5, 1.0, M.red, 0, 4.7, 0, 12); // ~50% da altura da casinha (2.1), mais pro alto
   arrow.rotation.x = Math.PI; // ponta pra baixo
   g.add(arrow);
+  // Privadinha desenhada em canvas (vaso sanitário: tanque + assento + base).
   const cvA = document.createElement('canvas');
   cvA.width = 192; cvA.height = 192;
   const cA = cvA.getContext('2d');
   cA.fillStyle = '#ffffff'; cA.fillRect(0, 0, 192, 192);
-  cA.font = '130px sans-serif'; cA.textAlign = 'center'; cA.textBaseline = 'middle';
-  cA.fillText('🚻', 96, 105);
+  cA.strokeStyle = '#0b2545'; cA.lineWidth = 6; cA.lineJoin = 'round';
+  cA.fillStyle = '#f8f9fa';
+  cA.beginPath(); cA.roundRect(58, 24, 76, 42, 8); cA.fill(); cA.stroke(); // caixa d'água
+  cA.fillStyle = '#118ab2';
+  cA.beginPath(); cA.roundRect(58, 24, 76, 12, 6); cA.fill(); // tampa do tanque
+  cA.fillStyle = '#f8f9fa';
+  cA.beginPath(); cA.ellipse(96, 98, 46, 17, 0, 0, Math.PI * 2); cA.fill(); cA.stroke(); // assento
+  cA.fillStyle = '#7fd4f0';
+  cA.beginPath(); cA.ellipse(96, 98, 35, 11, 0, 0, Math.PI * 2); cA.fill(); // água
+  cA.fillStyle = '#f8f9fa';
+  cA.beginPath(); // vaso (base)
+  cA.moveTo(60, 102); cA.lineTo(132, 102); cA.lineTo(118, 162); cA.lineTo(74, 162); cA.closePath();
+  cA.fill(); cA.stroke();
+  cA.beginPath(); cA.roundRect(68, 160, 56, 10, 4); cA.fill(); cA.stroke(); // pé
   const texA = new THREE.CanvasTexture(cvA);
-  const signA = new THREE.Mesh(new THREE.PlaneGeometry(2.0, 2.0),
+  const signA = new THREE.Mesh(new THREE.PlaneGeometry(1.0, 1.0), // ~50% da largura da casinha (2.0)
     new THREE.MeshLambertMaterial({ map: texA }));
-  signA.position.set(0, 3.0, 0.96);
+  signA.position.set(0, 3.6, 0.96); // mais pro alto, afastado da casinha
   g.add(signA);
   g.userData.arrow = arrow; g.userData.arrowSign = signA;
   return g;
@@ -2677,7 +2709,7 @@ function updateFx(dt) {
   for (const b of state.birds) {
     b.mesh.position.x += b.speed * dt;
     b.mesh.position.z += state.speed * dt * 0.08;
-    const flap = Math.sin(state.runPhase * 2 + b.phase) * 0.55;
+    const flap = Math.sin(state.runPhase * 1 + b.phase) * 0.55; // asa batendo devagar
     b.mesh.userData.wingL.rotation.z = flap;
     b.mesh.userData.wingR.rotation.z = -flap;
     if (b.mesh.position.x > 45) { b.mesh.position.x = -45; b.mesh.position.z = -40 - Math.random() * 40; }
@@ -2922,16 +2954,16 @@ function update(dt) {
       o.mesh.position.y = 1.6 + Math.sin(state.runPhase * 0.9 + o.z) * 0.18;
       o.mesh.rotation.z = Math.sin(state.runPhase * 0.7 + o.z) * 0.12;
     }
-    if (o.type === 'flock') { // GB2: bando bate as asas e voa de um lado para o outro
+    if (o.type === 'flock') { // GB2: bando bate as asas devagar e voa de um lado para o outro
       for (const ch of o.mesh.children) {
         if (ch.userData.wingL) {
-          const flap = Math.sin(state.runPhase * 1.6 + o.z + ch.position.x) * 0.7;
+          const flap = Math.sin(state.runPhase * 0.8 + o.z + ch.position.x) * 0.7;
           ch.userData.wingL.rotation.z = flap;
           ch.userData.wingR.rotation.z = -flap;
         }
       }
-      o.mesh.position.y = 1.6 + Math.sin(state.runPhase * 0.8 + o.z) * 0.1;
-      o.mesh.position.x = LANE_X[o.laneIdx] + Math.sin(state.runPhase * 0.12 + o.z) * 1.2; // GB2: bando deriva devagar
+      o.mesh.position.y = 1.6 + Math.sin(state.runPhase * 0.4 + o.z) * 0.1;
+      o.mesh.position.x = LANE_X[o.laneIdx] + Math.sin(state.runPhase * 0.06 + o.z) * 1.2; // GB2: bando deriva BEM devagar
       o.lane = Math.max(-2, Math.min(2, Math.round(o.mesh.position.x / 2.2)));
     }
     if (o.type === 'puddle') { o.mesh.position.y = 0.15; }
@@ -2945,12 +2977,12 @@ function update(dt) {
     }
     if (o.type === 'turtle') o.mesh.position.y = Math.abs(Math.sin(state.runPhase * 0.5 + o.z)) * 0.04;
     if (o.type === 'seagull') {
-      const flap = Math.sin(state.runPhase * 1.6 + o.z) * 0.7;
+      const flap = Math.sin(state.runPhase * 0.8 + o.z) * 0.7; // asa batendo devagar
       o.mesh.userData.wingL.rotation.z = flap;
       o.mesh.userData.wingR.rotation.z = -flap;
-      o.mesh.position.y = o.y + Math.sin(state.runPhase * 0.8 + o.z) * 0.12;
+      o.mesh.position.y = o.y + Math.sin(state.runPhase * 0.4 + o.z) * 0.12; // balanço devagar
       // Voa de verdade: deriva de um lado para o outro, não fica parada no ar.
-      o.mesh.position.x = LANE_X[o.laneIdx] + Math.sin(state.runPhase * 0.12 + o.z) * 1.6; // GB2: gaivota deriva devagar, não voa de um lado para o outro
+      o.mesh.position.x = LANE_X[o.laneIdx] + Math.sin(state.runPhase * 0.06 + o.z) * 1.6; // GB2: gaivota deriva BEM devagar
       o.lane = Math.max(-2, Math.min(2, Math.round(o.mesh.position.x / 2.2)));
     }
     if (o.type === 'capybara') o.mesh.position.y = Math.abs(Math.sin(state.runPhase * 0.6 + o.z)) * 0.03;
@@ -2962,10 +2994,10 @@ function update(dt) {
     if (o.mesh.userData.wheels) {
       for (const w of o.mesh.userData.wheels) w.rotation.x += dt * state.speed * 0.9;
     }
-    if (o.type === 'bathroom') { // seta vermelha balançando devagar pra cima e pra baixo
-      const bob = Math.sin(state.runPhase * 0.8 + o.z) * 0.35;
-      if (o.mesh.userData.arrow) o.mesh.userData.arrow.position.y = 4.1 + bob;
-      if (o.mesh.userData.arrowSign) o.mesh.userData.arrowSign.position.y = 3.0 + bob;
+    if (o.type === 'bathroom') { // seta e privadinha balançando BEM devagar pra cima e pra baixo
+      const bob = Math.sin(state.runPhase * 0.4 + o.z) * 0.25;
+      if (o.mesh.userData.arrow) o.mesh.userData.arrow.position.y = 4.7 + bob;
+      if (o.mesh.userData.arrowSign) o.mesh.userData.arrowSign.position.y = 3.6 + bob;
     }
   }
   // Se o banheiro passou sem o jogador entrar, libera outro depois.
