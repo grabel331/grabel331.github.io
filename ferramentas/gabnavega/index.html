@@ -103,15 +103,15 @@
         .go-btn:hover { background: #059669; }
         .go-btn:disabled { opacity: 0.5; cursor: default; }
         /* Linha de baixo do painel, tudo numa linha só: Traçador de Rotas,
-           Partir ("▶ start", no centro, ação principal, verde, bem visível)
+           "iniciar" (no centro, ação principal, verde, bem visível)
            e o pin 📍 para buscar a própria localização. */
         .controls-row { display: flex; gap: 6px; margin-bottom: 6px; align-items: stretch; }
         .controls-row .panel-compass {
             flex: 0 0 48px; width: 48px; height: 48px; border-radius: 50%;
             font-size: 1.4rem; padding: 0; display: flex; align-items: center; justify-content: center;
         }
-        .controls-row .tracer-btn { flex: 1; text-align: center; font-size: 0.8rem; white-space: nowrap; overflow: hidden; }
-        .controls-row .go-btn { flex: 2; width: auto; margin-bottom: 0; font-size: 1.1rem; }
+        .controls-row .tracer-btn { flex: 1; text-align: center; font-size: 0.72rem; white-space: nowrap; overflow: hidden; }
+        .controls-row .go-btn { flex: 2; width: auto; margin-bottom: 0; font-size: 0.95rem; }
         /* Linha da origem (GPS) e botões de opção */
         .origin-line { font-size: 0.85rem; opacity: 0.9; margin-bottom: 6px; }
         .origin-line b { font-weight: 700; }
@@ -201,8 +201,8 @@
            .panel-compass): não tem mais botão solto no mapa. */
         @media (max-width: 640px) {
             .route-panel { bottom: 10px; right: 10px; left: auto; width: min(560px, calc(100vw - 20px)); max-height: 46vh; }
-            .controls-row .tracer-btn { font-size: 0.72rem; }
-            .controls-row .go-btn { font-size: 1rem; }
+            .controls-row .tracer-btn { font-size: 0.66rem; }
+            .controls-row .go-btn { font-size: 0.9rem; }
         }
         #map .leaflet-top { top: 52px; }
     </style>
@@ -253,14 +253,14 @@
             <div class="sugg" id="toSugg"></div>
         </div>
         <div class="row">
-            <button class="ui-btn mode-btn" data-mode="bus" title="Ônibus" aria-label="Ônibus">🚌</button>
-            <button class="ui-btn mode-btn active" data-mode="driving" title="Carro" aria-label="Carro">🚗</button>
+            <button class="ui-btn mode-btn active" data-mode="bus" title="Ônibus" aria-label="Ônibus">🚌</button>
+            <button class="ui-btn mode-btn" data-mode="driving" title="Carro" aria-label="Carro">🚗</button>
             <button class="ui-btn mode-btn" data-mode="cycling" title="Bicicleta" aria-label="Bicicleta">🚲</button>
             <button class="ui-btn mode-btn" data-mode="foot" title="A pé" aria-label="A pé">🚶</button>
         </div>
         <div class="controls-row">
             <button class="ui-btn tracer-btn" id="tracerBtn" title="Traçador de Rotas — endereços A e B" aria-label="Traçador de Rotas">🛣️ Traçador de Rotas</button>
-            <button class="go-btn" id="navBtn" disabled title="Start — começar a navegação" aria-label="Start">▶ start</button>
+            <button class="go-btn" id="navBtn" disabled title="Iniciar — começar a navegação" aria-label="Iniciar">iniciar</button>
             <button class="ui-btn panel-compass" id="compassBtn" title="Ir para minha localização atual" aria-label="Ir para minha localização atual">📍</button>
         </div>
         <div class="msg" id="msg">Digite para onde você quer ir.</div>
@@ -290,13 +290,13 @@
     <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
     <script>
         // Traçador de Rotas — navegação com dados abertos (OpenStreetMap + Nominatim + OSRM).
-        var map = L.map('map', { center: [-23.75, -45.68], zoom: 12, minZoom: 3 });
+        var map = L.map('map', { center: [-23.75, -45.68], zoom: 13, minZoom: 3 });
         L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
             maxZoom: 19, attribution: '&copy; OpenStreetMap contributors'
         }).addTo(map);
 
         var fromPt = null, toPt = null; // {lat, lon, name}
-        var mode = 'driving';
+        var mode = 'bus'; // padrão ao abrir: ônibus (primeiro da ordem 🚌 🚗 🚲 🚶)
         var routeLayer = null, fromMarker = null, toMarker = null, stepMarkers = [];
 
         var toInput = document.getElementById('toInput');
@@ -586,7 +586,7 @@
             quietPoints = false;
             if (!fromPt || !toPt) { popMsg('Digite os dois endereços primeiro (A e B).'); return; }
             var ok = await drawRoute();
-            if (ok) { popMsg('Rota traçada. Toque em ▶ start para sair.'); closeTracer(); }
+            if (ok) { popMsg('Rota traçada. Toque em iniciar para sair.'); closeTracer(); }
             else popMsg(msgEl.textContent); // mostra na janelinha o motivo (mesmo lugar, sem rota...)
         });
         // Busca no painel principal: só o destino (a origem é o GPS).
@@ -599,7 +599,7 @@
             var btn = document.querySelector('.mode-btn[data-mode="' + m + '"]');
             if (btn) btn.classList.add('active');
             mode = m;
-            busSyncWithMode(); // ônibus: pontos ligados; outros modos: pontos desligados
+            busSyncWithMode(); // pontos de ônibus sempre ligados, em qualquer modo
         }
         document.querySelectorAll('.mode-btn').forEach(function (b) {
             b.addEventListener('click', function () {
@@ -809,20 +809,22 @@
                 busLastBbox = null;
             }
         }
-        // A camada de pontos segue o modo: no modo ônibus os pontos aparecem;
-        // nos outros modos eles somem. Não há dois controles — o botão 🚌 da
-        // linha de modos é o único, então nunca ficam dois modos ativos nem
-        // camadas em conflito.
+        // A camada de pontos NÃO depende do modo: os pontos de ônibus aparecem
+        // em todos os modos (ônibus, carro, bicicleta e a pé), para ficarem
+        // sempre destacados no mapa — antes só apareciam no modo ônibus e no
+        // resto o mapa mostrava só os quadradinhos azuis pequenininhos dele.
+        // O modo ônibus continua com 2D e rota a pé; só a visibilidade dos
+        // pins mudou. Tocar num pin abre o popup de horários em qualquer modo.
         function busSyncWithMode() {
-            var want = (mode === 'bus');
-            if (want === busOn) return;
-            busSetOn(want);
+            if (busOn) return;
+            busSetOn(true);
         }
         map.on('moveend', function () {
             if (!busOn) return;
             if (busFetchTimer) clearTimeout(busFetchTimer);
             busFetchTimer = setTimeout(busFetchStops, 600);
         });
+        busSyncWithMode(); // ao abrir, os pontos já aparecem (modo padrão é o ônibus)
 
         // ---- Rota (OSRM) ----
         var navBtn = document.getElementById('navBtn');
@@ -932,7 +934,7 @@
                     stepsEl.appendChild(li);
                 });
                 stepsEl.style.display = 'block';
-                msg(steps.length < 2 ? 'Rota muito curta para navegar.' : (mode === 'bus' ? 'Trajeto a pé até o destino. Os pontos 🚌 estão no mapa — toque num ponto para ver os horários.' : 'Rota traçada. Toque em ▶ start para sair.'));
+                msg(steps.length < 2 ? 'Rota muito curta para navegar.' : (mode === 'bus' ? 'Trajeto a pé até o destino. Os pontos 🚌 estão no mapa — toque num ponto para ver os horários.' : 'Rota traçada. Toque em iniciar para sair.'));
                 return true;
             } catch (e) {
                 if (myToken !== routeToken) return false;
@@ -1207,7 +1209,7 @@
                 if (document.exitFullscreen) document.exitFullscreen();
                 else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
             }
-            navBtn.textContent = '▶ start';
+            navBtn.textContent = 'iniciar';
             navBtn.disabled = !(navSteps && navSteps.length >= 2);
             msg('Navegação parada.');
         }
