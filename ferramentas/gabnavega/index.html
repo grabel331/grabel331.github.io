@@ -37,16 +37,23 @@
            mais para a esquerda, sem cobrir o mapa inteiro. */
         .route-panel {
             position: fixed; bottom: 10px; right: 10px; top: auto; left: auto; z-index: 1000; width: min(560px, calc(100vw - 20px)); max-width: calc(100vw - 20px);
-            background: rgba(30, 41, 59, 0.95); color: #f1f5f9; border: 1px solid rgba(255,255,255,0.22);
-            border-radius: 14px; padding: 12px; box-shadow: 0 8px 24px rgba(0,0,0,0.5);
-            backdrop-filter: blur(8px); max-height: calc(100vh - 70px); overflow-y: auto;
+            /* Vidro fosco claro, como o player de Músicas: o mapa aparece
+               levemente por baixo da janela. Texto escuro para manter o
+               contraste com o fundo claro. Os botões continuam sólidos. */
+            background: rgba(255, 255, 255, 0.62); color: #0f172a; border: 1px solid rgba(255,255,255,0.65);
+            border-radius: 14px; padding: 12px; box-shadow: 0 8px 24px rgba(0,0,0,0.35);
+            -webkit-backdrop-filter: blur(14px) saturate(1.2);
+            backdrop-filter: blur(14px) saturate(1.2); max-height: calc(100vh - 70px); overflow-y: auto;
         }
         .route-panel h1 { font-size: 1.05rem; margin-bottom: 8px; }
         .route-panel h1 small { font-weight: 400; opacity: 0.7; font-size: 0.75rem; }
         .field { position: relative; margin-bottom: 6px; }
         .field input {
             width: 100%; padding: 9px 10px; border-radius: 9px; font: inherit; font-size: 0.9rem;
-            border: 1px solid rgba(255,255,255,0.25); background: rgba(255,255,255,0.12); color: #fff;
+            /* Preta como estava: antes o fundo era translúcido e escurecia
+               sobre o painel escuro; no painel claro precisa ser sólida
+               escura para continuar preta e legível. */
+            border: 1px solid rgba(255,255,255,0.25); background: rgba(15, 23, 42, 0.95); color: #fff;
         }
         .field input::placeholder { color: rgba(255,255,255,0.55); }
         .field input:focus { outline: none; border-color: #10b981; }
@@ -95,30 +102,25 @@
         .bus-line .bus-head { font-size: 0.8rem; opacity: 0.8; }
         .bus-times { font-weight: 700; }
         .bus-note { display: block; font-size: 0.72rem; opacity: 0.65; margin-top: 6px; }
-        .gps-btn { font-size: 1.25rem; padding: 10px 6px; }
         .go-btn {
             width: 100%; padding: 12px; border: none; border-radius: 999px; font: inherit; font-weight: 700;
             font-size: 1.4rem; background: #10b981; color: #fff; cursor: pointer; margin-bottom: 6px;
         }
         .go-btn:hover { background: #059669; }
         .go-btn:disabled { opacity: 0.5; cursor: default; }
-        /* Linha de baixo do painel, tudo numa linha só: localizar, Traçador
-           de Rotas e Partir (ação principal, verde, bem visível). */
+        /* Linha de baixo do painel, tudo numa linha só: Traçador de Rotas,
+           Partir ("▶ start", no centro, ação principal, verde, bem visível)
+           e o pin 📍 para buscar a própria localização. */
         .controls-row { display: flex; gap: 6px; margin-bottom: 6px; align-items: stretch; }
         .controls-row .panel-compass {
             flex: 0 0 48px; width: 48px; height: 48px; border-radius: 50%;
             font-size: 1.4rem; padding: 0; display: flex; align-items: center; justify-content: center;
         }
-        .controls-row .tracer-btn { flex: 2; text-align: center; font-size: 0.9rem; white-space: nowrap; overflow: hidden; }
-        .controls-row .go-btn { flex: 1; width: auto; margin-bottom: 0; }
+        .controls-row .tracer-btn { flex: 1; text-align: center; font-size: 0.8rem; white-space: nowrap; overflow: hidden; }
+        .controls-row .go-btn { flex: 2; width: auto; margin-bottom: 0; font-size: 1.1rem; }
         /* Linha da origem (GPS) e botões de opção */
         .origin-line { font-size: 0.85rem; opacity: 0.9; margin-bottom: 6px; }
         .origin-line b { font-weight: 700; }
-        .gps-btn {
-            width: 100%; text-align: center; margin-bottom: 6px;
-            background: #2563eb; border-color: #2563eb; color: #fff;
-        }
-        .gps-btn:hover { background: #1d4ed8; }
         /* Janelinha do Traçador de Rotas (endereço A e B) */
         .modal-overlay {
             position: fixed; inset: 0; z-index: 2000; display: none;
@@ -142,15 +144,15 @@
         .summary span { opacity: 0.75; font-weight: 400; }
         .steps { list-style: none; display: none; }
         .steps li {
-            padding: 8px 6px; border-bottom: 1px solid rgba(255,255,255,0.1);
+            padding: 8px 6px; border-bottom: 1px solid rgba(15,23,42,0.12);
             font-size: 0.85rem; cursor: pointer; line-height: 1.4;
         }
         .steps li:hover { background: rgba(16,185,129,0.2); }
         .steps li b { font-weight: 700; }
         .steps li small { opacity: 0.7; }
         .msg { font-size: 0.85rem; opacity: 0.8; margin-top: 4px; min-height: 1.1em; }
-        .credits { font-size: 0.7rem; opacity: 0.6; margin-top: 8px; line-height: 1.5; }
-        .credits a { color: #93c5fd; }
+        .credits { font-size: 0.7rem; opacity: 0.75; margin-top: 8px; line-height: 1.5; }
+        .credits a { color: #1d4ed8; }
         /* Faixa da navegação (modo dirigindo) */
         .nav-banner {
             position: fixed; top: 52px; left: 50%; transform: translateX(-50%); z-index: 1002;
@@ -205,7 +207,8 @@
            .panel-compass): não tem mais botão solto no mapa. */
         @media (max-width: 640px) {
             .route-panel { bottom: 10px; right: 10px; left: auto; width: min(560px, calc(100vw - 20px)); max-height: 46vh; }
-            .controls-row .tracer-btn { font-size: 0.8rem; }
+            .controls-row .tracer-btn { font-size: 0.72rem; }
+            .controls-row .go-btn { font-size: 1rem; }
         }
         #map .leaflet-top { top: 52px; }
     </style>
@@ -255,7 +258,6 @@
             <input type="text" id="toInput" placeholder="Para onde você quer ir?" autocomplete="off">
             <div class="sugg" id="toSugg"></div>
         </div>
-        <button class="ui-btn gps-btn" id="gpsBtn" style="display:none" title="Ativar GPS" aria-label="Ativar GPS">📍</button>
         <div class="row">
             <button class="ui-btn mode-btn active" data-mode="driving" title="Carro" aria-label="Carro">🚗</button>
             <button class="ui-btn mode-btn" data-mode="cycling" title="Bicicleta" aria-label="Bicicleta">🚲</button>
@@ -263,9 +265,9 @@
             <button class="ui-btn mode-btn" data-mode="bus" title="Ônibus" aria-label="Ônibus">🚌</button>
         </div>
         <div class="controls-row">
-            <button class="ui-btn panel-compass" id="compassBtn" title="Ir para minha localização atual" aria-label="Ir para minha localização atual">🎯</button>
             <button class="ui-btn tracer-btn" id="tracerBtn" title="Traçador de Rotas — endereços A e B" aria-label="Traçador de Rotas">🛣️ Traçador de Rotas</button>
-            <button class="go-btn" id="navBtn" disabled title="Partir — começar a navegação" aria-label="Partir">▶️</button>
+            <button class="go-btn" id="navBtn" disabled title="Start — começar a navegação" aria-label="Start">▶ start</button>
+            <button class="ui-btn panel-compass" id="compassBtn" title="Ir para minha localização atual" aria-label="Ir para minha localização atual">📍</button>
         </div>
         <div class="msg" id="msg">Digite para onde você quer ir.</div>
         <div class="summary" id="summary"></div>
@@ -449,10 +451,6 @@
             var el = document.getElementById('originName');
             if (el) el.textContent = fromPt ? fromPt.name : '—';
         }
-        function setGpsActive(active) {
-            var btn = document.getElementById('gpsBtn');
-            if (btn) btn.style.display = active ? 'none' : 'block';
-        }
         function setFrom(p) {
             fromPt = p;
             if (popAInput) popAInput.value = p.name;
@@ -460,8 +458,6 @@
             fromMarker = L.marker([p.lat, p.lon], { title: 'Origem' }).addTo(map).bindPopup('🟢 Origem: ' + p.name);
             map.setView([p.lat, p.lon], Math.max(map.getZoom(), 13));
             updateOriginLabel();
-            // GPS ativo só quando a origem é a localização atual.
-            setGpsActive(p.name === 'Minha localização');
             msg('Origem marcada. Agora marque o destino.');
             // A rota já vem traçada sozinha (o GPS entende): se já tem destino, traça.
             if (toPt && !quietPoints) drawRoute();
@@ -503,10 +499,8 @@
                 map.setView([pos.coords.latitude, pos.coords.longitude], 16);
             }, function (err) { msg(geoErrorMessage(err)); }, GEO_OPTS);
         }
-        // Bússola no painel: vai para a localização atual.
+        // Pin 📍 no painel: vai para a localização atual (é ele que ativa o GPS).
         document.getElementById('compassBtn').addEventListener('click', goToMyLocation);
-        // Botão "Ativar GPS" (aparece quando o GPS não está ativo).
-        document.getElementById('gpsBtn').addEventListener('click', goToMyLocation);
         // Janelinha do Traçador de Rotas (endereço A e B).
         var tracerModal = document.getElementById('tracerModal');
         var popMsgEl = document.getElementById('popMsg');
@@ -549,7 +543,7 @@
             quietPoints = false;
             if (!fromPt || !toPt) { popMsg('Digite os dois endereços primeiro (A e B).'); return; }
             var ok = await drawRoute();
-            if (ok) { popMsg('Rota traçada. Toque em ▶️ para sair.'); closeTracer(); }
+            if (ok) { popMsg('Rota traçada. Toque em ▶ start para sair.'); closeTracer(); }
             else popMsg(msgEl.textContent); // mostra na janelinha o motivo (mesmo lugar, sem rota...)
         });
         // Busca no painel principal: só o destino (a origem é o GPS).
@@ -895,7 +889,7 @@
                     stepsEl.appendChild(li);
                 });
                 stepsEl.style.display = 'block';
-                msg(steps.length < 2 ? 'Rota muito curta para navegar.' : (mode === 'bus' ? 'Trajeto a pé até o destino. Os pontos 🚌 estão no mapa — toque num ponto para ver os horários.' : 'Rota traçada. Toque em ▶️ para sair.'));
+                msg(steps.length < 2 ? 'Rota muito curta para navegar.' : (mode === 'bus' ? 'Trajeto a pé até o destino. Os pontos 🚌 estão no mapa — toque num ponto para ver os horários.' : 'Rota traçada. Toque em ▶ start para sair.'));
                 return true;
             } catch (e) {
                 if (myToken !== routeToken) return false;
@@ -1170,7 +1164,7 @@
                 if (document.exitFullscreen) document.exitFullscreen();
                 else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
             }
-            navBtn.textContent = '▶️';
+            navBtn.textContent = '▶ start';
             navBtn.disabled = !(navSteps && navSteps.length >= 2);
             msg('Navegação parada.');
         }
@@ -1318,14 +1312,12 @@
         // o site pede a localização ao abrir, para a viagem partir de onde
         // você está. Não tem destino padrão: a caixinha começa vazia, "Para
         // onde você quer ir?", e a rota só aparece quando você digita o
-        // destino. Sem a localização, a viagem não começa — aparece o botão
-        // "Ativar GPS" para liberar. O botão "Traçador de Rotas" abre a
-        // janelinha com endereço A e B.
+        // destino. Sem a localização, a viagem não começa — toque em 📍 para
+        // liberar. O botão "Traçador de Rotas" abre a janelinha com endereço A e B.
         function requestGps() {
             if (!navigator.geolocation) {
                 document.getElementById('originName').textContent = 'ative o GPS';
                 msg('Este navegador não permite pegar sua localização. Toque em 📍 ou digite outro endereço.');
-                setGpsActive(false);
                 return;
             }
             msg('Pedindo sua localização…');
@@ -1334,8 +1326,7 @@
                 map.setView([pos.coords.latitude, pos.coords.longitude], 14);
             }, function (err) {
                 document.getElementById('originName').textContent = 'ative o GPS';
-                msg(geoErrorMessage(err) + ' Toque em 📍 ou no alvo 🎯 para tentar de novo.');
-                setGpsActive(false);
+                msg(geoErrorMessage(err) + ' Toque em 📍 para tentar de novo.');
             }, GEO_OPTS);
         }
         requestGps();
