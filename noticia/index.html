@@ -211,8 +211,13 @@
         try { x = cs.getPropertyValue(nome).trim(); } catch (e) {}
         return x || padrao;
       }
+      var bg = v('--gp-bg', '#0b2545');
+      /* O tema Estrelas tem fundo transparente (o canvas de estrelas fica
+         atrás da página). Dentro do iframe não há canvas, então transparente
+         vira branco e o texto claro some — usa o céu escuro das estrelas. */
+      if (bg === 'transparent' || bg === 'rgba(0, 0, 0, 0)') bg = '#0a0a10';
       return {
-        bg: v('--gp-bg', '#0b2545'),
+        bg: bg,
         text: v('--gp-text', '#ffffff'),
         muted: v('--gp-muted', '#cbd5e1'),
         card: v('--gp-card', '#134074'),
