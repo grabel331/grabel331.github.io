@@ -60,8 +60,6 @@
            do site continua como está. */
         .route-panel .ui-btn, .modal-card .ui-btn, .nav-banner .ui-btn { border-radius: 999px; }
         .mode-btn { font-size: 1.25rem; padding: 10px 6px; }
-        .bus-btn { font-size: 1.25rem; padding: 10px 6px; }
-        .bus-btn.active { background: #10b981; border-color: #10b981; color: #fff; }
         /* Marcador de ponto de ônibus no mapa (ícone 🚌 redondo) */
         .bus-stop-icon {
             background: rgba(15, 23, 42, 0.92); border: 1px solid rgba(255,255,255,0.4);
@@ -240,7 +238,7 @@
             <button class="ui-btn mode-btn active" data-mode="driving" title="Carro" aria-label="Carro">🚗</button>
             <button class="ui-btn mode-btn" data-mode="cycling" title="Bicicleta" aria-label="Bicicleta">🚲</button>
             <button class="ui-btn mode-btn" data-mode="foot" title="A pé" aria-label="A pé">🚶</button>
-            <button class="ui-btn bus-btn" id="busBtn" title="Ônibus — pontos e horários" aria-label="Ônibus">🚌</button>
+            <button class="ui-btn mode-btn" data-mode="bus" title="Ônibus" aria-label="Ônibus">🚌</button>
         </div>
         <div class="controls-row">
             <button class="ui-btn panel-compass" id="compassBtn" title="Ir para minha localização atual" aria-label="Ir para minha localização atual">🎯</button>
@@ -328,14 +326,48 @@
                 else if (onNotFound) onNotFound('Não achei esse endereço. Confira e tente de novo.');
             });
         }
+        // ---- Busca perto de você: os mais próximos primeiro ----
+        // Antes, "centro" trazia o centro de outra cidade ou outro país na
+        // frente. Agora a referência é a sua localização (GPS) quando ela
+        // existe, e o centro do mapa quando não existe: o Nominatim recebe
+        // uma caixa (viewbox) ao redor da referência, e a lista é ordenada
+        // pela distância antes de aparecer. Vale para o destino e para os
+        // campos A e B da janelinha.
+        function searchRef() {
+            if (fromPt && fromPt.name === 'Minha localização') return { lat: fromPt.lat, lon: fromPt.lon };
+            var c = map.getCenter();
+            return { lat: c.lat, lon: c.lng };
+        }
+        function distKm(lat1, lon1, lat2, lon2) {
+            var R = 6371, dLa = (lat2 - lat1) * Math.PI / 180, dLo = (lon2 - lon1) * Math.PI / 180;
+            var a = Math.sin(dLa / 2) * Math.sin(dLa / 2) + Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) * Math.sin(dLo / 2) * Math.sin(dLo / 2);
+            return 2 * R * Math.asin(Math.sqrt(a));
+        }
+        // URL do Nominatim com a caixa ao redor da referência (sem bounded:
+        // o que está fora ainda aparece, só fica depois).
+        function nominatimUrl(q, limit) {
+            var r = searchRef();
+            var d = 0.5; // ~55 km ao redor da referência
+            var vb = (r.lon - d) + ',' + (r.lat + d) + ',' + (r.lon + d) + ',' + (r.lat - d);
+            return 'https://nominatim.openstreetmap.org/search?format=json&q=' + encodeURIComponent(q) + '&countrycodes=br&limit=' + limit + '&addressdetails=0&viewbox=' + vb;
+        }
+        // Ordena os resultados pela distância da referência (o mais perto
+        // primeiro). Essa ordenação é a garantia: mesmo que o Nominatim
+        // devolva outra cidade na frente, a lista começa por perto.
+        function sortByDistance(data) {
+            var r = searchRef();
+            return data.slice().sort(function (a, b) {
+                return distKm(r.lat, r.lon, parseFloat(a.lat), parseFloat(a.lon)) - distKm(r.lat, r.lon, parseFloat(b.lat), parseFloat(b.lon));
+            });
+        }
         // Busca o primeiro resultado de um endereço (para o Enter e para a
         // janelinha A/B quando o endereço foi digitado sem escolher na lista).
         async function geocodeFirst(q) {
             try {
-                var res = await fetch('https://nominatim.openstreetmap.org/search?format=json&q=' + encodeURIComponent(q) + '&countrycodes=br&limit=1&addressdetails=0');
+                var res = await fetch(nominatimUrl(q, 10));
                 var data = await res.json();
                 if (data && data.length) {
-                    var d = data[0];
+                    var d = sortByDistance(data)[0];
                     return { lat: parseFloat(d.lat), lon: parseFloat(d.lon), name: d.display_name.split(',').slice(0, 3).join(',') };
                 }
             } catch (e) { /* sem rede: ignora */ }
@@ -343,11 +375,12 @@
         }
         async function searchSugg(q, suggBox, onPick) {
             try {
-                var res = await fetch('https://nominatim.openstreetmap.org/search?format=json&q=' + encodeURIComponent(q) + '&countrycodes=br&limit=6&addressdetails=0', {
+                var res = await fetch(nominatimUrl(q, 10), {
                     headers: { 'Accept': 'application/json' }
                 });
                 var data = await res.json();
                 if (!data.length) { suggBox.style.display = 'none'; suggBox.innerHTML = ''; return; }
+                data = sortByDistance(data).slice(0, 6);
                 suggBox.innerHTML = '';
                 var seen = {};
                 data.forEach(function (d) {
@@ -501,10 +534,15 @@
         bindSearch(toInput, toSugg, function (p) { setTo(p); }, msg);
         document.querySelectorAll('.mode-btn').forEach(function (b) {
             b.addEventListener('click', function () {
+                // Modos exclusivos: só um fica ativo por vez. Antes o botão 🚌
+                // de pontos e o modo carro ficavam ligados ao mesmo tempo, e
+                // isso confundia — agora o ônibus é um modo como os outros.
                 document.querySelectorAll('.mode-btn').forEach(function (x) { x.classList.remove('active'); });
                 b.classList.add('active');
                 mode = b.getAttribute('data-mode');
+                busSyncWithMode(); // ônibus: pontos ligados; outros modos: pontos desligados
                 if (fromPt && toPt) drawRoute();
+                else if (mode === 'bus') msg('Modo ônibus: os pontos 🚌 estão no mapa. Toque num ponto para ver os horários.');
             });
         });
 
@@ -697,21 +735,25 @@
         }
         function busSetOn(on) {
             busOn = on;
-            var btn = document.getElementById('busBtn');
-            btn.classList.toggle('active', on);
             if (on) {
                 busLayer.addTo(map);
                 busLastBbox = null;
                 busFetchStops();
-                msg('Pontos de ônibus ligados. Toque num ponto 🚌 para ver os horários.');
             } else {
                 map.removeLayer(busLayer);
                 busClearMarkers();
                 busLastBbox = null;
-                msg('Pontos de ônibus desligados.');
             }
         }
-        document.getElementById('busBtn').addEventListener('click', function () { busSetOn(!busOn); });
+        // A camada de pontos segue o modo: no modo ônibus os pontos aparecem;
+        // nos outros modos eles somem. Não há dois controles — o botão 🚌 da
+        // linha de modos é o único, então nunca ficam dois modos ativos nem
+        // camadas em conflito.
+        function busSyncWithMode() {
+            var want = (mode === 'bus');
+            if (want === busOn) return;
+            busSetOn(want);
+        }
         map.on('moveend', function () {
             if (!busOn) return;
             if (busFetchTimer) clearTimeout(busFetchTimer);
@@ -770,7 +812,11 @@
             msg('Traçando a rota…');
             clearRoute();
             try {
-                var url = 'https://router.project-osrm.org/route/v1/' + mode + '/' +
+                // O OSRM não faz rota de ônibus: no modo ônibus o trajeto é a
+                // pé até o destino, com os pontos 🚌 no mapa e os horários ao
+                // tocar num ponto. Não existe rota de ônibus inventada aqui.
+                var osrmProfile = (mode === 'bus') ? 'foot' : mode;
+                var url = 'https://router.project-osrm.org/route/v1/' + osrmProfile + '/' +
                     fromPt.lon + ',' + fromPt.lat + ';' + toPt.lon + ',' + toPt.lat +
                     '?overview=full&geometries=geojson&steps=true';
                 // Se o servidor de rotas demorar demais, desiste e avisa (antes
@@ -822,7 +868,7 @@
                     stepsEl.appendChild(li);
                 });
                 stepsEl.style.display = 'block';
-                msg(steps.length < 2 ? 'Rota muito curta para navegar.' : 'Rota traçada. Toque em ▶️ para sair.');
+                msg(steps.length < 2 ? 'Rota muito curta para navegar.' : (mode === 'bus' ? 'Trajeto a pé até o destino. Os pontos 🚌 estão no mapa — toque num ponto para ver os horários.' : 'Rota traçada. Toque em ▶️ para sair.'));
                 return true;
             } catch (e) {
                 if (myToken !== routeToken) return false;
@@ -1055,9 +1101,12 @@
             document.querySelectorAll('.mode-btn').forEach(function (b) { b.disabled = true; });
             document.getElementById('tracerBtn').disabled = true;
             // Vista 3D (dirigindo) no lugar da vista de cima. Se o mapa 3D não
-            // carregou, segue em 2D em vez de ficar com a tela preta.
-            nav3d = (typeof maplibregl !== 'undefined');
+            // carregou, segue em 2D em vez de ficar com a tela preta. No modo
+            // ônibus não tem 3D: fica só o 2D, com a posição dele, o trajeto
+            // e os pontos no mapa — e o botão de trocar a vista some.
+            nav3d = (mode !== 'bus') && (typeof maplibregl !== 'undefined');
             document.getElementById('viewBtn').textContent = nav3d ? '🗺️' : '🧊';
+            document.getElementById('viewBtn').style.display = (mode === 'bus') ? 'none' : '';
             if (nav3d) { initMap3d(); showMap3d(); }
             else showMap2d();
             msg('Navegação ligada. Siga a seta azul.');
@@ -1089,6 +1138,7 @@
             toInput.disabled = false;
             document.querySelectorAll('.mode-btn').forEach(function (b) { b.disabled = false; });
             document.getElementById('tracerBtn').disabled = false;
+            document.getElementById('viewBtn').style.display = '';
             if (fsByNav && isFullscreen()) {
                 if (document.exitFullscreen) document.exitFullscreen();
                 else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
