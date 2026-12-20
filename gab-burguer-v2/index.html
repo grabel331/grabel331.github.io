@@ -89,17 +89,19 @@
       text-shadow: 0 1px 3px #000; pointer-events: none;
     }
     #floatLayer { position: absolute; inset: 0; pointer-events: none; overflow: hidden; z-index: 4; }
-    /* GB2: textos de pontuação no topo, embaixo do HUD (corações) — antes
-       ficavam no meio da tela e tapavam as moedas e os obstáculos. */
+    /* GB2: textos de pontuação no canto superior direito, embaixo dos
+       corações — antes ficavam no meio da tela e tapavam as moedas e os
+       obstáculos. Descem um pouco ao sumir, para não subir para cima dos
+       corações. */
     .float-txt {
-      position: absolute; left: 0; right: 0; text-align: center;
+      position: absolute; right: 8px; text-align: right;
       font-weight: bold; font-size: 20px; color: #fff;
       text-shadow: 0 1px 4px #000, 0 0 8px rgba(0,0,0,0.5);
-      animation: floatUp 0.9s ease-out forwards; white-space: nowrap;
+      animation: floatScore 0.9s ease-out forwards; white-space: nowrap;
     }
-    @keyframes floatUp {
+    @keyframes floatScore {
       from { opacity: 1; transform: translateY(0); }
-      to { opacity: 0; transform: translateY(-20px); }
+      to { opacity: 0; transform: translateY(12px); }
     }
     .overlay {
       position: absolute; inset: 0; z-index: 5;
@@ -2844,10 +2846,11 @@ function addFloat(text) {
   const s = document.createElement('span');
   s.className = 'float-txt';
   s.textContent = text;
-  // GB2: no topo, embaixo do HUD (corações) — empilha para baixo quando
-  // vários aparecem juntos, para não tapar a pista nem os obstáculos.
+  // GB2: no canto superior direito, embaixo dos corações — empilha para
+  // baixo quando vários aparecem juntos, para não tapar a pista nem os
+  // obstáculos.
   const n = layer.querySelectorAll('.float-txt').length;
-  s.style.top = (80 + n * 26) + 'px';
+  s.style.top = (44 + n * 26) + 'px';
   layer.appendChild(s);
   setTimeout(() => { if (s.parentNode) s.parentNode.removeChild(s); }, 950);
 }
