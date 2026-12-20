@@ -317,6 +317,7 @@ function newState() {
     coins: 0, bottles: 0, level: 1,
     hearts: MAX_HEARTS, score: 0, dist: 0, nextHeartAt: 450, nextTrampAt: 400, recentTypes: [],
     flying: false, flyDist: 0, flyTarget: 75, flyPeak: 6.5, // GB2: voo do trampolim
+    flipT: 0, flipDur: 0.6, spinT: 0, spinDir: 1, // GB2: animação estilo Crash (cambalhota, giradinha)
     magnetT: 0, shieldT: 0, slowT: 0, multT: 0, feverT: 0,
     dustT: 0, streakT: 0, leafT: 0, birdT: 0,
     streaks: [], leaves: [], birds: [],
@@ -324,6 +325,7 @@ function newState() {
     objects: [], scenery: [], dashes: [], clouds: [],
     spawnT: 0, decorT: 0, bathT: 0, bathPending: false,
     invulnT: 0, bathTimer: 0, runPhase: 0, milestone: 0, bathLane: null, ambT: 0,
+    lastTrafficDist: -999, // GB2: semáforo espaçado (não um atrás do outro)
     fullT: 0, slowFactor: 1, missedBaths: 0, explodeT: 0, dyingT: 0, particles: [], blood: [],
     muted: false, threeOK: false
   };
@@ -364,26 +366,27 @@ let M = null;
 function initMaterials() {
   M = {
   asphalt: mat(0x4a4a55), asphaltLight: mat(0x5a5a66),
-  sand: mat(0xf2d8a7), sea: mat(0x1d8a99), seaLight: mat(0x2a9d8f),
+  sand: mat(0xf2d8a7), sea: mat(0x1e8fd0), seaLight: mat(0x4db8e8), // mar AZUL (antes cinza-esverdeado)
   white: mat(0xffffff), yellow: mat(0xffd93d), red: mat(0xe63946),
   skin: mat(0xc98d5f), hair: mat(0x222222), tank: mat(0xef5d4e), // regata CORAL (foto do Gabriel)
   shorts: mat(0x1a1a1a), blue: mat(0x118ab2), dark: mat(0x222831), // bermuda PRETA (foto do Gabriel)
   green: mat(0x2e9e4f), greenDark: mat(0x1e7a38), trunk: mat(0x8a5a2b),
   bun: mat(0xe8a34c), patty: mat(0x6b3a1f), lettuce: mat(0x7bc043),
   trainRed: mat(0xd62828), trainSilver: mat(0xd9d9d9), glass: mat(0x9fd8f7),
-  crab: mat(0xe63946), carBlue: mat(0x2a6fdb), carYellow: mat(0xffb703),
+  crab: mat(0xe63946), crabPink: mat(0xff6b9d), carBlue: mat(0x2a6fdb), carYellow: mat(0xffb703),
   starfish: mat(0xff7b54), octopus: mat(0x9b5de5), jellyfish: mat(0xf15bb5), // novos seres marinhos (menos caranguejo)
   bathWhite: mat(0xf8f9fa), bathBlue: mat(0x118ab2),
   windowDark: mat(0x2b3a4a), tire: mat(0x1a1a1a), roof: mat(0x8d99ae),
   // v4: paleta das ruas do centro histórico
   cobble: mat(0xbdbdb4), sidewalk: mat(0x9d9d94), curbY: mat(0xe9c46a),
   bikeRed: mat(0xb8543f), boardwalk: mat(0x8f8f86), sandL: mat(0xe8d6a4),
-  seaCalm: mat(0x7d9b8f), seaDeep: mat(0x648a7e), pierWood: mat(0x8a6a45),
+  seaCalm: mat(0x2a9fd8), seaDeep: mat(0x1565a8), pierWood: mat(0x8a6a45),
   clay: mat(0xb5651d), clayDark: mat(0x9a4e1a), cream: mat(0xf5eeda),
   paleY: mat(0xf2d38a), ochre: mat(0xd9a441), terra: mat(0xc96f4a),
   wallW: mat(0xf7f3e8), doorD: mat(0x4a3226), shutR: mat(0xa83232),
   grilleD: mat(0x222222), poleW: mat(0x6b4a2f), wireD: mat(0x1a1a1a),
-  churchY: mat(0xf2d38a), grass: mat(0x6a9a52), leafD: mat(0x2e6b34),
+  churchY: mat(0xf2d38a), grass: mat(0x4a7a3a), leafD: mat(0x2e6b34), // mata verde ESCURA
+  treeLeaf: mat(0x1e5c2e), treeLeaf2: mat(0x2a6b35), // copas das árvores da mata
   boatW: mat(0xf7f7f2), boatB: mat(0x118ab2),
   shopPink: mat(0xe85d75), shopGreen: mat(0x06a77d), awnBlack: mat(0x222831),
   hotelY: mat(0xefe3a8), signD: mat(0x222831), benchW: mat(0x8a6a45),
@@ -528,10 +531,14 @@ function seaTexture() {
   const cv = document.createElement('canvas');
   cv.width = 256; cv.height = 256;
   const c = cv.getContext('2d');
-  c.fillStyle = '#7d9b8f'; c.fillRect(0, 0, 256, 256);
+  c.fillStyle = '#1e8fd0'; c.fillRect(0, 0, 256, 256); // mar azul de verdade
   c.fillStyle = 'rgba(255,255,255,0.18)';
   for (let i = 0; i < 14; i++) {
     c.fillRect(0, Math.random() * 256, 256, 2 + Math.random() * 3);
+  }
+  c.fillStyle = 'rgba(10,80,140,0.25)';
+  for (let i = 0; i < 8; i++) {
+    c.fillRect(0, Math.random() * 256, 256, 3 + Math.random() * 4);
   }
   const tex = new THREE.CanvasTexture(cv);
   tex.wrapS = THREE.RepeatWrapping; tex.wrapT = THREE.RepeatWrapping;
@@ -624,16 +631,18 @@ function initThree() {
 }
 
 function buildWorld() {
-  // Chão de areia à direita da pista e faixa de areia à esquerda (v5: textura de areia).
-  const ground = new THREE.Mesh(new THREE.PlaneGeometry(76, 170),
+  // Chão de areia à direita da pista e faixa de areia larga à esquerda (praia,
+  // v5: textura de areia). O mar fica mais longe, com a areia entre o calçadão e a água.
+  // Mais areia: a faixa de praia é larga, o mar fica mais longe.
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(88, 170),
     new THREE.MeshLambertMaterial({ map: sandTexture() }));
-  ground.rotation.x = -Math.PI / 2; ground.position.set(25, -0.02, -55);
+  ground.rotation.x = -Math.PI / 2; ground.position.set(20.5, -0.02, -55);
   ground.receiveShadow = true; scene.add(ground);
-  // Mar calmo (cinza-esverdeado, sem ondas) à esquerda (v5: listras que se movem).
+  // Mar AZUL à esquerda (listras que se movem).
   seaTex = seaTexture();
   const sea = new THREE.Mesh(new THREE.PlaneGeometry(90, 170),
     new THREE.MeshLambertMaterial({ map: seaTex }));
-  sea.rotation.x = -Math.PI / 2; sea.position.set(-58, 0.0, -55);
+  sea.rotation.x = -Math.PI / 2; sea.position.set(-68, 0.0, -55);
   sea.receiveShadow = true; scene.add(sea);
   const seaDeep = new THREE.Mesh(new THREE.PlaneGeometry(40, 170), M.seaDeep);
   seaDeep.rotation.x = -Math.PI / 2; seaDeep.position.set(-95, -0.01, -55);
@@ -654,16 +663,10 @@ function buildWorld() {
   // Ciclofaixa vermelha desbotada entre a pista e o calçadão, à esquerda.
   const bike = box(1.4, 0.1, 170, M.bikeRed, -7.8, 0.05, -60, false);
   bike.receiveShadow = true; scene.add(bike);
-  // Calçadão largo (cinza) à beira-mar.
+  // Calçadão largo (cinza) à beira-mar. Sem cerca aqui: é praia aberta,
+  // com areia até a água (a Rio-Santos é mar de um lado, morros do outro).
   const board = box(3.6, 0.14, 170, M.boardwalk, -10.6, 0.07, -60, false);
   board.receiveShadow = true; scene.add(board);
-  // Mureta de pedra + grade preta em X sobre o mar.
-  scene.add(box(0.35, 0.7, 170, M.sidewalk, -12.55, 0.35, -60, false));
-  for (let z = -140; z < 12; z += 4) {
-    scene.add(box(0.08, 0.8, 0.08, M.grilleD, -12.55, 1.05, z, false));
-    const d1 = box(0.05, 1.15, 0.05, M.grilleD, -12.55, 1.05, z + 2, false);
-    d1.rotation.x = 0.55; scene.add(d1);
-  }
   // Faixa verde ao pé dos morros, à direita.
   const hillBase = new THREE.Mesh(new THREE.PlaneGeometry(30, 170), M.grass);
   hillBase.rotation.x = -Math.PI / 2; hillBase.position.set(28, 0.0, -60);
@@ -700,15 +703,24 @@ function buildWorld() {
     const b = makeBird();
     b.position.set(-30 + Math.random() * 60, 13 + Math.random() * 6, -40 - Math.random() * 40);
     scene.add(b);
-    state.birds.push({ mesh: b, speed: 1.5 + Math.random() * 1.5, phase: Math.random() * 6 });
+    state.birds.push({ mesh: b, speed: 0.5 + Math.random() * 0.5, phase: Math.random() * 6 }); // GB2: gaivotas devagar, como o resto do cenário
   }
   // Morros verdes à direita (a serra) e Ilhabela do outro lado do canal, à esquerda.
+  // GB2: cumeada ondulada — os morros sobem e descem ao longe, como a Rio-Santos
+  // (a pista fica reta, o relevo é só cenário de fundo). Mais morros e mais para
+  // o canto direito, com uma fileira distante maior para dar profundidade.
   const mtnCols = [0x5b8a72, 0x4a7a62, 0x6a9a7e];
-  for (let i = 0; i < 8; i++) {
-    const h = 18 + Math.random() * 16;
-    const mtn = cone(12 + Math.random() * 10, h, mat(mtnCols[i % 3]), 24 + i * 9, h / 2 - 1, -75 - Math.random() * 18, 7);
+  for (let i = 0; i < 12; i++) {
+    const h = 20 + 12 * Math.sin(i * 0.9) + Math.random() * 10; // sobe e desce
+    const mtn = cone(12 + Math.random() * 10, h, mat(mtnCols[i % 3]), 24 + i * 8.5, h / 2 - 1, -75 - Math.random() * 18, 7);
     mtn.castShadow = false; mtn.receiveShadow = false;
     scene.add(mtn);
+  }
+  for (let i = 0; i < 6; i++) {
+    const h = 30 + 10 * Math.sin(i * 1.1 + 2) + Math.random() * 8;
+    const far = cone(16 + Math.random() * 10, h, mat(0x557a6e), 45 + i * 14, h / 2 - 1, -105 - Math.random() * 12, 7);
+    far.castShadow = false; far.receiveShadow = false;
+    scene.add(far);
   }
   for (let i = 0; i < 6; i++) {
     const h = 12 + Math.random() * 10;
@@ -716,12 +728,12 @@ function buildWorld() {
     isl.castShadow = false; isl.receiveShadow = false;
     scene.add(isl);
   }
-  // Espuma branca na beira da areia.
+  // Espuma branca na beira da areia (nova linha d'água, mais longe).
   const foamMat = new THREE.MeshLambertMaterial({ color: 0xffffff, transparent: true, opacity: 0.55 });
   for (const fz of [-20, -50, -80, -110]) {
     const foam = new THREE.Mesh(new THREE.PlaneGeometry(1.4, 9), foamMat);
     foam.rotation.x = -Math.PI / 2;
-    foam.position.set(-12.4, 0.02, fz);
+    foam.position.set(-22.5, 0.02, fz);
     scene.add(foam);
   }
   // Nuvens baixas sobre os morros + navio vermelho longe no mar.
@@ -736,9 +748,12 @@ function buildWorld() {
   for (let z = -90; z < 8; z += 7) {
     if (Math.random() < 0.75) spawnScenery(z);
   }
-  // Gente ambiente já andando nas calçadas.
+  // Gente ambiente já andando nas calçadas + ciclistas já na ciclovia.
   for (let z = -80; z < 8; z += 18) {
     if (Math.random() < 0.6) spawnAmbientPed(z);
+  }
+  for (let z = -70; z < 8; z += 35) {
+    if (Math.random() < 0.5) spawnAmbientCyclist(z);
   }
 }
 
@@ -789,12 +804,13 @@ function buildPlayer() {
     const thigh = capsule(0.085, 0.33, M.skin, 0, -0.25, 0);
     const shin = capsule(0.07, 0.31, M.skin, 0, -0.68, 0);
     if (isRight) hip.add(cyl(0.078, 0.078, 0.12, M.tattoo, 0, -0.58, 0, 12)); // tatuagem na panturrilha direita (foto do Gabriel)
-    const foot = new THREE.Group(); // GB2: tênis branco com sola vermelha, arredondado
+    hip.add(cyl(0.075, 0.075, 0.14, M.sneakerW, 0, -0.84, 0, 10)); // meia branca cano baixo
+    const foot = new THREE.Group(); // GB2: sapato PRETO cano baixo, sola branca, arredondado
     foot.position.set(0, -0.9, -0.04);
-    const shoe = sph(0.08, M.sneakerW, 0, 0, 0, 12, 8);
+    const shoe = sph(0.08, M.packBlack, 0, 0, 0, 12, 8);
     shoe.scale.set(1, 0.55, 2.0);
     foot.add(shoe);
-    const sole = sph(0.08, M.sneakerR, 0, -0.04, 0, 12, 8);
+    const sole = sph(0.08, M.sneakerW, 0, -0.04, 0, 12, 8);
     sole.scale.set(1.05, 0.3, 2.05);
     foot.add(sole);
     hip.add(thigh); hip.add(shin); hip.add(foot);
@@ -817,25 +833,27 @@ function buildPlayer() {
   const gb2plate = makeTextPlate('GB2', 0.34, 0.13, '#ffffff', '#0b2545');
   gb2plate.position.set(0, 0.22, -0.175); // "GB2" no peito (-z)
   torso.add(gb2plate);
-  const pack = new THREE.Group(); // GB2: mochila preta pequena, baixa (foto do Gabriel)
+  const pack = new THREE.Group(); // GB2: mochila preta QUADRADA, um pouco maior, baixa (foto do Gabriel)
   pack.position.set(0, -0.06, 0.20); // abaixo da linha da barriga, não em cima
-  const packBody = sph(0.17, M.packBlack, 0, 0, 0, 14, 10);
-  packBody.scale.set(1, 1.05, 0.55);
-  pack.add(packBody);
-  const packPocket = sph(0.09, M.packBlack, 0, -0.04, 0.09, 12, 8);
-  packPocket.scale.set(1, 0.85, 0.5);
-  pack.add(packPocket);
-  pack.add(capsule(0.025, 0.19, M.packBlack, -0.12, 0.16, 0)); // alças arredondadas
-  pack.add(capsule(0.025, 0.19, M.packBlack, 0.12, 0.16, 0));
+  pack.add(box(0.44, 0.48, 0.16, M.packBlack, 0, 0, 0)); // corpo quadrado
+  pack.add(box(0.46, 0.1, 0.17, M.packBlack, 0, 0.26, 0)); // aba de cima
+  pack.add(box(0.3, 0.2, 0.06, M.packBlack, 0, -0.06, 0.1)); // bolso da frente
+  // Alças largas que saem do topo da mochila e chegam até a linha do ombro
+  // (antes eram curtas e flutuavam soltas acima da mochila, desconectadas).
+  const strapL = box(0.09, 0.5, 0.03, M.packBlack, -0.13, 0.25, -0.02);
+  strapL.rotation.z = 0.12; pack.add(strapL);
+  const strapR = box(0.09, 0.5, 0.03, M.packBlack, 0.13, 0.25, -0.02);
+  strapR.rotation.z = -0.12; pack.add(strapR);
   torso.add(pack);
   g.add(torso);
   parts.torso = torso; parts.belly = belly;
 
-  // Braços: grupos no ombro.
+  // Braços: grupos no ombro, com ombro redondo (manga da regata) e braço mais grosso.
   function arm(sideX) {
     const sh = new THREE.Group();
     sh.position.set(sideX, 1.6, 0);
-    sh.add(capsule(0.065, 0.42, M.skin, 0, -0.27, 0));
+    sh.add(sph(0.1, M.tank, 0, 0, 0, 12, 10)); // ombro com forma (não é um pauzinho)
+    sh.add(capsule(0.075, 0.42, M.skin, 0, -0.27, 0));
     sh.add(sph(0.08, M.skin, 0, -0.56, 0, 10, 8));
     g.add(sh);
     return sh;
@@ -897,47 +915,94 @@ function makeTrain() {
   g.add(sph(0.12, M.headlight, -0.6, 0.5, 4.05, 10, 8));
   g.add(sph(0.12, M.headlight, 0.6, 0.5, 4.05, 10, 8));
   g.add(box(1.2, 0.25, 2.0, M.roof, 0, 2.15, -1.5)); // ar-condicionado do teto
-  // Rodas / truques (giram).
+  g.add(box(2.02, 0.3, 7.9, M.dark, 0, 0.2, 0)); // saia escura embaixo (o trem não flutua)
+  // Rodas / truques (giram) — para fora do corpo, para aparecerem.
   const wheels = [];
   for (const z of [-2.6, 2.6]) {
-    const wL = wheel(0.35, 0.2, -0.9, 0.35, z); g.add(wL); wheels.push(wL);
-    const wR = wheel(0.35, 0.2, 0.9, 0.35, z); g.add(wR); wheels.push(wR);
+    const wL = wheel(0.35, 0.2, -1.02, 0.35, z); g.add(wL); wheels.push(wL);
+    const wR = wheel(0.35, 0.2, 1.02, 0.35, z); g.add(wR); wheels.push(wR);
   }
   g.userData.wheels = wheels;
   return g;
 }
 function makeCar() {
+  // Carros com modelos diferentes (não só a cor): sedã, picape e van.
   const g = new THREE.Group();
   const color = [M.carBlue, M.carYellow, M.red, M.white][Math.floor(Math.random() * 4)];
-  g.add(box(1.7, 0.55, 3.0, color, 0, 0.5, 0)); // corpo
-  g.add(box(1.5, 0.5, 1.5, M.glass, 0, 1.0, -0.2)); // cabine/vidros
-  g.add(box(1.52, 0.12, 1.52, color, 0, 1.28, -0.2)); // teto
+  const variant = Math.floor(Math.random() * 3); // 0 sedã, 1 picape, 2 van
   const wheels = [];
-  for (const [x, z] of [[-0.85, 1.0], [0.85, 1.0], [-0.85, -1.0], [0.85, -1.0]]) {
+  const wheelZ = variant === 2 ? 1.2 : 1.0;
+  const wheelX = variant === 2 ? 0.92 : 0.88;
+  for (const [x, z] of [[-wheelX, wheelZ], [wheelX, wheelZ], [-wheelX, -wheelZ], [wheelX, -wheelZ]]) {
     const w = wheel(0.32, 0.2, x, 0.32, z);
     g.add(w); wheels.push(w);
   }
   g.userData.wheels = wheels;
-  g.add(box(1.5, 0.15, 0.1, M.yellow, 0, 0.45, 1.52, false)); // farol
-  g.add(sph(0.09, M.headlight, -0.5, 0.45, 1.53, 8, 6)); // faróis acesos
-  g.add(sph(0.09, M.headlight, 0.5, 0.45, 1.53, 8, 6));
+  if (variant === 1) { // picape: cabine na frente + caçamba aberta atrás
+    g.add(box(1.7, 0.5, 3.2, color, 0, 0.5, 0)); // chassi
+    g.add(box(1.6, 0.55, 1.1, color, 0, 1.0, -0.7)); // cabine
+    g.add(box(1.5, 0.45, 0.9, M.glass, 0, 1.0, -0.7, false)); // vidros da cabine
+    g.add(box(1.62, 0.1, 1.1, color, 0, 1.3, -0.7)); // teto da cabine
+    g.add(box(1.6, 0.08, 1.5, M.dark, 0, 0.72, 0.75)); // piso da caçamba
+    for (const s of [-1, 1]) g.add(box(0.08, 0.35, 1.5, color, s * 0.8, 0.9, 0.75)); // laterais da caçamba
+    g.add(box(1.6, 0.35, 0.08, color, 0, 0.9, 1.5)); // tampa traseira
+    g.userData.halfLen = 1.6;
+  } else if (variant === 2) { // van: alta, com janelões
+    g.add(box(1.8, 0.9, 3.4, color, 0, 0.65, 0)); // corpo alto
+    g.add(box(1.7, 0.7, 2.6, M.glass, 0, 1.35, -0.2, false)); // janelões
+    g.add(box(1.82, 0.12, 3.0, color, 0, 1.72, -0.2)); // teto
+    for (const s of [-1, 1]) g.add(box(0.04, 0.15, 2.8, M.white, s * 0.91, 0.9, 0, false)); // faixa lateral
+    g.userData.halfLen = 1.7;
+  } else { // sedã
+    g.add(box(1.7, 0.55, 3.0, color, 0, 0.5, 0)); // corpo
+    g.add(box(1.5, 0.5, 1.5, M.glass, 0, 1.0, -0.2)); // cabine/vidros
+    g.add(box(1.52, 0.12, 1.52, color, 0, 1.28, -0.2)); // teto
+  }
+  // Detalhes comuns: para-choques, grade, retrovisores, faróis.
+  const frontZ = variant === 2 ? 1.72 : variant === 1 ? 1.62 : 1.52;
+  g.add(box(1.72, 0.18, 0.15, M.dark, 0, 0.32, frontZ)); // para-choque dianteiro
+  g.add(box(1.72, 0.18, 0.15, M.dark, 0, 0.32, -frontZ)); // para-choque traseiro
+  g.add(box(1.0, 0.15, 0.06, M.dark, 0, 0.55, frontZ + 0.02, false)); // grade
+  for (const s of [-1, 1]) g.add(box(0.12, 0.08, 0.2, color, s * 0.92, 0.95, 0.3, false)); // retrovisor
+  g.add(box(1.5, 0.15, 0.1, M.yellow, 0, 0.45, frontZ + 0.02, false)); // faixa do farol
+  g.add(sph(0.09, M.headlight, -0.5, 0.45, frontZ + 0.03, 8, 6)); // faróis acesos
+  g.add(sph(0.09, M.headlight, 0.5, 0.45, frontZ + 0.03, 8, 6));
   return g;
 }
-// v5: pedestre é GENTE AMBIENTE da calçada (não é obstáculo): 3 variações.
+// v5: pedestre é GENTE AMBIENTE da calçada (não é obstáculo): homens, mulheres,
+// gordos, magros — corpo com forma (cápsula, não caixa) e braços que balançam.
 function makePedestrian() {
   const g = new THREE.Group();
   const variant = Math.floor(Math.random() * 3); // 0 comum, 1 chapéu, 2 mochila
+  const woman = Math.random() < 0.45; // mulher: cabelo comprido
+  const build = Math.random(); // tipo físico
+  const fat = build < 0.25 ? 1.28 : build < 0.6 ? 1.0 : 0.82; // gordo, normal, magro
   const shirt = [M.blue, M.red, M.green, M.carYellow, M.shirtOrange, M.shirtPurple][Math.floor(Math.random() * 6)];
   const skin = [M.skin, M.skin2, M.skin3][Math.floor(Math.random() * 3)];
   const hairC = [M.hair, M.white, M.dogBrown][Math.floor(Math.random() * 3)];
+  const pants = [M.dark, M.blue, M.dogBrown][Math.floor(Math.random() * 3)];
   const legL = new THREE.Group(); legL.position.set(-0.11, 0.85, 0);
-  legL.add(box(0.15, 0.85, 0.15, M.dark, 0, -0.42, 0));
+  legL.add(capsule(0.075, 0.6, pants, 0, -0.42, 0));
   const legR = new THREE.Group(); legR.position.set(0.11, 0.85, 0);
-  legR.add(box(0.15, 0.85, 0.15, M.dark, 0, -0.42, 0));
+  legR.add(capsule(0.075, 0.6, pants, 0, -0.42, 0));
   g.add(legL); g.add(legR);
-  g.add(box(0.5, 0.6, 0.28, shirt, 0, 1.15, 0));
-  g.add(sph(0.2, skin, 0, 1.68, 0, 14, 10));
-  g.add(sph(0.21, hairC, 0, 1.72, -0.02, 14, 10));
+  const torso = capsule(0.24, 0.25, shirt, 0, 1.15, 0);
+  torso.scale.set(fat, 1, 0.62);
+  g.add(torso);
+  const armL = new THREE.Group(); armL.position.set(-0.28 * fat, 1.42, 0);
+  armL.add(capsule(0.055, 0.4, shirt, 0, -0.24, 0));
+  armL.add(sph(0.06, skin, 0, -0.5, 0, 8, 6));
+  const armR = new THREE.Group(); armR.position.set(0.28 * fat, 1.42, 0);
+  armR.add(capsule(0.055, 0.4, shirt, 0, -0.24, 0));
+  armR.add(sph(0.06, skin, 0, -0.5, 0, 8, 6));
+  g.add(armL); g.add(armR);
+  g.add(sph(0.2, skin, 0, 1.68, 0, 14, 10)); // cabeça
+  const hair = sph(0.21, hairC, 0, 1.72, -0.02, 14, 10);
+  hair.scale.set(1, woman ? 1.15 : 0.85, 1);
+  g.add(hair);
+  if (woman) { // cabelo comprido nas costas
+    g.add(capsule(0.08, 0.35, hairC, 0, 1.45, 0.15));
+  }
   if (variant === 1) { // chapéu de palha
     g.add(cyl(0.3, 0.3, 0.04, M.hatStraw, 0, 1.86, 0, 14));
     g.add(cyl(0.16, 0.18, 0.14, M.hatStraw, 0, 1.94, 0, 12));
@@ -947,6 +1012,7 @@ function makePedestrian() {
     g.add(box(0.36, 0.1, 0.15, M.packBlue, 0, 1.42, 0.2));
   }
   g.userData.legL = legL; g.userData.legR = legR;
+  g.userData.armL = armL; g.userData.armR = armR;
   return g;
 }
 function makeBarrier() {
@@ -967,6 +1033,29 @@ function makeGate() {
 }
 function makeCrab() {
   const g = new THREE.Group();
+  const variant = Math.floor(Math.random() * 2); // 0 caranguejo vermelho, 1 siri rosa (outro MODELO)
+  if (variant === 1) {
+    // Siri rosa: corpo mais largo e achatado, garras maiores, pernas longas e
+    // bem abertas, olhos em hastes — não é só outra cor.
+    const body = sph(0.42, M.crabPink, 0, 0.22, 0, 14, 10);
+    body.scale.set(1.7, 0.45, 1.1);
+    g.add(body);
+    for (const s of [-1, 1]) {
+      g.add(cyl(0.02, 0.02, 0.22, M.crabPink, s * 0.13, 0.5, 0.28, 6)); // haste do olho
+      g.add(sph(0.06, M.white, s * 0.13, 0.62, 0.28, 8, 6));
+      g.add(sph(0.03, M.dark, s * 0.13, 0.63, 0.33, 6, 4));
+      const claw = sph(0.2, M.crabPink, s * 0.62, 0.28, 0.3, 8, 6); // garra grande
+      claw.scale.set(1, 1.2, 0.8);
+      g.add(claw);
+      for (let i = 0; i < 4; i++) {
+        const leg = cyl(0.025, 0.025, 0.65, M.crabPink, s * 0.55, 0.16, -0.3 + i * 0.2, 6);
+        leg.rotation.z = s * 1.1; // pernas longas e bem abertas
+        g.add(leg);
+      }
+    }
+    g.userData.drift = (Math.random() < 0.5 ? -1 : 1) * (0.5 + Math.random() * 0.7);
+    return g;
+  }
   const body = sph(0.42, M.crab, 0, 0.28, 0, 14, 10);
   body.scale.set(1.3, 0.6, 1);
   g.add(body);
@@ -983,6 +1072,7 @@ function makeCrab() {
       g.add(leg);
     }
   }
+  g.userData.drift = (Math.random() < 0.5 ? -1 : 1) * (0.5 + Math.random() * 0.7);
   return g;
 }
 function makeStarfish() {
@@ -1111,6 +1201,7 @@ function makeDog() {
   }
   g.add(legL); g.add(legR);
   g.userData.legL = legL; g.userData.legR = legR; g.userData.tail = tail;
+  g.userData.drift = (Math.random() < 0.5 ? -1 : 1) * (0.8 + Math.random() * 0.7); // cachorro corre atravessando a rua
   return g;
 }
 function makeTurtle() {
@@ -1119,13 +1210,16 @@ function makeTurtle() {
   const shell = sph(0.42, M.turtleShell, 0, 0.3, 0, 16, 12);
   shell.scale.set(1, 0.55, 1.25);
   g.add(shell);
-  g.add(sph(0.3, M.turtleG, 0, 0.22, 0, 12, 8));
+  const belly = sph(0.3, M.turtleG, 0, 0.28, 0, 12, 8);
+  belly.scale.set(1, 0.6, 1); // barriga achatada, sem atravessar o chão
+  g.add(belly);
   g.add(sph(0.14, M.turtleG, 0, 0.38, 0.5, 10, 8)); // cabeça na frente (+z)
   g.add(sph(0.04, M.dark, -0.06, 0.42, 0.62, 6, 4)); // olho
   g.add(sph(0.04, M.dark, 0.06, 0.42, 0.62, 6, 4)); // olho
   for (const [x, z] of [[-0.3, -0.3], [0.3, -0.3], [-0.3, 0.3], [0.3, 0.3]]) {
     g.add(cyl(0.07, 0.09, 0.16, M.turtleG, x, 0.08, z, 8));
   }
+  g.userData.drift = (Math.random() < 0.5 ? -1 : 1) * (0.3 + Math.random() * 0.3); // tartaruga atravessa devagar
   return g;
 }
 function makeSeagull() {
@@ -1164,48 +1258,106 @@ function makeCapybara() {
   for (const [x, z] of [[-0.28, -0.45], [0.28, -0.45], [-0.28, 0.45], [0.28, 0.45]]) {
     g.add(cyl(0.11, 0.13, 0.4, M.capyBrown, x, 0.2, z, 8));
   }
+  g.userData.drift = (Math.random() < 0.5 ? -1 : 1) * (0.4 + Math.random() * 0.4); // capivara atravessa a rua
   return g;
 }
 function makeMoto() {
+  // Moto 3D de verdade: rodas no chão, piloto SENTADO nela, tudo conectado
+  // (antes o piloto era uma bolinha amarela e um L preto flutuando, e a roda atravessava o chão).
   const g = new THREE.Group();
   const color = [M.motoRed, M.blue, M.carYellow][Math.floor(Math.random() * 3)];
-  g.add(box(0.5, 0.3, 1.9, color, 0, 0.55, 0)); // corpo
-  g.add(box(0.45, 0.12, 0.7, M.dark, 0, 0.78, 0.35)); // banco
-  g.add(box(0.08, 0.08, 0.6, M.dark, 0, 0.85, -0.75)); // guidão
-  g.add(box(0.5, 0.3, 0.15, M.glass, 0, 0.8, -0.85)); // para-brisa
-  g.add(sph(0.09, M.headlight, 0, 0.55, -1.0, 10, 8)); // farol aceso
-  g.add(box(0.42, 0.5, 0.3, M.dark, 0, 1.05, 0.1)); // piloto: tronco inclinado
-  g.add(sph(0.17, M.helmetY, 0, 1.4, -0.05, 12, 10)); // capacete
-  g.add(box(0.1, 0.35, 0.1, M.skin, -0.18, 1.0, -0.5)); // braço
-  g.add(box(0.1, 0.35, 0.1, M.skin, 0.18, 1.0, -0.5));
+  const jacket = [M.dark, M.red, M.blue][Math.floor(Math.random() * 3)];
+  // Rodas no chão (raio 0.32, centro a 0.32 — embaixo encosta no asfalto).
   const wF = wheel(0.32, 0.12, 0, 0.32, -0.85);
   const wB = wheel(0.32, 0.12, 0, 0.32, 0.85);
   g.add(wF); g.add(wB);
+  // Garfo dianteiro (2 tubos prateados da roda até o guidão).
+  for (const s of [-1, 1]) {
+    const fork = cyl(0.03, 0.03, 0.75, M.silver, s * 0.07, 0.62, -0.78, 6);
+    fork.rotation.x = 0.35; g.add(fork);
+  }
+  // Tanque arredondado + banco + para-lama traseiro + motor + escapamento.
+  const tank = sph(0.26, color, 0, 0.72, -0.2, 14, 10);
+  tank.scale.set(1, 0.85, 1.7); g.add(tank);
+  g.add(box(0.4, 0.1, 0.65, M.dark, 0, 0.78, 0.4)); // banco
+  g.add(box(0.42, 0.06, 0.5, color, 0, 0.62, 0.95)); // para-lama traseiro
+  g.add(box(0.34, 0.3, 0.5, M.motoBlack, 0, 0.42, 0.05)); // motor
+  const exhaust = cyl(0.06, 0.06, 0.85, M.silver, 0.2, 0.32, 0.35, 8);
+  exhaust.rotation.x = Math.PI / 2; g.add(exhaust);
+  // Guidão com manoplas + farol + para-brisa + lanterna traseira.
+  const bar = cyl(0.035, 0.035, 0.55, M.dark, 0, 0.98, -0.72, 8);
+  bar.rotation.z = Math.PI / 2; g.add(bar);
+  for (const s of [-1, 1]) {
+    const grip = cyl(0.045, 0.045, 0.12, M.motoBlack, s * 0.28, 0.98, -0.72, 8);
+    grip.rotation.z = Math.PI / 2; g.add(grip);
+  }
+  g.add(sph(0.09, M.headlight, 0, 0.62, -1.0, 10, 8)); // farol aceso
+  const shield = box(0.42, 0.28, 0.04, M.glass, 0, 1.02, -0.82, false);
+  shield.rotation.x = -0.35; g.add(shield);
+  g.add(box(0.18, 0.08, 0.05, M.lightRed, 0, 0.62, 1.02, false)); // lanterna traseira
+  // Piloto SENTADO: tronco inclinado para a frente, braços até o guidão,
+  // pernas dobradas até o pedal — tudo conectado, nada flutuando.
+  const torso = capsule(0.16, 0.3, jacket, 0, 1.12, 0.15);
+  torso.rotation.x = -0.55; g.add(torso);
+  g.add(sph(0.17, M.helmetY, 0, 1.42, -0.08, 12, 10)); // capacete
+  const visor = sph(0.15, M.dark, 0, 1.4, -0.2, 12, 8);
+  visor.scale.set(1, 0.7, 0.5); g.add(visor);
+  for (const s of [-1, 1]) {
+    const arm = capsule(0.05, 0.65, jacket, s * 0.2, 1.14, -0.365);
+    arm.rotation.x = 1.15; g.add(arm); // do ombro até a manopla
+    const thigh = capsule(0.06, 0.42, M.dark, s * 0.15, 0.72, 0.12);
+    thigh.rotation.x = 1.06; g.add(thigh); // coxa até o joelho
+    const shin = capsule(0.05, 0.25, M.dark, s * 0.17, 0.49, 0.01);
+    shin.rotation.x = -0.78; g.add(shin); // canela até o pedal
+    g.add(sph(0.06, M.dark, s * 0.18, 0.38, 0.12, 8, 6)); // bota no pedal
+  }
   g.userData.wheels = [wF, wB];
   return g;
 }
 function makeBus() {
+  // Ônibus e van de passageiros (modelo diferente, não só a cor).
   const g = new THREE.Group();
   const color = [M.busBlue, M.busGreen, M.carYellow][Math.floor(Math.random() * 3)];
-  g.add(box(2.2, 1.9, 6.8, color, 0, 1.45, 0)); // corpo
-  g.add(box(2.25, 0.3, 6.85, M.roof, 0, 2.55, 0)); // teto
-  for (let i = 0; i < 3; i++) {
-    g.add(box(0.06, 0.6, 1.4, M.glass, -1.12, 1.8, -2.2 + i * 2.2, false));
-    g.add(box(0.06, 0.6, 1.4, M.glass, 1.12, 1.8, -2.2 + i * 2.2, false));
-  }
-  g.add(box(1.9, 0.9, 0.08, M.glass, 0, 1.7, 3.42, false)); // para-brisa
-  g.add(sph(0.13, M.headlight, -0.7, 0.7, 3.45, 10, 8)); // faróis acesos
-  g.add(sph(0.13, M.headlight, 0.7, 0.7, 3.45, 10, 8));
-  g.add(box(1.0, 0.5, 0.08, M.dark, 0, 1.0, 3.42, false)); // grade
+  const variant = Math.floor(Math.random() * 2); // 0 ônibus, 1 van
   const wheels = [];
-  for (const [x, z] of [[-1.0, 2.2], [1.0, 2.2], [-1.0, -2.2], [1.0, -2.2]]) {
-    const w = wheel(0.42, 0.22, x, 0.42, z);
-    g.add(w); wheels.push(w);
+  if (variant === 1) { // van: curta, 2 janelas de cada lado
+    g.add(box(2.0, 1.6, 3.8, color, 0, 1.1, 0)); // corpo
+    g.add(box(2.02, 0.25, 3.82, M.roof, 0, 2.0, 0)); // teto
+    for (let i = 0; i < 2; i++) {
+      g.add(box(0.06, 0.55, 1.1, M.glass, -1.02, 1.35, -0.9 + i * 1.8, false));
+      g.add(box(0.06, 0.55, 1.1, M.glass, 1.02, 1.35, -0.9 + i * 1.8, false));
+    }
+    g.add(box(1.8, 0.7, 0.08, M.glass, 0, 1.35, 1.92, false)); // para-brisa
+    g.add(sph(0.12, M.headlight, -0.6, 0.6, 1.95, 10, 8)); // faróis acesos
+    g.add(sph(0.12, M.headlight, 0.6, 0.6, 1.95, 10, 8));
+    g.add(box(0.9, 0.4, 0.08, M.dark, 0, 0.85, 1.92, false)); // grade
+    for (const [x, z] of [[-1.02, 1.2], [1.02, 1.2], [-1.02, -1.2], [1.02, -1.2]]) {
+      const w = wheel(0.38, 0.22, x, 0.38, z);
+      g.add(w); wheels.push(w);
+    }
+    g.userData.halfLen = 1.9;
+  } else { // ônibus
+    g.add(box(2.2, 1.9, 6.8, color, 0, 1.45, 0)); // corpo
+    g.add(box(2.25, 0.3, 6.85, M.roof, 0, 2.55, 0)); // teto
+    for (let i = 0; i < 3; i++) {
+      g.add(box(0.06, 0.6, 1.4, M.glass, -1.12, 1.8, -2.2 + i * 2.2, false));
+      g.add(box(0.06, 0.6, 1.4, M.glass, 1.12, 1.8, -2.2 + i * 2.2, false));
+    }
+    g.add(box(1.9, 0.9, 0.08, M.glass, 0, 1.7, 3.42, false)); // para-brisa
+    g.add(sph(0.13, M.headlight, -0.7, 0.7, 3.45, 10, 8)); // faróis acesos
+    g.add(sph(0.13, M.headlight, 0.7, 0.7, 3.45, 10, 8));
+    g.add(box(1.0, 0.5, 0.08, M.dark, 0, 1.0, 3.42, false)); // grade
+    for (const [x, z] of [[-1.12, 2.2], [1.12, 2.2], [-1.12, -2.2], [1.12, -2.2]]) {
+      const w = wheel(0.42, 0.22, x, 0.42, z);
+      g.add(w); wheels.push(w);
+    }
   }
   g.userData.wheels = wheels;
   return g;
 }
 function makeCyclist() {
+  // Ciclista 3D de verdade: quadro de bicicleta com tubos, ciclista com braços
+  // até o guidão e pernas pedalando (antes o tronco flutuava, sem braços).
   const g = new THREE.Group();
   const color = [M.red, M.blue, M.green][Math.floor(Math.random() * 3)];
   const wheels = [];
@@ -1213,17 +1365,38 @@ function makeCyclist() {
     const w = wheel(0.34, 0.08, 0, 0.34, z);
     g.add(w); wheels.push(w);
   }
-  g.add(box(0.06, 0.06, 1.0, M.dark, 0, 0.5, 0)); // quadro
-  g.add(box(0.06, 0.5, 0.06, M.dark, 0, 0.5, -0.45)); // garfo
-  g.add(box(0.5, 0.06, 0.06, M.dark, 0, 0.95, -0.5)); // guidão
-  g.add(box(0.3, 0.08, 0.2, M.dark, 0, 0.85, 0.35)); // selim
-  const torso = box(0.4, 0.55, 0.25, color, 0, 1.25, 0.05); // ciclista inclinado
-  torso.rotation.x = 0.5; g.add(torso);
-  g.add(sph(0.16, M.helmetY, 0, 1.62, -0.25, 12, 10)); // capacete
-  const legL = new THREE.Group(); legL.position.set(-0.14, 1.0, 0.1);
-  const legR = new THREE.Group(); legR.position.set(0.14, 1.0, 0.1);
-  legL.add(box(0.11, 0.5, 0.11, M.dark, 0, -0.25, 0));
-  legR.add(box(0.11, 0.5, 0.11, M.dark, 0, -0.25, 0));
+  // Quadro: tubo superior, tubo inferior, tubo do selim, garfo e traseira.
+  const topTube = cyl(0.03, 0.03, 0.75, M.dark, 0, 0.87, -0.075, 6);
+  topTube.rotation.x = Math.PI / 2; g.add(topTube);
+  const downTube = cyl(0.03, 0.03, 0.64, M.dark, 0, 0.7, -0.2, 6);
+  downTube.rotation.x = -0.89; g.add(downTube);
+  const seatTube = cyl(0.03, 0.03, 0.46, M.dark, 0, 0.675, 0.2, 6);
+  seatTube.rotation.x = 0.71; g.add(seatTube);
+  const stay = cyl(0.025, 0.025, 0.55, M.dark, 0, 0.6, 0.45, 6);
+  stay.rotation.x = -0.37; g.add(stay);
+  const fork = cyl(0.025, 0.025, 0.57, M.dark, 0, 0.62, -0.5, 6);
+  fork.rotation.x = 0.18; g.add(fork);
+  const bar = cyl(0.03, 0.03, 0.5, M.dark, 0, 0.95, -0.5, 6);
+  bar.rotation.z = Math.PI / 2; g.add(bar);
+  g.add(box(0.28, 0.07, 0.22, M.dark, 0, 0.88, 0.32)); // selim
+  const crank = cyl(0.04, 0.04, 0.3, M.dark, 0, 0.5, 0.05, 8);
+  crank.rotation.z = Math.PI / 2; g.add(crank); // pedivela
+  for (const s of [-1, 1]) g.add(box(0.05, 0.03, 0.14, M.dark, s * 0.16, 0.5, 0.05, false)); // pedais
+  // Ciclista inclinado: tronco (cápsula) do selim até os ombros, capacete,
+  // braços até o guidão, pernas que pedalam (grupos no quadril).
+  const torso = capsule(0.17, 0.35, color, 0, 1.22, 0.05);
+  torso.rotation.x = -0.5; g.add(torso);
+  g.add(sph(0.16, M.helmetY, 0, 1.6, -0.2, 12, 10)); // capacete
+  for (const s of [-1, 1]) {
+    const arm = capsule(0.05, 0.5, color, s * 0.2, 1.2, -0.3);
+    arm.rotation.x = 0.68; g.add(arm); // do ombro até o guidão
+  }
+  const legL = new THREE.Group(); legL.position.set(-0.14, 0.95, 0.3);
+  legL.add(capsule(0.06, 0.4, M.dark, 0, -0.25, 0));
+  legL.add(sph(0.06, M.dark, 0, -0.5, 0.02, 8, 6)); // pé no pedal
+  const legR = new THREE.Group(); legR.position.set(0.14, 0.95, 0.3);
+  legR.add(capsule(0.06, 0.4, M.dark, 0, -0.25, 0));
+  legR.add(sph(0.06, M.dark, 0, -0.5, 0.02, 8, 6));
   g.add(legL); g.add(legR);
   g.userData.legL = legL; g.userData.legR = legR;
   g.userData.wheels = wheels; g.userData.phase = Math.random() * 6;
@@ -1337,19 +1510,29 @@ function makeStar2x() {
 }
 // GB2: skatista que TROCA DE PISTA (obstáculo que se move).
 function makeSkateboarder() {
+  // Skatista com corpo arredondado (antes era caixa e pauzinhos soltos).
   const g = new THREE.Group();
   const deck = box(0.35, 0.06, 0.95, M.skateDeck, 0, 0.12, 0);
   g.add(deck);
   for (const [x, z] of [[-0.14, -0.32], [0.14, -0.32], [-0.14, 0.32], [0.14, 0.32]]) {
     g.add(cyl(0.06, 0.06, 0.05, M.skateWheel, x, 0.06, z, 8));
   }
-  g.add(box(0.34, 0.5, 0.22, M.shirtOrange, 0, 0.55, 0));
-  g.add(sph(0.16, M.skin, 0, 0.95, 0, 12, 10));
-  g.add(sph(0.17, M.capRed, 0, 1.0, 0.01, 12, 8));
-  g.add(box(0.11, 0.4, 0.11, M.dark, -0.1, 0.32, 0.1));
-  g.add(box(0.11, 0.4, 0.11, M.dark, 0.1, 0.32, -0.1));
-  g.add(box(0.09, 0.4, 0.09, M.skin, -0.24, 0.6, 0));
-  g.add(box(0.09, 0.4, 0.09, M.skin, 0.24, 0.6, 0));
+  // Pernas dobradas sobre o skate, com tênis no deck.
+  for (const [x, z, lean] of [[-0.1, 0.15, 0.25], [0.1, -0.15, -0.25]]) {
+    const leg = capsule(0.06, 0.3, M.dark, x, 0.35, z);
+    leg.rotation.x = lean; g.add(leg);
+    g.add(sph(0.06, M.sneakerW, x, 0.16, z, 8, 6)); // tênis no deck
+  }
+  const torso = capsule(0.16, 0.3, M.shirtOrange, 0, 0.62, 0);
+  torso.rotation.x = 0.15; g.add(torso);
+  g.add(sph(0.16, M.skin, 0, 0.95, 0, 12, 10)); // cabeça
+  const cap = sph(0.17, M.capRed, 0, 1.0, 0.01, 12, 8);
+  cap.scale.set(1, 0.7, 1); g.add(cap);
+  g.add(box(0.2, 0.03, 0.14, M.capRed, 0, 0.98, -0.18, false)); // aba do boné
+  for (const s of [-1, 1]) {
+    const arm = capsule(0.045, 0.32, M.skin, s * 0.26, 0.62, 0);
+    arm.rotation.z = s * 0.5; g.add(arm); // braços abertos para equilibrar
+  }
   g.userData.moveT = 0.8 + Math.random() * 0.8;
   g.userData.dir = Math.random() < 0.5 ? -1 : 1;
   return g;
@@ -1437,7 +1620,7 @@ function makeFoodTruck() {
   g.add(sph(0.13, M.headlight, -0.7, 0.7, 3.25, 10, 8));
   g.add(sph(0.13, M.headlight, 0.7, 0.7, 3.25, 10, 8));
   const wheels = [];
-  for (const [x, z] of [[-1.0, 2.1], [1.0, 2.1], [-1.0, -2.1], [1.0, -2.1]]) {
+  for (const [x, z] of [[-1.12, 2.1], [1.12, 2.1], [-1.12, -2.1], [1.12, -2.1]]) {
     const w = wheel(0.42, 0.22, x, 0.42, z);
     g.add(w); wheels.push(w);
   }
@@ -1605,18 +1788,39 @@ function makeRoyalPalm() {
   const trunk = cyl(0.07, 0.12, 5.2, M.trunk, 0, 3.4, 0, 8);
   trunk.rotation.z = 0.05;
   g.add(trunk);
+  const canopy = new THREE.Group(); // copa balança com o vento
+  canopy.position.set(0, 6.0, 0);
   for (let i = 0; i < 7; i++) {
-    const leaf = cone(0.28, 2.0, M.leafD, 0, 6.0, 0, 6);
+    const leaf = cone(0.28, 2.0, M.leafD, 0, 0, 0, 6);
     leaf.rotation.z = Math.PI / 2.3;
     leaf.rotation.y = (i / 7) * Math.PI * 2;
-    leaf.position.set(Math.cos((i / 7) * Math.PI * 2) * 0.85, 6.0, Math.sin((i / 7) * Math.PI * 2) * 0.85);
-    g.add(leaf);
+    leaf.position.set(Math.cos((i / 7) * Math.PI * 2) * 0.85, 0, Math.sin((i / 7) * Math.PI * 2) * 0.85);
+    canopy.add(leaf);
   }
-  g.add(sph(0.12, M.trunk, 0.2, 5.85, 0, 8, 6));
-  g.add(sph(0.12, M.trunk, -0.15, 5.8, 0.1, 8, 6));
+  canopy.add(sph(0.12, M.trunk, 0.2, -0.15, 0, 8, 6));
+  canopy.add(sph(0.12, M.trunk, -0.15, -0.2, 0.1, 8, 6));
+  g.add(canopy);
+  g.userData.canopy = canopy;
   return g;
 }
 function makePalm() { return makeRoyalPalm(); }
+// Árvore de verdade (não um cone): tronco + copa com volume, verde escuro.
+// As folhas balançam com o vento (userData.canopy) — a árvore não anda.
+function makeTree() {
+  const g = new THREE.Group();
+  const h = 2.2 + Math.random() * 1.2; // altura do tronco
+  g.add(cyl(0.09, 0.14, h, M.trunk, 0, h / 2, 0, 8)); // tronco
+  const canopy = new THREE.Group();
+  canopy.position.set(0, h, 0);
+  const leaf = Math.random() < 0.5 ? M.treeLeaf : M.treeLeaf2;
+  canopy.add(sph(0.9, leaf, 0, 0.5, 0, 12, 10));
+  canopy.add(sph(0.65, leaf, 0.6, 0.2, 0.2, 10, 8));
+  canopy.add(sph(0.6, leaf, -0.55, 0.25, -0.15, 10, 8));
+  canopy.add(sph(0.55, leaf, 0.1, 1.0, -0.1, 10, 8));
+  g.add(canopy);
+  g.userData.canopy = canopy;
+  return g;
+}
 // Poste com fios aéreos: os fios saem dos dois lados (com leve caída) e se ligam ao próximo poste.
 function makePole() {
   const g = new THREE.Group();
@@ -1639,13 +1843,17 @@ function makeUmbrella() {
   g.add(cone(1.15, 0.5, color, 0, 1.85, 0, 10));
   return g;
 }
-// Quiosque de madeira com telhado verde e base amarela.
+// Quiosque de madeira com telhado verde e base amarela — quiosque aberto,
+// com pilares segurando o telhado (antes o telhado flutuava sobre o balcão).
 function makeWoodKiosk() {
   const g = new THREE.Group();
   g.add(box(1.8, 0.5, 1.4, M.carYellow, 0, 0.25, 0)); // base amarela
   g.add(box(1.8, 0.9, 1.4, M.pierWood, 0, 0.95, 0)); // balcão de madeira
-  const roof = box(2.2, 0.1, 1.8, M.green, 0, 1.55, 0);
-  roof.rotation.z = 0.15; g.add(roof);
+  for (const [x, z] of [[-0.8, -0.6], [0.8, -0.6], [-0.8, 0.6], [0.8, 0.6]]) {
+    g.add(cyl(0.05, 0.05, 0.9, M.pierWood, x, 1.45, z, 6)); // pilares até o telhado
+  }
+  const roof = box(2.2, 0.1, 1.8, M.green, 0, 1.95, 0);
+  roof.rotation.z = 0.1; g.add(roof);
   return g;
 }
 // Barquinho de pesca branco com faixa azul, na areia ou na água.
@@ -1735,6 +1943,65 @@ function makeSurfboard() {
   g.rotation.z = 0.15;
   return g;
 }
+// Gente na praia (ESTÁTICA, sem animação, para não pesar): deitada na toalha,
+// sentada ou em pé — para a praia parecer uma praia de verdade.
+function makeBeachPerson() {
+  const g = new THREE.Group();
+  const pose = Math.floor(Math.random() * 3); // 0 deitada, 1 sentada, 2 em pé
+  const skin = [M.skin, M.skin2, M.skin3][Math.floor(Math.random() * 3)];
+  const suit = [M.red, M.blue, M.carYellow, M.shirtPurple, M.surfCyan][Math.floor(Math.random() * 5)];
+  const towel = mat([M.chairRed, M.surfCyan, M.awnYellow][Math.floor(Math.random() * 3)]);
+  if (pose === 0) { // deitada na toalha
+    g.add(box(0.7, 0.05, 1.8, towel, 0, 0.05, 0, false)); // toalha
+    const body = capsule(0.16, 0.7, skin, 0, 0.18, 0);
+    body.rotation.x = Math.PI / 2; g.add(body); // corpo deitado
+    g.add(sph(0.14, skin, 0, 0.2, -0.6, 10, 8)); // cabeça
+    g.add(sph(0.15, suit, 0, 0.18, 0.1, 10, 8)); // maiô/sunga
+  } else if (pose === 1) { // sentada, joelhos para cima
+    const body = capsule(0.17, 0.4, skin, 0, 0.55, 0);
+    body.rotation.x = 0.3; g.add(body);
+    g.add(sph(0.15, skin, 0, 0.85, -0.15, 10, 8)); // cabeça
+    for (const s of [-1, 1]) {
+      const leg = capsule(0.06, 0.4, skin, s * 0.1, 0.3, -0.3);
+      leg.rotation.x = -1.1; g.add(leg);
+    }
+    g.add(box(0.4, 0.15, 0.2, suit, 0, 0.35, 0, false)); // maiô
+  } else { // em pé, olhando o mar
+    g.add(capsule(0.07, 0.55, skin, -0.1, 0.35, 0));
+    g.add(capsule(0.07, 0.55, skin, 0.1, 0.35, 0));
+    g.add(capsule(0.17, 0.4, suit, 0, 0.95, 0));
+    g.add(sph(0.15, skin, 0, 1.35, 0, 10, 8)); // cabeça
+    g.add(sph(0.16, M.hair, 0, 1.4, 0.02, 10, 8)); // cabelo
+  }
+  g.rotation.y = Math.random() * Math.PI * 2; // olha para qualquer lado
+  return g;
+}
+// Surfista parado na água, com a prancha (estático, sem animação).
+function makeSurfer() {
+  const g = new THREE.Group();
+  const color = mat([M.surfCyan, M.awnYellow, M.chairRed][Math.floor(Math.random() * 3)]);
+  g.add(box(0.5, 0.06, 1.9, color, 0, 0.1, 0, false)); // prancha na água
+  g.add(capsule(0.07, 0.5, M.skin, -0.12, 0.45, 0)); // pernas
+  g.add(capsule(0.07, 0.5, M.skin, 0.12, 0.45, 0));
+  const torso = capsule(0.16, 0.35, M.dark, 0, 1.0, 0);
+  torso.rotation.x = 0.2; g.add(torso); // tronco levemente inclinado
+  g.add(sph(0.14, M.skin, 0, 1.35, -0.1, 10, 8)); // cabeça
+  g.rotation.y = Math.random() * Math.PI * 2;
+  return g;
+}
+// Pracinha na beira da praia: piso redondo, banco e palmeira.
+function makeBeachPlaza() {
+  const g = new THREE.Group();
+  g.add(cyl(2.2, 2.2, 0.1, M.sidewalk, 0, 0.05, 0, 20)); // piso redondo
+  g.add(box(1.6, 0.1, 0.45, M.benchW, 0, 0.5, 1.2)); // banco
+  g.add(box(1.6, 0.5, 0.08, M.benchW, 0, 0.85, 1.4));
+  g.add(box(0.08, 0.5, 0.4, M.grilleD, -0.7, 0.25, 1.2, false));
+  g.add(box(0.08, 0.5, 0.4, M.grilleD, 0.7, 0.25, 1.2, false));
+  const palm = makeRoyalPalm();
+  palm.position.set(-1.2, 0, -0.8); palm.scale.setScalar(0.8);
+  g.add(palm);
+  return g;
+}
 function makeTrashBin() {
   const g = new THREE.Group();
   g.add(cyl(0.32, 0.28, 0.8, M.binGreen, 0, 0.4, 0, 12));
@@ -1749,12 +2016,29 @@ function makeStreetSign() {
   return g;
 }
 function makeTrafficLight() {
+  // Semáforo de verdade (não um poste simples): base de concreto, poste alto,
+  // braço horizontal sobre a rua, semáforo suspenso com viseiras em cada luz
+  // e semáforo de pedestre no poste. Fica do lado esquerdo (calçada da praia).
   const g = new THREE.Group();
-  g.add(cyl(0.06, 0.08, 3.4, M.dark, 0, 1.7, 0, 8));
-  g.add(box(0.35, 0.95, 0.35, M.dark, 0, 3.3, 0));
-  g.add(sph(0.11, M.lightRed, 0, 3.6, 0.19, 10, 8));
-  g.add(sph(0.11, M.carYellow, 0, 3.3, 0.19, 10, 8));
-  g.add(sph(0.11, M.lightGreen, 0, 3.0, 0.19, 10, 8));
+  g.add(cyl(0.18, 0.22, 0.5, M.dark, 0, 0.25, 0, 10)); // base de concreto
+  g.add(cyl(0.07, 0.09, 4.2, M.dark, 0, 2.1, 0, 8)); // poste
+  g.add(box(0.35, 0.5, 0.2, M.dark, 0, 1.0, 0.12)); // caixa de controle
+  // Braço horizontal sobre a rua (+x, em direção ao meio da pista).
+  const arm = cyl(0.05, 0.05, 2.2, M.dark, 1.1, 4.1, 0, 8);
+  arm.rotation.z = Math.PI / 2; g.add(arm);
+  g.add(cyl(0.03, 0.03, 0.3, M.dark, 2.0, 3.95, 0, 6)); // suporte do semáforo
+  // Semáforo suspenso: caixa preta + 3 luzes (viradas para o jogador) com viseira.
+  g.add(box(0.4, 1.0, 0.35, M.dark, 2.0, 3.5, 0));
+  const lights = [[M.lightRed, 3.8], [M.carYellow, 3.5], [M.lightGreen, 3.2]];
+  for (const [mat, y] of lights) {
+    g.add(sph(0.11, mat, 2.0, y, 0.19, 10, 8));
+    const visor = box(0.3, 0.04, 0.25, M.dark, 2.0, y + 0.14, 0.22, false);
+    visor.rotation.x = 0.4; g.add(visor); // viseira sobre a luz
+  }
+  // Semáforo de pedestre no poste (vermelho em cima, verde embaixo).
+  g.add(box(0.3, 0.45, 0.2, M.dark, 0, 2.6, 0.12));
+  g.add(sph(0.07, M.lightRed, 0, 2.75, 0.24, 8, 6));
+  g.add(sph(0.07, M.lightGreen, 0, 2.5, 0.24, 8, 6));
   return g;
 }
 function makeCrosswalk() {
@@ -1874,17 +2158,28 @@ function makeBird() {
 }
 function spawnAmbientPed(z) {
   const mesh = makePedestrian();
-  const side = Math.random() < 0.5 ? -1 : 1;
+  const side = Math.random() < 0.65 ? -1 : 1; // mais gente na calçada da esquerda (praia)
   const dir = Math.random() < 0.5 ? -1 : 1; // -1 anda junto com o jogador (-z), 1 vem na direção contrária
-  mesh.position.set(side * 5.1, 0, z == null ? SPAWN_Z : z);
+  mesh.position.set(side * 6.3, 0, z == null ? SPAWN_Z : z); // NA CALÇADA (antes ficava na beira da pista)
   mesh.rotation.y = dir < 0 ? 0 : Math.PI;
   scene.add(mesh);
   state.scenery.push({ mesh, z: mesh.position.z, drift: dir * (0.7 + Math.random() * 0.7), walk: true });
 }
+// GB2: ciclista ambiente pedalando na CICLOVIA (faixa laranja à esquerda, x -7.8).
+// É cenário (não é obstáculo): não colide, só dá vida à avenida.
+function spawnAmbientCyclist(z) {
+  const mesh = makeCyclist();
+  const dir = Math.random() < 0.5 ? -1 : 1; // -1 pedala junto com o jogador, 1 vem na direção contrária
+  mesh.position.set(-7.8, 0, z == null ? SPAWN_Z : z);
+  mesh.rotation.y = dir < 0 ? 0 : Math.PI;
+  scene.add(mesh);
+  state.scenery.push({ mesh, z: mesh.position.z, drift: dir * (1.5 + Math.random() * 1), cycle: true });
+}
 function spawnScenery(z) {
+  const zz = z == null ? SPAWN_Z : z;
   const r = Math.random();
   let mesh, x;
-  if (r < 0.25) { // CASAS à direita — nunca prédios
+  if (r < 0.28) { // CASAS à direita — nunca prédios (mais casas)
     const rr = Math.random();
     if (rr < 0.08) mesh = makeYellowHouse();
     else if (rr < 0.16) mesh = makeShop();
@@ -1894,29 +2189,52 @@ function spawnScenery(z) {
     else mesh = makeHouse();
     x = 7.5 + Math.random() * 3.5;
   }
-  else if (r < 0.32) { mesh = makeRoyalPalm(); x = Math.random() < 0.6 ? -(8.6 + Math.random() * 0.8) : (6.2 + Math.random() * 0.8); }
-  else if (r < 0.39) { mesh = makePole(); x = Math.random() < 0.5 ? -5.6 : 5.6; }
-  else if (r < 0.45) { mesh = makeUmbrella(); x = -(12 + Math.random() * 2); }
-  else if (r < 0.50) { mesh = makeWoodKiosk(); x = -(8.8 + Math.random() * 0.6); }
-  else if (r < 0.55) { mesh = makeBoat(); x = -(13 + Math.random() * 2.5); }
+  else if (r < 0.33) { mesh = makeTree(); x = Math.random() < 0.75 ? (12 + Math.random() * 10) : -(15 + Math.random() * 3); } // árvores da mata (direita) e da praia
+  else if (r < 0.38) { mesh = makeRoyalPalm(); x = Math.random() < 0.6 ? -(8.6 + Math.random() * 0.8) : (6.2 + Math.random() * 0.8); }
+  else if (r < 0.43) { mesh = makePole(); x = Math.random() < 0.5 ? -5.6 : 5.6; }
+  else if (r < 0.47) { mesh = makeUmbrella(); x = -(14 + Math.random() * 2); }
+  else if (r < 0.51) { // quiosque na praia e também do lado das casas
+    mesh = makeWoodKiosk();
+    x = Math.random() < 0.7 ? -(8.8 + Math.random() * 0.6) : (7.5 + Math.random() * 1);
+  }
+  else if (r < 0.55) { mesh = makeBoat(); x = -(21 + Math.random() * 3); } // barco na água
   else if (r < 0.58) { mesh = makeBench(); x = -9.2; }
-  else if (r < 0.62) { mesh = makeMural(); x = -11.0; }
-  else if (r < 0.65) { mesh = makePier(); x = -14; }
-  else if (r < 0.69) { mesh = makeLamp(); x = Math.random() < 0.5 ? -5.2 : 5.2; }
-  else if (r < 0.73) { mesh = makeBeachChair(); x = -(12.5 + Math.random() * 1.5); }
-  else if (r < 0.76) { mesh = makeSurfboard(); x = -(12 + Math.random() * 1.5); }
-  else if (r < 0.79) { mesh = makeTrashBin(); x = Math.random() < 0.5 ? -5.3 : 5.3; }
+  else if (r < 0.62) { mesh = makeBeachPerson(); x = -(14 + Math.random() * 5); } // gente na praia
+  else if (r < 0.65) { mesh = makeMural(); x = -11.0; }
+  else if (r < 0.67) { mesh = makePier(); x = -22; } // píer na linha d'água
+  else if (r < 0.70) { mesh = makeLamp(); x = Math.random() < 0.5 ? -5.2 : 5.2; }
+  else if (r < 0.73) { mesh = makeBeachChair(); x = -(14 + Math.random() * 2); }
+  else if (r < 0.76) { mesh = makeSurfboard(); x = -(14 + Math.random() * 2); }
+  else if (r < 0.775) { mesh = makeSurfer(); x = -(22 + Math.random() * 3); } // surfista no mar
+  else if (r < 0.80) { mesh = makeTrashBin(); x = Math.random() < 0.5 ? -5.3 : 5.3; }
   else if (r < 0.82) { mesh = makeStreetSign(); x = 5.4; }
-  else if (r < 0.85) { mesh = makeTrafficLight(); x = Math.random() < 0.5 ? -4.9 : 4.9; }
-  else if (r < 0.88) { mesh = makeBusStop(); x = 6.8; }
-  else if (r < 0.91) { mesh = makeBikeRack(); x = -9.4; }
-  else if (r < 0.93) { mesh = makePlantPot(); x = Math.random() < 0.5 ? -5.3 : 6.4; }
-  else if (r < 0.955) { mesh = makeLighthouse(); x = -26 - Math.random() * 4; } // GB2: farol no mar
-  else if (r < 0.975) { mesh = makeLifeguardTower(); x = -(13.5 + Math.random() * 1); } // GB2: torre salva-vidas
-  else if (r < 0.99) { mesh = makeVolleyballNet(); x = -(13 + Math.random() * 1); } // GB2: vôlei na areia
-  else if (r < 0.995) { mesh = makeBeachFlags(); x = -(12.5 + Math.random() * 1); } // GB2: bandeirinhas
+  else if (r < 0.835) {
+    // Semáforo ESPAÇADO (mín. 400 m entre um e outro) e sempre com faixa de
+    // pedestre no mesmo lugar, do lado esquerdo (calçada da praia).
+    if (state.dist - state.lastTrafficDist > 400) {
+      state.lastTrafficDist = state.dist;
+      mesh = makeTrafficLight(); x = -4.9;
+      mesh.position.set(x, 0, zz);
+      scene.add(mesh);
+      state.scenery.push({ mesh, z: zz });
+      const cw = makeCrosswalk();
+      cw.position.set(0, 0, zz);
+      scene.add(cw);
+      state.scenery.push({ mesh: cw, z: zz });
+      return;
+    }
+    mesh = makeRoyalPalm(); x = -(8.6 + Math.random() * 0.8); // sem semáforo agora: palmeira
+  }
+  else if (r < 0.86) { mesh = makeBusStop(); x = 6.8; }
+  else if (r < 0.885) { mesh = makeBikeRack(); x = -9.4; }
+  else if (r < 0.905) { mesh = makePlantPot(); x = Math.random() < 0.5 ? -5.3 : 6.4; }
+  else if (r < 0.92) { mesh = makeBeachPlaza(); x = -10.5; } // pracinha na beira da praia
+  else if (r < 0.94) { mesh = makeLighthouse(); x = -26 - Math.random() * 4; } // GB2: farol no mar
+  else if (r < 0.955) { mesh = makeLifeguardTower(); x = -(14 + Math.random() * 1); } // GB2: torre salva-vidas
+  else if (r < 0.97) { mesh = makeVolleyballNet(); x = -(14 + Math.random() * 1); } // GB2: vôlei na areia
+  else if (r < 0.975) { mesh = makeBeachFlags(); x = -13.5; } // GB2: bandeirinhas
   else { mesh = makeCrosswalk(); x = 0; }
-  mesh.position.set(x, 0, z == null ? SPAWN_Z : z);
+  mesh.position.set(x, 0, zz);
   scene.add(mesh);
   state.scenery.push({ mesh, z: mesh.position.z });
 }
@@ -2090,7 +2408,11 @@ function spawnBathroom() {
 // ---------- ações do jogador ----------
 function moveLane(d) {
   if (state.mode !== 'playing') return;
+  const before = state.lane;
   state.lane = Math.max(-2, Math.min(2, state.lane + d));
+  if (state.lane !== before) { // giradinha estilo Crash ao trocar de pista
+    state.spinT = 0.35; state.spinDir = d;
+  }
   beep(300, 0.05, 'triangle');
 }
 function jump() {
@@ -2108,6 +2430,7 @@ function startFlight() {
   state.flyDist = 0;
   state.flyTarget = 75;
   state.flyPeak = 6.5;
+  state.flipT = 0.7; state.flipDur = 0.7; // cambalhota estilo Crash no trampolim
   state.jumping = false; state.jumpV = 0; state.jumpBuffer = 0; state.slideT = 0;
   state.jumpY = 0.05;
   addFloat('🚀 Trampolim!');
@@ -2445,6 +2768,8 @@ function update(dt) {
   }
   if (state.slideT > 0) state.slideT -= dt;
   if (state.invulnT > 0) state.invulnT -= dt;
+  if (state.flipT > 0) state.flipT -= dt; // animação estilo Crash
+  if (state.spinT > 0) state.spinT -= dt;
 
   // Troca de pista rápida e suave (~0.15s, estilo Subway Surfers).
   state.x += (LANE_X[state.lane + 2] - state.x) * Math.min(1, dt * 14);
@@ -2457,11 +2782,13 @@ function update(dt) {
   }
   state.decorT -= dt;
   if (state.decorT <= 0) { spawnScenery(); state.decorT = 0.5 + Math.random() * 0.6; }
-  // v5: gente ambiente andando na calçada (não é obstáculo).
+  // v5: gente ambiente andando na calçada (não é obstáculo) + ciclistas na ciclovia.
   state.ambT -= dt;
   if (state.ambT <= 0) {
     const nPeds = state.scenery.filter(s => s.walk).length;
-    if (nPeds < 6) spawnAmbientPed();
+    const nCyc = state.scenery.filter(s => s.cycle).length;
+    if (Math.random() < 0.25 && nCyc < 2) spawnAmbientCyclist();
+    else if (nPeds < 6) spawnAmbientPed();
     state.ambT = 0.9 + Math.random() * 1.1;
   }
   if (seaTex) seaTex.offset.y += dt * 0.015; // mar com listras que se movem
@@ -2541,6 +2868,14 @@ function update(dt) {
       const cw = Math.sin(state.runPhase * 1.5 + o.z) * 0.6;
       o.mesh.userData.legL.rotation.x = cw; o.mesh.userData.legR.rotation.x = -cw;
     }
+    if (o.type === 'crab' || o.type === 'dog' || o.type === 'turtle' || o.type === 'capybara') {
+      // Nada parado no meio da rua: atravessam de um canto para o outro.
+      o.mesh.position.x += (o.mesh.userData.drift || 0) * dt;
+      if (o.mesh.position.x > 5.4) { o.mesh.position.x = 5.4; o.mesh.userData.drift *= -1; }
+      if (o.mesh.position.x < -5.4) { o.mesh.position.x = -5.4; o.mesh.userData.drift *= -1; }
+      o.lane = Math.max(-2, Math.min(2, Math.round(o.mesh.position.x / 2.2)));
+      o.laneIdx = o.lane + 2;
+    }
     if (o.type === 'kite') { // GB2: pipa balança no vento
       o.mesh.position.y = 1.6 + Math.sin(state.runPhase * 0.9 + o.z) * 0.18;
       o.mesh.rotation.z = Math.sin(state.runPhase * 0.7 + o.z) * 0.12;
@@ -2554,7 +2889,7 @@ function update(dt) {
         }
       }
       o.mesh.position.y = 1.6 + Math.sin(state.runPhase * 0.8 + o.z) * 0.1;
-      o.mesh.position.x = LANE_X[o.laneIdx] + Math.sin(state.runPhase * 0.4 + o.z) * 1.2;
+      o.mesh.position.x = LANE_X[o.laneIdx] + Math.sin(state.runPhase * 0.12 + o.z) * 1.2; // GB2: bando deriva devagar
       o.lane = Math.max(-2, Math.min(2, Math.round(o.mesh.position.x / 2.2)));
     }
     if (o.type === 'puddle') { o.mesh.position.y = 0.15; }
@@ -2573,7 +2908,7 @@ function update(dt) {
       o.mesh.userData.wingR.rotation.z = -flap;
       o.mesh.position.y = o.y + Math.sin(state.runPhase * 0.8 + o.z) * 0.12;
       // Voa de verdade: deriva de um lado para o outro, não fica parada no ar.
-      o.mesh.position.x = LANE_X[o.laneIdx] + Math.sin(state.runPhase * 0.5 + o.z) * 1.6;
+      o.mesh.position.x = LANE_X[o.laneIdx] + Math.sin(state.runPhase * 0.12 + o.z) * 1.6; // GB2: gaivota deriva devagar, não voa de um lado para o outro
       o.lane = Math.max(-2, Math.min(2, Math.round(o.mesh.position.x / 2.2)));
     }
     if (o.type === 'capybara') o.mesh.position.y = Math.abs(Math.sin(state.runPhase * 0.6 + o.z)) * 0.03;
@@ -2609,6 +2944,21 @@ function update(dt) {
     if (s.walk && s.mesh.userData.legL) {
       const w = Math.sin(state.runPhase * 0.9 + s.z) * 0.5;
       s.mesh.userData.legL.rotation.x = w; s.mesh.userData.legR.rotation.x = -w;
+      if (s.mesh.userData.armL) { // braços balançam ao contrário das pernas
+        s.mesh.userData.armL.rotation.x = -w * 0.7; s.mesh.userData.armR.rotation.x = w * 0.7;
+      }
+    }
+    if (s.cycle && s.mesh.userData.legL) { // ciclista ambiente pedalando
+      s.mesh.userData.phase = (s.mesh.userData.phase || 0) + dt * 9;
+      s.mesh.userData.legL.rotation.x = s.mesh.userData.phase;
+      s.mesh.userData.legR.rotation.x = s.mesh.userData.phase + Math.PI;
+      if (s.mesh.userData.wheels) {
+        for (const w of s.mesh.userData.wheels) w.rotation.x += dt * state.speed * 0.9;
+      }
+    }
+    if (s.mesh.userData.canopy) { // folhas balançando com o vento (a árvore não anda)
+      s.mesh.userData.canopy.rotation.z = Math.sin(state.runPhase * 0.8 + s.z * 0.1) * 0.05;
+      s.mesh.userData.canopy.rotation.x = Math.cos(state.runPhase * 0.6 + s.z * 0.13) * 0.03;
     }
     if (s.z > 14) { scene.remove(s.mesh); state.scenery.splice(i, 1); }
   }
@@ -2627,7 +2977,7 @@ function update(dt) {
   const HALF_LEN = { train: 4.6, bus: 3.4, truck: 3.4, car: 1.5, moto: 1.2, cyclist: 1.1, capybara: 1.1, skate: 0.8, barrel: 0.9, ball: 1.0, cat: 0.8, kite: 0.9, flock: 1.0, puddle: 0.9 };
   for (let i = state.objects.length - 1; i >= 0; i--) {
     const o = state.objects[i];
-    const halfLen = HALF_LEN[o.type] || 0.9;
+    const halfLen = o.mesh.userData.halfLen || HALF_LEN[o.type] || 0.9;
     // Quase! Passou raspando na pista do lado: bônus.
     if (!o.passed && o.z - halfLen > 0 && o.type !== 'burger' && o.type !== 'coin' && o.type !== 'bottle' && o.type !== 'heart' && o.type !== 'trampoline' && o.type.indexOf('power-') !== 0 && o.type !== 'bathroom') {
       o.passed = true;
@@ -2725,6 +3075,7 @@ function update(dt) {
         if (o.type === 'power-2x') { state.multT = 10; addFloat('⭐ Pontos 2x! 10s'); }
         spawnSparkle(o.mesh.position.x, 1.2, 0, M.starY);
         beep(660, 0.1, 'sine'); setTimeout(() => beep(990, 0.12, 'sine'), 100);
+        state.flipT = 0.6; state.flipDur = 0.6; // cambalhota estilo Crash ao pegar power-up
       }
       continue;
     }
@@ -2790,9 +3141,22 @@ function updatePlayerVisual(dt) {
   player.position.x = state.x;
   const sliding = state.slideT > 0;
   const bob = !state.jumping && !state.flying && !sliding ? Math.abs(Math.sin(state.runPhase)) * 0.06 : 0;
-  player.position.y = state.jumpY + bob;
+  // Cambalhota: levanta o corpo no meio do giro para não atravessar o chão.
+  const flipLift = (state.flipT > 0 && !state.flying)
+    ? Math.sin((1 - state.flipT / state.flipDur) * Math.PI) * 1.9 : 0;
+  player.position.y = state.jumpY + bob + flipLift;
   player.scale.set(fatW, sliding ? 0.6 : 1, 1 + (fatW - 1) * 0.6);
-  player.rotation.x = sliding ? 0.35 : (state.jumping || state.flying ? 0.12 : -0.08); // inclina para -z (para frente)
+  // Animação estilo Crash: cambalhota (volta completa no eixo x), giradinha
+  // ao trocar de pista e balanço do corpo ao correr — ele não corre reto e fixo.
+  let flipAngle = 0;
+  if (state.flipT > 0) flipAngle = (1 - state.flipT / state.flipDur) * Math.PI * 2;
+  player.rotation.x = (sliding ? 0.35 : (state.jumping || state.flying ? 0.12 : -0.08)) + flipAngle;
+  if (state.spinT > 0) {
+    player.rotation.y = Math.sin((1 - state.spinT / 0.35) * Math.PI) * 0.5 * state.spinDir;
+  } else {
+    player.rotation.y = 0;
+  }
+  player.rotation.z = (!state.jumping && !state.flying && !sliding) ? Math.sin(state.runPhase) * 0.05 : 0;
   // Piscar durante invulnerabilidade.
   player.visible = !(state.invulnT > 0 && Math.floor(performance.now() / 120) % 2 === 0);
   // Barriga cresce com a gordura (bem visível) e PULSA quando cheia — aviso de
