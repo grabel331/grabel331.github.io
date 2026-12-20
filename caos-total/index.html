@@ -220,7 +220,7 @@
         <h1>🔦 CAOS TOTAL</h1>
         <p>Você é um guarda costeiro que naufragou na <b>Ilha do Oásis</b>, uma colônia de mineração abandonada. Uma voz estranha no rádio promete respostas — se você sobreviver. Criaturas rondam a neblina. A munição é escassa. A picareta quebra o galho, mas não faz milagre.</p>
         <p class="keys">🖥️ <b>W A S D</b> andar &nbsp;•&nbsp; <b>Mouse</b> mirar &nbsp;•&nbsp; <b>Clique</b> atirar &nbsp;•&nbsp; <b>Shift</b> disparada &nbsp;•&nbsp; <b>R</b> recarregar &nbsp;•&nbsp; <b>1 / 2</b> trocar de arma &nbsp;•&nbsp; <b>F</b> lanterna<br>
-        📱 Joystick para andar, arraste na tela para mirar, 🔫 para atirar.</p>
+        📱 Joystick para andar, arraste na tela para mirar, 🔫 para atirar. 🎯 A pistola atira sozinha quando um inimigo entra na mira.</p>
         <p class="keys" id="bestTxt"></p>
         <button class="btn" id="startBtn">▶ Jogar</button>
       </div>
@@ -238,7 +238,7 @@
         <button class="btn" id="againBtn">↻ Jogar de novo</button>
       </div>
 
-      <div class="ver">v1.2</div>
+      <div class="ver">v1.3</div>
       <button class="fs-exit" id="fsExitBtn">⛶ Sair da tela cheia</button>
       <div class="fs-hint" id="fsHint">📱 Vire o celular para jogar deitado</div>
     </div>
@@ -252,7 +252,7 @@
     </div>
 
     <p class="help">
-      <b>Como jogar:</b> sobreviva às ondas de criaturas. <b>Brutos</b> vêm para cima de você — quando ficam vermelhos de raiva, corra. <b>Pernaltas</b> (aranhas) cospem ácido de longe. <b>Espectros</b> flutuam e investem contra você.
+      <b>Como jogar:</b> sobreviva às ondas de criaturas. As criaturas seguram posição varrendo a área com o olhar e rotacionam de canto — chegue por trás com cuidado, elas viram a mira. <b>Brutos</b> avançam quando você chega perto — quando ficam vermelhos de raiva, corra. <b>Pernaltas</b> (aranhas) cospem ácido de longe. <b>Espectros</b> flutuam e investem contra você.
       Cuide dos 4 medidores: <b>vida</b>, <b>fôlego</b> (a disparada gasta), <b>fome</b> (sobe com o tempo e deixa você lento — coma as latas) e <b>radiação</b> (não fique parado nas poças verdes — use o remédio).
       Se estiver <b>sangrando</b>, use o kit médico. Munição, kit, comida e remédio aparecem espalhados pela ilha a cada onda.
     </p>
@@ -260,12 +260,12 @@
 
 <script>
 'use strict';
-// ---------- Caos Total v1.2 ----------
+// ---------- Caos Total v1.3 ----------
 // FPS de terror/sobrevivência inspirado no Total Chaos (Doom II, wadaholic):
 // ilha abandonada, neblina, lanterna, status (vida/fôlego/fome/radiação/
 // sangramento), armas corpo a corpo + pouca munição, ondas de criaturas.
 // Tudo criado do zero aqui — nenhum arquivo, mapa ou modelo do mod original.
-var CT_VERSION = 'v1.2';
+var CT_VERSION = 'v1.3';
 var $ = function (id) { return document.getElementById(id); };
 
 function clamp(v, a, b) { return v < a ? a : (v > b ? b : v); }
@@ -290,7 +290,7 @@ var pickups = [];   // {group, kind, x, z, phase}
 var shots = [];     // projéteis de ácido {mesh, vx, vz, vy, life}
 var tracers = [];   // linhas de tiro {line, life}
 
-var ARENA = 30; // metade do lado da arena (64 x 64 com margem)
+var ARENA = 44; // metade do lado da arena (96 x 96 com margem)
 var EYE = 1.7;
 var keys = {};
 var joyX = 0, joyY = 0, joyMag = 0, firing = false, lookDX = 0, lookDY = 0;
@@ -393,7 +393,7 @@ function makeGroundTexture() {
     c.beginPath(); c.arc(Math.random() * 256, Math.random() * 256, 6 + Math.random() * 18, 0, 6.283); c.fill();
   }
   var tex = new THREE.CanvasTexture(cv);
-  tex.wrapS = THREE.RepeatWrapping; tex.wrapT = THREE.RepeatWrapping; tex.repeat.set(14, 14);
+  tex.wrapS = THREE.RepeatWrapping; tex.wrapT = THREE.RepeatWrapping; tex.repeat.set(20, 20);
   return tex;
 }
 
@@ -420,6 +420,9 @@ function buildMap() {
     { x: -20, z: -18, w: 9, d: 7, h: 5.5 }, { x: 16, z: -20, w: 8, d: 6, h: 4.2 },
     { x: -22, z: 8, w: 7, d: 9, h: 6.5 }, { x: 20, z: 12, w: 10, d: 7, h: 5 },
     { x: 2, z: -6, w: 6, d: 5, h: 3.4 }, { x: -6, z: 20, w: 8, d: 6, h: 4.6 },
+    { x: -36, z: -30, w: 8, d: 6, h: 4.5 }, { x: 34, z: -32, w: 9, d: 7, h: 5 },
+    { x: -38, z: 16, w: 7, d: 8, h: 5.5 }, { x: 36, z: 28, w: 9, d: 6, h: 4 },
+    { x: 2, z: -38, w: 8, d: 6, h: 4.2 }, { x: -6, z: 38, w: 7, d: 6, h: 5 },
   ];
   for (var i = 0; i < ruins.length; i++) {
     var r = ruins[i];
@@ -440,6 +443,9 @@ function buildMap() {
     [-12, -8, 1.4], [-10.5, -8.2, 1.0], [8, -12, 1.6], [9.8, -11, 1.1],
     [12, 2, 1.3], [-16, 18, 1.5], [24, -4, 1.2], [-2, 12, 1.4], [4, 24, 1.1],
     [-24, -2, 1.2], [18, 22, 1.5], [0, -24, 1.3],
+    [-34, -24, 1.4], [-30, 30, 1.2], [34, 4, 1.5], [30, -38, 1.3],
+    [10, -36, 1.4], [-14, 36, 1.2], [40, -20, 1.3], [-40, 2, 1.4],
+    [12, 38, 1.1], [38, 36, 1.5],
   ];
   for (var c = 0; c < crates.length; c++) {
     var cr = crates[c], s = cr[2];
@@ -448,7 +454,7 @@ function buildMap() {
     scene.add(cm);
     addCollider(cr[0], cr[1], s / 2 + 0.1, s / 2 + 0.1);
   }
-  var barrels = [[-14, 4], [-13, 5.2], [14, -8], [6, 18], [-8, -20], [22, 6], [10, 26]];
+  var barrels = [[-14, 4], [-13, 5.2], [14, -8], [6, 18], [-8, -20], [22, 6], [10, 26], [-36, 8], [36, -6], [-28, -36], [28, 38], [8, 40], [-42, -24]];
   for (var b = 0; b < barrels.length; b++) {
     var br = barrels[b];
     var bm = cyl(0.45, 0.45, 1.1, (b % 2 ? M.barrel : M.barrelR), br[0], 0.55, br[1], 12);
@@ -456,7 +462,7 @@ function buildMap() {
     addCollider(br[0], br[1], 0.5, 0.5);
   }
   // Árvores mortas (tronco + galhos, sem folhas).
-  var trees = [[-26, -10], [-18, 22], [26, -16], [10, 6], [-4, -16], [26, 18], [-28, 14], [4, -26]];
+  var trees = [[-26, -10], [-18, 22], [26, -16], [10, 6], [-4, -16], [26, 18], [-28, 14], [4, -26], [-40, -18], [40, 14], [-34, 38], [34, -40], [14, -40], [-12, -40]];
   for (var t = 0; t < trees.length; t++) {
     var tp = trees[t];
     var g = new THREE.Group();
@@ -468,7 +474,7 @@ function buildMap() {
     addCollider(tp[0], tp[1], 0.4, 0.4);
   }
   // Vagões de mina enferrujados.
-  var carts = [[-10, 14, 0.4], [12, -16, -0.3], [24, 12, 1.1]];
+  var carts = [[-10, 14, 0.4], [12, -16, -0.3], [24, 12, 1.1], [-30, 26, 0.8], [28, -26, -0.5]];
   for (var k = 0; k < carts.length; k++) {
     var ct = carts[k];
     var cg = new THREE.Group();
@@ -483,7 +489,7 @@ function buildMap() {
     addCollider(ct[0], ct[1], 1.2, 0.7);
   }
   // Poças tóxicas (radiação): círculos verdes brilhando no chão.
-  var tox = [[-14, -14, 2.2], [10, 8, 2.6], [22, -12, 2.0], [-4, 24, 2.4]];
+  var tox = [[-14, -14, 2.2], [10, 8, 2.6], [22, -12, 2.0], [-4, 24, 2.4], [-36, 30, 2.2], [42, -38, 2.0]];
   for (var q = 0; q < tox.length; q++) {
     var tz = tox[q];
     var disc = new THREE.Mesh(new THREE.CircleGeometry(tz[2], 24), M.toxic);
@@ -494,8 +500,8 @@ function buildMap() {
     scene.add(glow);
     toxicZones.push({ x: tz[0], z: tz[1], r: tz[2], disc: disc, glow: glow });
   }
-  // Postes de luz piscando (só 3 luzes de verdade, para não pesar).
-  var lampSpots = [[-8, -4], [8, 14], [0, -14]];
+  // Postes de luz piscando (só 4 luzes de verdade, para não pesar).
+  var lampSpots = [[-8, -4], [8, 14], [0, -14], [28, -28]];
   for (var l = 0; l < lampSpots.length; l++) {
     var lp = lampSpots[l];
     var lg = new THREE.Group();
@@ -732,9 +738,9 @@ function makePickupMesh(kind) {
 
 // ---------- Composição da onda (pura, testável) ----------
 function waveComposition(n) {
-  var brutos = 3 + n;
-  var pernaltas = n >= 2 ? 1 + Math.floor(n / 2) : 0;
-  var espectros = n >= 3 ? Math.floor(n / 2) : 0;
+  var brutos = 4 + n;
+  var pernaltas = n >= 2 ? 2 + Math.floor(n / 2) : 0;
+  var espectros = n >= 3 ? 1 + Math.floor(n / 2) : 0;
   return { brutos: brutos, pernaltas: pernaltas, espectros: espectros, total: brutos + pernaltas + espectros };
 }
 
@@ -1100,6 +1106,14 @@ function shoot() {
   tracers.push({ line: line, life: 0.07 });
   showHitmark(false);
 }
+// Tiro automático: true quando há um inimigo sob a mira. A pistola atira
+// sozinha, respeitando a cadência e a munição — o botão continua igual.
+function aimedAtEnemy() {
+  if (state.weapon !== 'pistola') return false;
+  raycaster.setFromCamera({ x: 0, y: 0 }, camera);
+  raycaster.far = 70;
+  return raycaster.intersectObjects(enemyHitMeshes(), false).length > 0;
+}
 function meleeSwing() {
   if (state.weapon !== 'picareta') return;
   if (state.swingT > 0) return;
@@ -1171,6 +1185,8 @@ function spawnEnemy(kind, x, z) {
     atkT: rand(0.3, 1), spitT: rand(1.5, 3), lungeT: 0, enraged: false,
     hitMeshes: hitMeshes, flashT: 0, dying: 0, bobPhase: rand(0, 6),
     walkPhase: rand(0, 6),
+    aiMode: 'hold', holdT: rand(2, 5), patrolX: x, patrolZ: z,
+    scanBase: rand(0, Math.PI * 2), scanPhase: rand(0, 6),
   };
   for (var i = 0; i < hitMeshes.length; i++) hitMeshes[i].userData.enemy = e;
   enemies.push(e);
@@ -1243,6 +1259,61 @@ function spawnPickups() {
     pickups.push({ group: g, kind: kinds[k], x: x, z: z, phase: rand(0, 6) });
   }
 }
+// ---------- Patrulha: segurar posição, varrer a mira, rotacionar ----------
+// O comportamento certo não é correria: o inimigo fica num canto observando
+// (virando a mira de um lado para o outro, como quem segura um ângulo),
+// depois de um tempinho muda para outro canto e observa de lá — como um
+// jogador de verdade. Só persegue/ataca quando o jogador chega perto.
+// Devolve true quando o inimigo está patrulhando (não perseguindo).
+function pickPatrolPoint(e) {
+  for (var tries = 0; tries < 8; tries++) {
+    var x = clamp(e.group.position.x + rand(-14, 14), -ARENA + 2, ARENA - 2);
+    var z = clamp(e.group.position.z + rand(-14, 14), -ARENA + 2, ARENA - 2);
+    var f = collideCircle(x, z, 0.6);
+    if (dist2(f.x, f.z, e.group.position.x, e.group.position.z) > 9) return { x: f.x, z: f.z };
+  }
+  return { x: e.group.position.x, z: e.group.position.z };
+}
+function patrolStep(e, dt, t, engageD, patrolSpeed) {
+  var dx = state.px - e.group.position.x, dz = state.pz - e.group.position.z;
+  var d = Math.sqrt(dx * dx + dz * dz);
+  if (d < engageD) return false; // perto: persegue/ataca (comportamento de antes)
+  if (e.kind === 'espectro') e.group.position.y = 1.1 + Math.sin(t * 2 + e.bobPhase) * 0.25;
+  if (e.aiMode === 'hold') {
+    e.holdT -= dt;
+    // Varre a mira de um lado para o outro, segurando o ângulo.
+    e.group.rotation.y = e.scanBase + Math.sin(t * 0.7 + e.scanPhase) * 1.15;
+    // Parado: pernas quietas.
+    var u = e.group.userData;
+    if (u.legL) { u.legL.rotation.x = 0; u.legR.rotation.x = 0; }
+    if (u.legs) for (var li = 0; li < u.legs.length; li++) u.legs[li].rotation.x = 0;
+    if (e.holdT <= 0) {
+      var p = pickPatrolPoint(e);
+      e.patrolX = p.x; e.patrolZ = p.z; e.aiMode = 'move';
+    }
+  } else {
+    var mx = e.patrolX - e.group.position.x, mz = e.patrolZ - e.group.position.z;
+    var md = Math.sqrt(mx * mx + mz * mz);
+    if (md < 0.6) {
+      e.aiMode = 'hold'; e.holdT = rand(3, 6);
+      e.scanBase = e.group.rotation.y;
+    } else {
+      var step = Math.min(md, patrolSpeed * dt);
+      var nx = e.group.position.x + mx / md * step;
+      var nz = e.group.position.z + mz / md * step;
+      var f = collideCircle(nx, nz, 0.5);
+      e.group.position.x = f.x; e.group.position.z = f.z;
+      e.group.rotation.y = Math.atan2(mx / md, mz / md);
+      // Caminhada devagar até o novo canto.
+      e.walkPhase += dt * patrolSpeed * 3;
+      var w = Math.sin(e.walkPhase) * 0.4;
+      var u2 = e.group.userData;
+      if (u2.legL) { u2.legL.rotation.x = w; u2.legR.rotation.x = -w; u2.armL.rotation.x = -w; u2.armR.rotation.x = w; }
+      if (u2.legs) for (var l2 = 0; l2 < u2.legs.length; l2++) u2.legs[l2].rotation.x = Math.sin(e.walkPhase + l2) * 0.3;
+    }
+  }
+  return true;
+}
 function updateEnemies(dt, t) {
   // Spawn escalonado da onda.
   if (state.spawnQueue.length > 0) {
@@ -1284,6 +1355,7 @@ function updateEnemies(dt, t) {
       if (e.flashT <= 0) e.group.scale.setScalar(1);
     }
     if (e.kind === 'bruto') {
+      if (patrolStep(e, dt, t, 10, 1.4)) continue;
       // Fúria: com pouca vida, fica mais rápido e bate duas vezes.
       if (!e.enraged && e.hp < e.maxHp * 0.5) { e.enraged = true; e.speed = 3.7; }
       var sp = e.speed;
@@ -1304,6 +1376,7 @@ function updateEnemies(dt, t) {
         sfx('bite');
       }
     } else if (e.kind === 'pernalta') {
+      if (patrolStep(e, dt, t, 14, 1.6)) continue;
       // Mantém distância e cospe ácido; de perto, morde.
       var sp2 = 2.8;
       if (d > 9) {
@@ -1330,6 +1403,7 @@ function updateEnemies(dt, t) {
       e.atkT -= dt;
       if (d < 1.8 && e.atkT <= 0) { e.atkT = 1.2; hurtPlayer(8, false); }
     } else { // espectro
+      if (patrolStep(e, dt, t, 12, 1.8)) continue;
       // Flutua e investe quando chega perto.
       e.group.position.y = 1.1 + Math.sin(t * 2 + e.bobPhase) * 0.25;
       var sp3 = 3.4;
@@ -1600,9 +1674,10 @@ function animate() {
         updateAmmoHud();
       }
     }
-    if (firing) {
-      if (state.weapon === 'pistola') shoot();
-      else meleeSwing();
+    if (state.weapon === 'pistola') {
+      if (firing || aimedAtEnemy()) shoot();
+    } else if (firing) {
+      meleeSwing();
     }
     movePlayer(dt);
     updateEnemies(dt, t);
@@ -1642,6 +1717,8 @@ if (typeof window !== 'undefined') {
     inToxic: inToxic, spawnEnemy: spawnEnemy, damageEnemy: damageEnemy,
     applyPickup: applyPickup, startWave: startWave, version: CT_VERSION,
     toggleFullscreen: toggleFullscreen, isFullscreen: isFullscreen,
+    aimedAtEnemy: aimedAtEnemy, updateEnemies: updateEnemies,
+    ARENA: ARENA, colliders: colliders,
   };
 }
 

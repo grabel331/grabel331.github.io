@@ -246,7 +246,7 @@
         <h1>💣 CONTRA-ATAQUE</h1>
         <p>Você é um <b>Contra-Terrorista</b> no mapa Poeira. Os Terroristas vão tentar plantar a bomba no bombsite A ou B. Defenda os sites, elimine o time inimigo ou desarme a bomba se ela for plantada. Ganhe dinheiro por abate e por rodada vencida e compre armas melhores com <b>B</b>.</p>
         <p class="keys">🖥️ <b>W A S D</b> andar &nbsp;•&nbsp; <b>Mouse</b> mirar &nbsp;•&nbsp; <b>Clique</b> atirar &nbsp;•&nbsp; <b>Clique direito</b> mira do franco &nbsp;•&nbsp; <b>R</b> recarregar &nbsp;•&nbsp; <b>1 / 2 / 3</b> trocar de arma &nbsp;•&nbsp; <b>B</b> comprar &nbsp;•&nbsp; <b>E</b> (segurar) desarmar a bomba &nbsp;•&nbsp; <b>Shift</b> andar devagar<br>
-        📱 Joystick para andar, arraste na tela para mirar, 🔫 para atirar, ✋ para desarmar.</p>
+        📱 Joystick para andar, arraste na tela para mirar, 🔫 para atirar, ✋ para desarmar. 🎯 A arma atira sozinha quando um inimigo entra na mira.</p>
         <p class="keys" id="bestTxt"></p>
         <button class="btn" id="startBtn">▶ Jogar</button>
       </div>
@@ -277,7 +277,7 @@
         <button class="btn ghost" id="closeBuyBtn">Fechar (B)</button>
       </div>
 
-      <div class="ver">v1.2</div>
+      <div class="ver">v1.3</div>
       <button class="fs-exit" id="fsExitBtn">⛶ Sair da tela cheia</button>
       <div class="fs-hint" id="fsHint">📱 Vire o celular para jogar deitado</div>
     </div>
@@ -292,19 +292,19 @@
     </div>
 
     <p class="help">
-      <b>Como jogar:</b> cada rodada dura até 1:45. Os Terroristas (4 bots) avançam pelo Longo A, pelo Meio ou pelos Túneis B para plantar a bomba num dos sites. Você joga com 2 aliados bots. Elimine todos os inimigos antes da bomba ser plantada, ou desarme a bomba (segure <b>E</b> perto dela) se ela for plantada. Se a bomba explodir, o round é deles. Primeiro time a vencer <b>5 rodadas</b> ganha a partida. Abates pagam <b>$300</b>, rodada vencida <b>$3.250</b> e rodada perdida <b>$1.400</b> — gaste com <b>B</b> no tempo de compra.
+      <b>Como jogar:</b> cada rodada dura até 1:45. Os Terroristas (5 bots) avançam pelo Longo A, Curto A, Meio, Curto B ou Túneis B para plantar a bomba num dos sites. Você joga com 3 aliados bots. Os bots seguram posição varrendo a mira e rotacionam de canto — chegue por trás com cuidado, eles viram a mira. Elimine todos os inimigos antes da bomba ser plantada, ou desarme a bomba (segure <b>E</b> perto dela) se ela for plantada. Se a bomba explodir, o round é deles. Primeiro time a vencer <b>5 rodadas</b> ganha a partida. Abates pagam <b>$300</b>, rodada vencida <b>$3.250</b> e rodada perdida <b>$1.400</b> — gaste com <b>B</b> no tempo de compra.
     </p>
   </div>
 
 <script src="/tema.js?v=22" defer></script>
 <script>
 'use strict';
-// ---------- Contra-Ataque v1.2 ----------
+// ---------- Contra-Ataque v1.3 ----------
 // FPS por rodadas inspirado no Counter-Strike 1.6 (Valve, 2000):
 // CT vs T, bomba para plantar/desarmar nos sites A e B, dinheiro e compra
 // de armas, mapa estilo de_dust2 (Longo A, Meio, Túneis B). Tudo criado do
 // zero aqui — nenhum arquivo, mapa ou modelo do CS original.
-var CA_VERSION = 'v1.2';
+var CA_VERSION = 'v1.3';
 var $ = function (id) { return document.getElementById(id); };
 
 function clamp(v, a, b) { return v < a ? a : (v > b ? b : v); }
@@ -326,43 +326,53 @@ var ROUND_TIME = 105, FREEZE_TIME = 8, FUSE_TIME = 30, PLANT_TIME = 3, DEFUSE_TI
 // ---------- Mapa (estilo de_dust2): T nasce no norte, CT no sul ----------
 // Paredes e caixas como AABBs {x, z, hw, hd, h, sight} — sight = bloqueia visão.
 var WALLS = [
-  { x: 0, z: -32.5, hw: 33, hd: 0.5, h: 4, sight: true },
-  { x: 0, z: 32.5, hw: 33, hd: 0.5, h: 4, sight: true },
-  { x: -32.5, z: 0, hw: 0.5, hd: 33, h: 4, sight: true },
-  { x: 32.5, z: 0, hw: 0.5, hd: 33, h: 4, sight: true },
-  { x: -14, z: -5, hw: 8, hd: 15, h: 3.4, sight: true },   // bloco oeste
-  { x: 14, z: -5, hw: 8, hd: 15, h: 3.4, sight: true },    // bloco leste
-  { x: -4, z: 2, hw: 2, hd: 0.6, h: 3, sight: true },      // porta do meio (esq)
-  { x: 4, z: 2, hw: 2, hd: 0.6, h: 3, sight: true },       // porta do meio (dir)
-  { x: 11, z: 12, hw: 5, hd: 0.6, h: 3, sight: true },     // parede do site A
-  { x: -11, z: 12, hw: 5, hd: 0.6, h: 3, sight: true }     // parede do site B
+  { x: 0, z: -48.5, hw: 49, hd: 0.5, h: 4, sight: true },
+  { x: 0, z: 48.5, hw: 49, hd: 0.5, h: 4, sight: true },
+  { x: -48.5, z: 0, hw: 0.5, hd: 49, h: 4, sight: true },
+  { x: 48.5, z: 0, hw: 0.5, hd: 49, h: 4, sight: true },
+  { x: -24, z: -6, hw: 9, hd: 17, h: 3.4, sight: true },   // bloco oeste
+  { x: 24, z: -6, hw: 9, hd: 17, h: 3.4, sight: true },    // bloco leste
+  { x: 0, z: -26, hw: 7, hd: 6, h: 3.4, sight: true },     // bloco central norte
+  { x: -5, z: 4, hw: 3, hd: 0.6, h: 3, sight: true },      // porta do meio (esq)
+  { x: 5, z: 4, hw: 3, hd: 0.6, h: 3, sight: true },       // porta do meio (dir)
+  { x: 18, z: 22, hw: 8, hd: 0.6, h: 3, sight: true },     // parede do site A
+  { x: -18, z: 22, hw: 8, hd: 0.6, h: 3, sight: true }     // parede do site B
 ];
 var CRATES = [
   { x: -3, z: -6, s: 1.6, h: 1.2, sight: false }, { x: 3, z: -8, s: 1.6, h: 1.2, sight: false },
   { x: 0, z: 8, s: 2, h: 1.2, sight: false },
-  { x: 20, z: 18, s: 1.8, h: 1.2, sight: false }, { x: 24, z: 22, s: 1.8, h: 1.2, sight: false },
-  { x: 26, z: 16, s: 1.6, h: 2.4, sight: true }, { x: 18, z: 24, s: 1.6, h: 1.2, sight: false },
-  { x: -20, z: 18, s: 1.8, h: 1.2, sight: false }, { x: -24, z: 22, s: 1.8, h: 1.2, sight: false },
-  { x: -26, z: 16, s: 1.6, h: 2.4, sight: true }, { x: -18, z: 24, s: 1.6, h: 1.2, sight: false },
-  { x: 26, z: -18, s: 1.8, h: 1.2, sight: false }, { x: 24, z: -10, s: 1.8, h: 1.2, sight: false },
-  { x: -26, z: -18, s: 1.8, h: 1.2, sight: false }, { x: -24, z: -10, s: 1.8, h: 1.2, sight: false },
-  { x: 6, z: 29, s: 1.6, h: 1.2, sight: false }, { x: -6, z: 29, s: 1.6, h: 1.2, sight: false },
-  { x: 5, z: -29, s: 1.6, h: 1.2, sight: false }, { x: -5, z: -29, s: 1.6, h: 1.2, sight: false }
+  { x: 42, z: -20, s: 1.8, h: 1.2, sight: false }, { x: 42, z: 8, s: 1.6, h: 1.2, sight: false },
+  { x: 34, z: -30, s: 1.6, h: 1.2, sight: false }, { x: 34, z: 22, s: 1.6, h: 2.4, sight: true },
+  { x: 8, z: -14, s: 1.4, h: 1.2, sight: false }, { x: 8, z: 18, s: 1.4, h: 1.2, sight: false },
+  { x: 6, z: -16, s: 1.6, h: 1.2, sight: false }, { x: -6, z: -16, s: 1.6, h: 1.2, sight: false },
+  { x: 4, z: 10, s: 1.8, h: 1.2, sight: false }, { x: -4, z: 10, s: 1.6, h: 1.2, sight: false },
+  { x: 6, z: 30, s: 1.8, h: 1.2, sight: false }, { x: -6, z: 30, s: 1.8, h: 1.2, sight: false },
+  { x: 28, z: 36, s: 1.8, h: 1.2, sight: false }, { x: 36, z: 38, s: 1.6, h: 1.2, sight: false },
+  { x: -28, z: 36, s: 1.8, h: 1.2, sight: false }, { x: -36, z: 38, s: 1.6, h: 1.2, sight: false },
+  { x: -42, z: -20, s: 1.8, h: 1.2, sight: false }, { x: -42, z: 8, s: 1.6, h: 1.2, sight: false },
+  { x: -34, z: -30, s: 1.6, h: 1.2, sight: false }, { x: -34, z: 22, s: 1.6, h: 2.4, sight: true },
+  { x: -8, z: -14, s: 1.4, h: 1.2, sight: false }, { x: -8, z: 18, s: 1.4, h: 1.2, sight: false },
+  { x: 26, z: -34, s: 1.6, h: 2.4, sight: true }, { x: -26, z: -34, s: 1.6, h: 2.4, sight: true },
+  { x: 10, z: 46, s: 1.6, h: 1.2, sight: false }, { x: -10, z: 46, s: 1.6, h: 1.2, sight: false }
 ];
 var SOLIDS = []; // tudo que colide: paredes + caixas, no formato {x, z, hw, hd}
 var SIGHT = [];  // o que bloqueia a visão: {x, z, hw, hd, h}
-var SITES = { A: { x: 22, z: 20, r: 5 }, B: { x: -22, z: 20, r: 5 } };
-var CT_SPAWN = { x: 0, z: 28 }, T_SPAWN = { x: 0, z: -28 };
+var SITES = { A: { x: 32, z: 32, r: 6 }, B: { x: -32, z: 32, r: 6 } };
+var CT_SPAWN = { x: 0, z: 42 }, T_SPAWN = { x: 0, z: -42 };
 var ROUTES = {
-  A: [[0, -28], [26, -25], [26, 0], [26, 18], [22, 20]],
-  MID: [[0, -28], [0, -10], [0, 0], [0, 12], [0, 22]],
-  B: [[0, -28], [-26, -25], [-26, 0], [-26, 18], [-22, 20]],
-  CTA: [[0, 28], [14, 28], [22, 24], [22, 20]],
-  CTB: [[0, 28], [-14, 28], [-22, 24], [-22, 20]],
-  CTMID: [[0, 28], [0, 14], [0, 4]]
+  A: [[0, -42], [38, -38], [38, -2], [38, 26], [32, 32]],
+  ASHORT: [[0, -42], [12, -30], [12, -8], [12, 14], [28, 14], [28, 26], [32, 32]],
+  MID: [[0, -42], [10, -34], [10, -14], [0, -8], [0, 2], [0, 14], [0, 26]],
+  B: [[0, -42], [-38, -38], [-38, -2], [-38, 26], [-32, 32]],
+  BSHORT: [[0, -42], [-12, -30], [-12, -8], [-12, 14], [-28, 14], [-28, 26], [-32, 32]],
+  CTA: [[0, 42], [20, 42], [30, 38], [32, 32]],
+  CTB: [[0, 42], [-20, 42], [-30, 38], [-32, 32]],
+  CTMID: [[0, 42], [0, 20], [0, 6]]
 };
-var BOT_NAMES_T = ['Falcão', 'Serpente', 'Touro', 'Lobo'];
-var BOT_NAMES_CT = ['Águia', 'Fênix'];
+// Cantos onde os CTs seguram posição ao rotacionar (perto dos sites e do meio).
+var HOLD_SPOTS_CT = [[18, 28], [-18, 28], [0, 12], [24, 16], [-24, 16], [10, 32], [-10, 32]];
+var BOT_NAMES_T = ['Falcão', 'Serpente', 'Touro', 'Lobo', 'Corvo'];
+var BOT_NAMES_CT = ['Águia', 'Fênix', 'Lince'];
 
 // ---------- Estado ----------
 var state = {
@@ -398,7 +408,7 @@ function collideCircle(x, z, r) {
       }
     }
   }
-  x = clamp(x, -31.4, 31.4); z = clamp(z, -31.4, 31.4);
+  x = clamp(x, -47.4, 47.4); z = clamp(z, -47.4, 47.4);
   return { x: x, z: z };
 }
 function pointInSolid(x, z, y) {
@@ -458,7 +468,7 @@ function makeCanvasTex(w, h, draw) {
 function buildScene() {
   scene = new THREE.Scene();
   scene.background = new THREE.Color(0x9fc5e8);
-  scene.fog = new THREE.Fog(0xc2b49a, 45, 110);
+  scene.fog = new THREE.Fog(0xc2b49a, 60, 150);
   camera = new THREE.PerspectiveCamera(75, 880 / 540, 0.1, 300);
   camera.rotation.order = 'YXZ';
   renderer = new THREE.WebGLRenderer({ antialias: true });
@@ -486,8 +496,8 @@ function buildScene() {
       c.fillRect(Math.random() * w, Math.random() * h, 2, 2);
     }
   });
-  sandTex.wrapS = sandTex.wrapT = THREE.RepeatWrapping; sandTex.repeat.set(8, 8);
-  var ground = new THREE.Mesh(new THREE.PlaneGeometry(70, 70), new THREE.MeshLambertMaterial({ map: sandTex }));
+  sandTex.wrapS = sandTex.wrapT = THREE.RepeatWrapping; sandTex.repeat.set(12, 12);
+  var ground = new THREE.Mesh(new THREE.PlaneGeometry(100, 100), new THREE.MeshLambertMaterial({ map: sandTex }));
   ground.rotation.x = -Math.PI / 2; scene.add(ground);
   // Paredes.
   for (var i = 0; i < WALLS.length; i++) {
@@ -522,9 +532,9 @@ function buildScene() {
   siteMarker(SITES.B, 'B', '#1565c0');
   // Prédios distantes no horizonte (cenário).
   for (var k = 0; k < 10; k++) {
-    var bx = -55 + k * 12 + rand(-3, 3), bh = rand(6, 16);
-    box(rand(6, 10), bh, rand(6, 10), (k % 2 ? M.wallDark : M.wall), bx, bh / 2, -48 - rand(0, 8));
-    box(rand(6, 10), rand(5, 12), rand(6, 10), (k % 2 ? M.wall : M.wallDark), bx, 0, 48 + rand(0, 8)).position.y = 0;
+    var bx = -70 + k * 15 + rand(-3, 3), bh = rand(6, 16);
+    box(rand(6, 10), bh, rand(6, 10), (k % 2 ? M.wallDark : M.wall), bx, bh / 2, -68 - rand(0, 8));
+    box(rand(6, 10), rand(5, 12), rand(6, 10), (k % 2 ? M.wall : M.wallDark), bx, 0, 68 + rand(0, 8)).position.y = 0;
   }
   // Arma na mão (vista em 1ª pessoa): cano + corpo.
   gunMesh = new THREE.Group();
@@ -725,7 +735,8 @@ function makeBot(team, name, route, isCarrier) {
   var b = {
     team: team, name: name, hp: 100, alive: true,
     x: spawn.x + rand(-2, 2), z: spawn.z + rand(-1, 1), yaw: team === 'CT' ? 0 : Math.PI,
-    route: route.slice(), wp: 1, speed: 4.0, holdT: 0,
+    route: route.slice(), wp: 1, speed: 4.0, holdT: rand(4, 8),
+    scanBase: team === 'CT' ? 0 : Math.PI, guardX: undefined, guardZ: undefined,
     state: 'move', target: null, aimT: 0, burst: 0, burstT: 0, coolT: 0,
     weapon: 'rifle', isCarrier: !!isCarrier, plantT: 0, defuseT: 0,
     mesh: makeBotMesh(team), walkPhase: rand(0, 6), lastShotT: 0
@@ -755,7 +766,7 @@ function botCanSee(b, target) {
   else { tx = target.x; tz = target.z; }
   var dx = tx - b.x, dz = tz - b.z;
   var dist = Math.sqrt(dx * dx + dz * dz);
-  if (dist > 42) return false;
+  if (dist > 55) return false;
   var ang = Math.atan2(-dx, -dz);
   if (Math.abs(angDiff(ang, b.yaw)) > 1.1) return false;
   return hasLOS(b.x, b.z, 1.6, tx, tz, ty);
@@ -838,7 +849,7 @@ function updateBot(b, dt) {
     state.bomb.status = 'carried'; state.bomb.carrier = b; b.isCarrier = true;
   }
   // Decidir alvo.
-  var target = nearestEnemy(b, 42);
+  var target = nearestEnemy(b, 55);
   var canSee = target && botCanSee(b, target);
   if (canSee) {
     b.target = target; b.aimT += dt;
@@ -858,7 +869,24 @@ function updateBot(b, dt) {
     if (b.team === 'T') {
       if (dist2(b.x, b.z, state.bomb.x, state.bomb.z) > 25) {
         moveBot(b, state.bomb.x + rand(-2, 2), state.bomb.z + rand(-2, 2), dt);
-      } else { b.holdT += dt; b.yaw += Math.sin(state.time * 0.5 + b.walkPhase) * dt * 0.4; }
+      } else {
+        // Defende o site segurando o ângulo e varrendo a mira; depois de um
+        // tempo muda para outro canto perto da bomba.
+        b.holdT -= dt;
+        if (b.holdT <= 0) {
+          b.holdT = rand(4, 7);
+          var gp = collideCircle(
+            clamp(state.bomb.x + rand(-7, 7), -46, 46),
+            clamp(state.bomb.z + rand(-7, 7), -46, 46), 0.6);
+          b.guardX = gp.x; b.guardZ = gp.z;
+          b.scanBase = Math.atan2(-(CT_SPAWN.x - gp.x), -(CT_SPAWN.z - gp.z));
+        }
+        if (b.guardX !== undefined && dist2(b.x, b.z, b.guardX, b.guardZ) > 1) {
+          moveBot(b, b.guardX, b.guardZ, dt);
+        } else {
+          b.yaw = b.scanBase + Math.sin(state.time * 0.55 + b.walkPhase) * 0.9;
+        }
+      }
       return;
     }
     moveBot(b, state.bomb.x, state.bomb.z, dt);
@@ -882,13 +910,17 @@ function updateBot(b, dt) {
     var wp = b.route[b.wp];
     if (moveBot(b, wp[0], wp[1], dt)) b.wp++;
   } else {
-    // Fim da rota: segurar posição, olhando ao redor.
-    b.holdT += dt;
-    b.yaw += Math.sin(state.time * 0.4 + b.walkPhase) * dt * 0.5;
-    // CT no meio: se o round está no fim e nada aconteceu, rotacionar.
-    if (b.team === 'CT' && b.holdT > 12 && state.roundT < 40) {
-      b.route = (Math.random() < 0.5 ? ROUTES.CTA : ROUTES.CTB).slice();
-      b.route[0] = [b.x, b.z]; b.wp = 1; b.holdT = 0;
+    // Fim da rota: segura o ângulo varrendo a mira de um lado para o outro;
+    // depois de um tempo, rotaciona para outro canto e segura de lá — como
+    // um jogador de verdade. Nada de ficar parado olhando para a frente.
+    b.holdT -= dt;
+    b.yaw = b.scanBase + Math.sin(state.time * 0.55 + b.walkPhase) * 0.95;
+    if (b.holdT <= 0) {
+      var spot = pickHoldSpot(b);
+      b.route = [[b.x, b.z], spot];
+      b.wp = 1; b.holdT = rand(4, 8);
+      var ez = b.team === 'CT' ? T_SPAWN.z : CT_SPAWN.z;
+      b.scanBase = Math.atan2(-(0 - spot[0]), -(ez - spot[1]));
     }
   }
   // Animação de caminhada.
@@ -897,6 +929,21 @@ function updateBot(b, dt) {
   b.mesh.userData.legR.rotation.x = -sw;
   b.mesh.position.set(b.x, 0, b.z);
   b.mesh.rotation.y = b.yaw;
+}
+// Próximo canto para segurar: os T ficam perto do site que atacam, os CT
+// rodam entre os cantos de defesa. Segurar o ângulo e rotacionar depois de
+// um tempo — como um jogador de verdade — em vez de ficar parado para
+// sempre no fim da rota.
+function pickHoldSpot(b) {
+  if (b.team === 'T') {
+    var site = SITES[b.routeSite || 'A'];
+    var p = collideCircle(
+      clamp(site.x + rand(-9, 9), -46, 46),
+      clamp(site.z + rand(-7, 7), -46, 46), 0.6);
+    return [p.x, p.z];
+  }
+  var s = HOLD_SPOTS_CT[randi(0, HOLD_SPOTS_CT.length - 1)];
+  return [s[0], s[1]];
 }
 function plantBomb(b, siteKey) {
   state.bomb.status = 'planted';
@@ -1032,15 +1079,18 @@ function startRound() {
   state.spectate = null;
   camera.fov = 75; camera.updateProjectionMatrix();
   clearBots();
-  // Aliados CT: um vai para o A, outro para o meio.
+  // Aliados CT: um vai para o A, um para o meio, um para o B.
   state.bots.push(makeBot('CT', BOT_NAMES_CT[0], ROUTES.CTA, false));
   state.bots.push(makeBot('CT', BOT_NAMES_CT[1], ROUTES.CTMID, false));
-  // Inimigos T: 2 pelo Longo A, 1 pelo Meio, 1 pelos Túneis B. Um deles leva a bomba.
-  var tRoutes = ['A', 'MID', 'B', 'A'];
-  var carrierIdx = randi(0, 3);
-  for (var i = 0; i < 4; i++) {
+  state.bots.push(makeBot('CT', BOT_NAMES_CT[2], ROUTES.CTB, false));
+  // Inimigos T: um por rota (Longo A, Curto A, Meio, Curto B, Túneis B).
+  // Um deles leva a bomba.
+  var tRoutes = ['A', 'ASHORT', 'MID', 'B', 'BSHORT'];
+  var carrierIdx = randi(0, 4);
+  for (var i = 0; i < 5; i++) {
     var b = makeBot('T', BOT_NAMES_T[i], ROUTES[tRoutes[i]], i === carrierIdx);
-    b.routeSite = tRoutes[i] === 'MID' ? (Math.random() < 0.5 ? 'A' : 'B') : tRoutes[i];
+    b.routeSite = tRoutes[i] === 'MID' ? (Math.random() < 0.5 ? 'A' : 'B')
+      : (tRoutes[i].charAt(0) === 'A' ? 'A' : 'B');
     state.bots.push(b);
   }
   var carrier = state.bots.find(function (b) { return b.isCarrier; });
@@ -1395,10 +1445,12 @@ function updatePlayer(dt) {
   var bob = moving ? Math.sin(state.time * 10) * 0.02 : 0;
   gunMesh.position.y = -0.24 + bob;
   gunMesh.position.z = -0.5 + (p.reloading ? 0.12 : 0);
-  // Tiro.
+  // Tiro: manual (botão/clique) ou automático quando há inimigo na mira.
+  // O automático respeita a cadência da arma e a munição.
   p.fireT -= dt;
-  if (fireHeld && p.fireT <= 0 && state.phase === 'live') {
-    if (w.auto || fireEdge) playerShoot();
+  var onTarget = aimedAtEnemy();
+  if ((fireHeld || onTarget) && p.fireT <= 0 && state.phase === 'live') {
+    if (w.auto || fireEdge || onTarget) playerShoot();
   }
   fireEdge = false;
   if (p.reloading) {
@@ -1426,7 +1478,7 @@ function updatePlayer(dt) {
   if (flashLight.intensity > 0) flashLight.intensity = Math.max(0, flashLight.intensity - dt * 30);
   if (state.hurtT > 0) { state.hurtT -= dt; $('dmg').style.opacity = Math.max(0, state.hurtT * 1.4); }
   if (state.hitT > 0) { state.hitT -= dt; $('hitmark').style.display = state.hitT > 0 ? 'block' : 'none'; }
-  $('crosshair').classList.toggle('enemy', aimedAtEnemy());
+  $('crosshair').classList.toggle('enemy', onTarget);
 }
 function loop(ts) {
   requestAnimationFrame(loop);
@@ -1566,7 +1618,8 @@ window.CA = {
   damagePlayer: damagePlayer, playerShoot: playerShoot, switchWeapon: switchWeapon,
   moveBot: moveBot, hasLOS: hasLOS, collideCircle: collideCircle, rayWall: rayWall,
   updateBot: updateBot, makeBot: makeBot, updatePlayer: updatePlayer, nextAfterRound: nextAfterRound,
-  buildSceneOnce: buildSceneOnce, setMode: setMode, startGame: startGame, toggleFullscreen: toggleFullscreen, isFullscreen: isFullscreen
+  buildSceneOnce: buildSceneOnce, setMode: setMode, startGame: startGame, toggleFullscreen: toggleFullscreen, isFullscreen: isFullscreen,
+  aimedAtEnemy: aimedAtEnemy, WALLS: WALLS, CRATES: CRATES, HOLD_SPOTS_CT: HOLD_SPOTS_CT, pickHoldSpot: pickHoldSpot
 };
 </script>
 </body>
