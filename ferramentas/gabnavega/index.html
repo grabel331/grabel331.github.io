@@ -62,6 +62,8 @@
             overflow: hidden; margin-top: 4px; max-height: 220px; overflow-y: auto;
         }
         .sugg div { padding: 9px 10px; font-size: 0.85rem; cursor: pointer; border-bottom: 1px solid rgba(255,255,255,0.08); }
+        /* Item do histórico de busca: um pouco mais apagado que a sugestão. */
+        .sugg div.hist-item { color: #cbd5e1; }
         .sugg div:last-child { border-bottom: none; }
         .sugg div:hover { background: #10b981; }
         .row { display: flex; gap: 6px; margin-bottom: 6px; }
@@ -251,10 +253,10 @@
             <div class="sugg" id="toSugg"></div>
         </div>
         <div class="row">
+            <button class="ui-btn mode-btn" data-mode="bus" title="Ônibus" aria-label="Ônibus">🚌</button>
             <button class="ui-btn mode-btn active" data-mode="driving" title="Carro" aria-label="Carro">🚗</button>
             <button class="ui-btn mode-btn" data-mode="cycling" title="Bicicleta" aria-label="Bicicleta">🚲</button>
             <button class="ui-btn mode-btn" data-mode="foot" title="A pé" aria-label="A pé">🚶</button>
-            <button class="ui-btn mode-btn" data-mode="bus" title="Ônibus" aria-label="Ônibus">🚌</button>
         </div>
         <div class="controls-row">
             <button class="ui-btn tracer-btn" id="tracerBtn" title="Traçador de Rotas — endereços A e B" aria-label="Traçador de Rotas">🛣️ Traçador de Rotas</button>
@@ -319,6 +321,46 @@
             return m + ' min';
         }
 
+        // ---- Histórico de busca (localStorage) ----
+        // Guarda as últimas buscas escolhidas (nome + coordenadas), sem
+        // repetir a mesma, a mais recente em cima. Ao tocar num item, ele
+        // vira o destino/endereço como se tivesse sido digitado e escolhido
+        // — sem digitar tudo de novo. Vale para a caixa principal e para os
+        // campos A e B da janelinha (todos usam bindSearch).
+        var HIST_KEY = 'gp_tracador_historico_v1';
+        var HIST_MAX = 8;
+        function histLoad() {
+            try {
+                var list = JSON.parse(localStorage.getItem(HIST_KEY) || '[]');
+                return Array.isArray(list) ? list.filter(function (p) { return p && p.name && isFinite(p.lat) && isFinite(p.lon); }) : [];
+            } catch (e) { return []; }
+        }
+        function histSave(list) {
+            try { localStorage.setItem(HIST_KEY, JSON.stringify(list)); } catch (e) { /* sem espaço: ignora */ }
+        }
+        function histAdd(p) {
+            if (!p || !p.name) return;
+            var list = histLoad().filter(function (q) { return q.name !== p.name; });
+            list.unshift({ name: p.name, lat: p.lat, lon: p.lon });
+            histSave(list.slice(0, HIST_MAX));
+        }
+        function histShow(suggBox, onPick) {
+            var list = histLoad();
+            if (!list.length) { suggBox.style.display = 'none'; suggBox.innerHTML = ''; return; }
+            suggBox.innerHTML = '';
+            list.forEach(function (p) {
+                var div = document.createElement('div');
+                div.className = 'hist-item';
+                div.textContent = '🕘 ' + p.name;
+                div.addEventListener('click', function () {
+                    onPick({ lat: p.lat, lon: p.lon, name: p.name });
+                    suggBox.style.display = 'none';
+                });
+                suggBox.appendChild(div);
+            });
+            suggBox.style.display = 'block';
+        }
+
         // ---- Busca de endereço (Nominatim) com sugestões ----
         // Enter também funciona: se tem sugestão, escolhe a primeira; se não
         // tem, busca o endereço digitado direto (antes o Enter não fazia nada).
@@ -327,18 +369,25 @@
             input.addEventListener('input', function () {
                 clearTimeout(timer);
                 var q = input.value.trim();
-                if (q.length < 3) { suggBox.style.display = 'none'; suggBox.innerHTML = ''; return; }
+                // Com menos de 3 letras não dá para buscar: mostra o histórico.
+                if (q.length < 3) { histShow(suggBox, onPick); return; }
                 timer = setTimeout(function () { searchSugg(q, suggBox, onPick); }, 350);
+            });
+            // Clicar na caixa vazia mostra as buscas anteriores.
+            input.addEventListener('focus', function () {
+                if (input.value.trim().length < 3) histShow(suggBox, onPick);
             });
             input.addEventListener('keydown', async function (e) {
                 if (e.key !== 'Enter') return;
                 var q = input.value.trim();
                 if (q.length < 3) { suggBox.style.display = 'none'; return; }
-                var first = suggBox.querySelector('div');
+                // Só sugestão de busca vale para o Enter; item do histórico
+                // não (senão o Enter pegaria o histórico em vez do digitado).
+                var first = suggBox.querySelector('div:not(.hist-item)');
                 if (first) { first.click(); return; }
                 suggBox.style.display = 'none';
                 var p = await geocodeFirst(q);
-                if (p) onPick(p);
+                if (p) { histAdd(p); onPick(p); }
                 else if (onNotFound) onNotFound('Não achei esse endereço. Confira e tente de novo.');
             });
         }
@@ -406,7 +455,9 @@
                     var div = document.createElement('div');
                     div.textContent = label;
                     div.addEventListener('click', function () {
-                        onPick({ lat: parseFloat(d.lat), lon: parseFloat(d.lon), name: div.textContent });
+                        var p = { lat: parseFloat(d.lat), lon: parseFloat(d.lon), name: div.textContent };
+                        histAdd(p);
+                        onPick(p);
                         suggBox.style.display = 'none';
                     });
                     suggBox.appendChild(div);
