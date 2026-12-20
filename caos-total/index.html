@@ -904,13 +904,17 @@ function bindInput() {
       if (e.changedTouches[i].identifier === lookId) lookId = null;
     }
   });
-  // Joystick virtual (como no MOBA 1v1).
+  // Joystick virtual (como no MOBA 1v1) — com eventos de toque e um
+  // identificador por dedo, para andar no analógico e atirar ao mesmo
+  // tempo, como no CS e no CoD: cada dedo é acompanhado separado e um não
+  // cancela o outro. Com pointerdown e setPointerCapture, dois dedos
+  // juntos não seguravam. A mira (arrastar na tela) já usava toque.
   var joy = $('joy'), knob = $('joyKnob');
   var joyId = null, joyCX = 0, joyCY = 0, JOY_R = 46;
-  function joySet(e) {
+  function joySet(t) {
     var rect = joy.getBoundingClientRect();
     joyCX = rect.left + rect.width / 2; joyCY = rect.top + rect.height / 2;
-    var dx = e.clientX - joyCX, dy = e.clientY - joyCY;
+    var dx = t.clientX - joyCX, dy = t.clientY - joyCY;
     var d = Math.sqrt(dx * dx + dy * dy);
     if (d > JOY_R) { dx = dx / d * JOY_R; dy = dy / d * JOY_R; }
     knob.style.transform = 'translate(' + dx + 'px,' + dy + 'px)';
@@ -918,23 +922,34 @@ function bindInput() {
     if (d < 6) { joyX = 0; joyY = 0; joyMag = 0; }
     else { joyX = dx / JOY_R; joyY = dy / JOY_R; joyMag = mag; }
   }
-  joy.addEventListener('pointerdown', function (e) { joyId = e.pointerId; joy.setPointerCapture(e.pointerId); joySet(e); });
-  joy.addEventListener('pointermove', function (e) { if (e.pointerId === joyId) joySet(e); });
+  joy.addEventListener('touchstart', function (e) {
+    e.preventDefault();
+    var t = e.changedTouches[0];
+    joyId = t.identifier; joySet(t);
+  }, { passive: false });
+  joy.addEventListener('touchmove', function (e) {
+    e.preventDefault();
+    for (var i = 0; i < e.changedTouches.length; i++) {
+      if (e.changedTouches[i].identifier === joyId) joySet(e.changedTouches[i]);
+    }
+  }, { passive: false });
   function joyEnd(e) {
-    if (e.pointerId === joyId) {
-      joyId = null; joyX = 0; joyY = 0; joyMag = 0;
-      knob.style.transform = 'translate(0px,0px)';
+    for (var i = 0; i < e.changedTouches.length; i++) {
+      if (e.changedTouches[i].identifier === joyId) {
+        joyId = null; joyX = 0; joyY = 0; joyMag = 0;
+        knob.style.transform = 'translate(0px,0px)';
+      }
     }
   }
-  joy.addEventListener('pointerup', joyEnd);
-  joy.addEventListener('pointercancel', joyEnd);
-  // Botões de toque.
+  joy.addEventListener('touchend', joyEnd);
+  joy.addEventListener('touchcancel', joyEnd);
+  // Botões de toque (mesmo esquema: um dedo por botão, sem cancelar o outro).
   function holdBtn(id, down, up) {
     var el = $(id);
-    el.addEventListener('pointerdown', function (e) { e.preventDefault(); down(); });
+    el.addEventListener('touchstart', function (e) { e.preventDefault(); down(); }, { passive: false });
     if (up) {
-      el.addEventListener('pointerup', up);
-      el.addEventListener('pointercancel', up);
+      el.addEventListener('touchend', up);
+      el.addEventListener('touchcancel', up);
     }
   }
   holdBtn('btnFire', function () { firing = true; }, function () { firing = false; });

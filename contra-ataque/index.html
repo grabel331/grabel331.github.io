@@ -1247,44 +1247,73 @@ function bindInput() {
   });
   document.addEventListener('mouseup', function (e) { if (e.button === 0) fireHeld = false; });
   cv.addEventListener('contextmenu', function (e) { e.preventDefault(); });
-  // Toque: joystick, mirar arrastando, botões.
+  // Toque: joystick, mirar arrastando, botões — tudo com eventos de toque
+  // (touchstart/touchmove/touchend) e um identificador por dedo. Assim dá
+  // para andar no analógico e atirar ao mesmo tempo, como no CS e no CoD:
+  // cada dedo é acompanhado separado (o de andar, o de mirar e o de
+  // atirar) e um não cancela o outro. Com eventos de ponteiro
+  // (pointerdown) e setPointerCapture, dois dedos juntos não seguravam.
   var joy = $('joy'), knob = $('joyKnob'), joyId = null, lookId = null, lookX = 0, lookY = 0;
-  function joyPos(e) {
+  function joyPos(t) {
     var r = joy.getBoundingClientRect();
-    var dx = e.clientX - (r.left + r.width / 2), dy = e.clientY - (r.top + r.height / 2);
+    var dx = t.clientX - (r.left + r.width / 2), dy = t.clientY - (r.top + r.height / 2);
     var len = Math.sqrt(dx * dx + dy * dy), max = r.width / 2;
     if (len > max) { dx = dx / len * max; dy = dy / len * max; }
     knob.style.transform = 'translate(' + dx + 'px,' + dy + 'px)';
     state.joyX = dx / max; state.joyY = dy / max;
   }
-  joy.addEventListener('pointerdown', function (e) { joyId = e.pointerId; joy.setPointerCapture(joyId); joyPos(e); e.preventDefault(); });
-  joy.addEventListener('pointermove', function (e) { if (e.pointerId === joyId) joyPos(e); });
+  joy.addEventListener('touchstart', function (e) {
+    e.preventDefault();
+    var t = e.changedTouches[0];
+    joyId = t.identifier; joyPos(t);
+  }, { passive: false });
+  joy.addEventListener('touchmove', function (e) {
+    e.preventDefault();
+    for (var i = 0; i < e.changedTouches.length; i++) {
+      if (e.changedTouches[i].identifier === joyId) joyPos(e.changedTouches[i]);
+    }
+  }, { passive: false });
   function joyEnd(e) {
-    if (e.pointerId !== joyId) return;
-    joyId = null; state.joyX = 0; state.joyY = 0;
-    knob.style.transform = '';
+    for (var i = 0; i < e.changedTouches.length; i++) {
+      if (e.changedTouches[i].identifier === joyId) {
+        joyId = null; state.joyX = 0; state.joyY = 0;
+        knob.style.transform = '';
+      }
+    }
   }
-  joy.addEventListener('pointerup', joyEnd);
-  joy.addEventListener('pointercancel', joyEnd);
-  cv.addEventListener('pointerdown', function (e) {
+  joy.addEventListener('touchend', joyEnd);
+  joy.addEventListener('touchcancel', joyEnd);
+  cv.addEventListener('touchstart', function (e) {
     if (!isTouch() || state.mode !== 'playing') return;
-    lookId = e.pointerId; lookX = e.clientX; lookY = e.clientY;
-  });
-  cv.addEventListener('pointermove', function (e) {
-    if (e.pointerId !== lookId || state.mode !== 'playing') return;
-    state.yaw -= (e.clientX - lookX) * 0.005;
-    state.pitch = clamp(state.pitch - (e.clientY - lookY) * 0.005, -1.5, 1.5);
-    lookX = e.clientX; lookY = e.clientY;
-  });
-  function lookEnd(e) { if (e.pointerId === lookId) lookId = null; }
-  cv.addEventListener('pointerup', lookEnd);
-  cv.addEventListener('pointercancel', lookEnd);
+    e.preventDefault();
+    var t = e.changedTouches[0];
+    if (lookId === null) { lookId = t.identifier; lookX = t.clientX; lookY = t.clientY; }
+  }, { passive: false });
+  cv.addEventListener('touchmove', function (e) {
+    if (state.mode !== 'playing') return;
+    e.preventDefault();
+    for (var i = 0; i < e.changedTouches.length; i++) {
+      var t = e.changedTouches[i];
+      if (t.identifier === lookId) {
+        state.yaw -= (t.clientX - lookX) * 0.005;
+        state.pitch = clamp(state.pitch - (t.clientY - lookY) * 0.005, -1.5, 1.5);
+        lookX = t.clientX; lookY = t.clientY;
+      }
+    }
+  }, { passive: false });
+  function lookEnd(e) {
+    for (var i = 0; i < e.changedTouches.length; i++) {
+      if (e.changedTouches[i].identifier === lookId) lookId = null;
+    }
+  }
+  cv.addEventListener('touchend', lookEnd);
+  cv.addEventListener('touchcancel', lookEnd);
   function bindBtn(id, down, up) {
     var el = $(id);
-    el.addEventListener('pointerdown', function (e) { e.preventDefault(); down(); });
+    el.addEventListener('touchstart', function (e) { e.preventDefault(); down(); }, { passive: false });
     if (up) {
-      el.addEventListener('pointerup', up);
-      el.addEventListener('pointercancel', up);
+      el.addEventListener('touchend', up);
+      el.addEventListener('touchcancel', up);
     }
   }
   bindBtn('btnFire', function () { fireHeld = true; fireEdge = true; }, function () { fireHeld = false; });
