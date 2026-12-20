@@ -414,7 +414,7 @@ function initMaterials() {
   potTerra: mat(0xc96f4a), awnRed: mat(0xe63946), awnBlue: mat(0x118ab2),
   awnYellow: mat(0xffb703), awnGreen: mat(0x06a77d),
   // GB2: novos materiais
-  gold: mat(0xffd700, { emissive: 0xaa7700, metalness: 0.85, roughness: 0.3 }), // moeda metálica de verdade
+  gold: mat(0xf48c06, { emissive: 0x995500, metalness: 0.85, roughness: 0.3 }), // moeda dourada ESCURA (laranja-ouro) — contrasta com o chão cinza claro (amarelo claro não distinguia)
   silver: mat(0xc0c0c0, { metalness: 0.8, roughness: 0.35 }),
   sneakerW: mat(0xf8f9fa), sneakerR: mat(0xe63946, { roughness: 0.45 }),
   capRed: mat(0xd62828), packTeal: mat(0x06a77d),
@@ -431,7 +431,7 @@ function initMaterials() {
   puddleB: mat(0x0077b6, { transparent: true, opacity: 0.95, roughness: 0.12, metalness: 0.3 }), // poça: azul profundo, molhada e brilhante (antes azul-claro 0x4cc9f0 sumia no chão claro)
   puddleRingW: mat(0xffffff), puddleRingD: mat(0x023e8a),
   puddleHi: mat(0xffffff, { transparent: true, opacity: 0.85 }),
-  bottleB: mat(0x48cae4, { transparent: true, opacity: 0.85, emissive: 0x0a4a6b }), // garrafa: azul vivo translúcido com brilho
+  bottleB: mat(0x0096c7, { transparent: true, opacity: 0.9, emissive: 0x005a7a }), // garrafa: azul bem vivo e saturado, com brilho — destaca no chão cinza
   bottleCap: mat(0xffb703), bottleLabel: mat(0xffffff),
   bottleHi: mat(0xffffff, { transparent: true, opacity: 0.9 }),
   dustC: mat(0xd8c9a3, { transparent: true, opacity: 0.55 }),
@@ -523,10 +523,10 @@ function cobbleTexture() {
   const cv = document.createElement('canvas');
   cv.width = 256; cv.height = 256;
   const c = cv.getContext('2d');
-  c.fillStyle = '#6e6e68'; c.fillRect(0, 0, 256, 256);
+  c.fillStyle = '#5a5a55'; c.fillRect(0, 0, 256, 256); // rua mais ESCURA (contraste: objetos amarelos/claros destacam no chão cinza)
   for (let y = 0; y < 8; y++) {
     for (let x = 0; x < 8; x++) {
-      const shade = 96 + Math.floor(Math.random() * 30);
+      const shade = 80 + Math.floor(Math.random() * 25);
       c.fillStyle = 'rgb(' + shade + ',' + shade + ',' + (shade - 8) + ')';
       c.beginPath();
       c.ellipse(x * 32 + 16 + (y % 2 ? 16 : 0), y * 32 + 16, 14, 12, 0, 0, Math.PI * 2);
@@ -626,7 +626,7 @@ function initThree() {
   scene.add(player);
   // GB2: sombra redonda no chão que acompanha o jogador (ajuda a ler o pulo).
   playerShadow = new THREE.Mesh(new THREE.CircleGeometry(0.55, 20),
-    new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.28 }));
+    new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.2 })); // sombra do jogador mais leve (não suja a visão)
   playerShadow.rotation.x = -Math.PI / 2;
   playerShadow.position.set(0, 0.14, 0);
   scene.add(playerShadow);
@@ -648,13 +648,14 @@ function buildWorld() {
   const ground = new THREE.Mesh(new THREE.PlaneGeometry(88, 170),
     new THREE.MeshLambertMaterial({ map: sandTexture() }));
   ground.rotation.x = -Math.PI / 2; ground.position.set(20.5, -0.02, -55);
-  ground.receiveShadow = true; scene.add(ground);
+  ground.receiveShadow = false; // chão limpo, sem sombra sujando a visão (acessibilidade)
+  scene.add(ground);
   // Mar AZUL à esquerda (listras que se movem).
   seaTex = seaTexture();
   const sea = new THREE.Mesh(new THREE.PlaneGeometry(90, 170),
     new THREE.MeshLambertMaterial({ map: seaTex }));
   sea.rotation.x = -Math.PI / 2; sea.position.set(-68, 0.0, -55);
-  sea.receiveShadow = true; scene.add(sea);
+  sea.receiveShadow = false; scene.add(sea);
   const seaDeep = new THREE.Mesh(new THREE.PlaneGeometry(40, 170), M.seaDeep);
   seaDeep.rotation.x = -Math.PI / 2; seaDeep.position.set(-95, -0.01, -55);
   scene.add(seaDeep);
@@ -664,24 +665,25 @@ function buildWorld() {
   const road = new THREE.Mesh(new THREE.BoxGeometry(11, 0.12, 170),
     new THREE.MeshLambertMaterial({ map: cobbleTexture() }));
   road.position.set(0, 0.06, -60);
-  road.receiveShadow = true; scene.add(road);
+  road.receiveShadow = false; // rua limpa, sem sombra sujando a visão
+  scene.add(road);
   const walkR = box(1.6, 0.16, 170, M.sidewalk, 6.3, 0.08, -60, false);
   const walkL = box(1.6, 0.16, 170, M.sidewalk, -6.3, 0.08, -60, false);
-  walkR.receiveShadow = true; walkL.receiveShadow = true;
+  walkR.receiveShadow = false; walkL.receiveShadow = false;
   scene.add(walkR); scene.add(walkL);
   scene.add(box(0.18, 0.2, 170, M.curbY, -5.55, 0.1, -60, false));
   scene.add(box(0.18, 0.2, 170, M.curbY, 5.55, 0.1, -60, false));
   // Ciclofaixa vermelha desbotada entre a pista e o calçadão, à esquerda.
   const bike = box(1.4, 0.1, 170, M.bikeRed, -7.8, 0.05, -60, false);
-  bike.receiveShadow = true; scene.add(bike);
+  bike.receiveShadow = false; scene.add(bike);
   // Calçadão largo (cinza) à beira-mar. Sem cerca aqui: é praia aberta,
   // com areia até a água (a Rio-Santos é mar de um lado, morros do outro).
   const board = box(3.6, 0.14, 170, M.boardwalk, -10.6, 0.07, -60, false);
-  board.receiveShadow = true; scene.add(board);
+  board.receiveShadow = false; scene.add(board);
   // Faixa verde ao pé dos morros, à direita.
   const hillBase = new THREE.Mesh(new THREE.PlaneGeometry(30, 170), M.grass);
   hillBase.rotation.x = -Math.PI / 2; hillBase.position.set(28, 0.0, -60);
-  hillBase.receiveShadow = true; scene.add(hillBase);
+  hillBase.receiveShadow = false; scene.add(hillBase);
 
   // Faixas brancas tracejadas (se movem e reciclam) — uma entre cada par de pistas (5 faixas = 4 divisórias).
   for (let i = 0; i < 30; i++) {
@@ -2383,11 +2385,12 @@ function addObject(type, laneIdx, z, y) {
   else if (type === 'octopus') mesh = makeOctopus();
   else if (type === 'jellyfish') mesh = makeJellyfish();
   else if (type === 'tent') mesh = makeTent();
+  else if (type === 'bin') mesh = makeTrashBin(); // GB2: lixeira NA PISTA (obstáculo) — também tem como cenário fora da pista
   else mesh = makeBathroom();
   mesh.position.set(LANE_X[laneIdx], 0, z);
   if (type === 'burger') mesh.position.y = y || 0.6;
   if (type === 'coin') mesh.position.y = y || 0.6;
-  if (type === 'bottle') mesh.position.y = y || 0.6;
+  if (type === 'bottle') mesh.position.y = y || 1.0; // garrafa mais no alto (elevada, bem visível)
   if (type === 'heart') mesh.position.y = y || 0.6;
   if (type.indexOf('power-') === 0) mesh.position.y = 1.0; // power-up flutua no meio
   if (type === 'seagull') mesh.position.y = 1.6; // voa na altura da cabeça
@@ -2407,7 +2410,7 @@ function addObject(type, laneIdx, z, y) {
 function pickObstacleType(d, avoid) {
   const pool = ['crab', 'starfish', 'octopus', 'jellyfish', 'dog', 'turtle', 'seagull', 'capybara', 'car', 'moto', 'bus', 'cyclist', 'barrier', 'gate'];
   if (d > 150) pool.push('puddle');
-  if (d > 200) pool.push('cat');
+  if (d > 200) pool.push('cat', 'bin'); // lixeira na pista (obstáculo)
   if (d > 300) pool.push('train');
   if (d > 400) pool.push('skate');
   if (d > 500) pool.push('barrel');
@@ -2450,7 +2453,7 @@ function spawnRow() {
     if (freeLanes.length > 0) {
       const li = freeLanes[Math.floor(Math.random() * freeLanes.length)];
       for (let i = 0; i < 3; i++) {
-        addObject('bottle', li, SPAWN_Z - 13 - i * 2.2, 0.6);
+        addObject('bottle', li, SPAWN_Z - 13 - i * 2.2, 1.0); // garrafa mais no alto
       }
     }
   }
@@ -3179,7 +3182,7 @@ function update(dt) {
         scene.remove(o.mesh);
         state.objects.splice(i, 1);
         if (o.type === 'power-magnet') { state.magnetT = 8; addFloat('🧲 Ímã! 8s'); }
-        if (o.type === 'power-shield') { state.shieldT = 12; addFloat('🛡️ Escudo!'); }
+        if (o.type === 'power-shield') { state.shieldT = 12; addFloat('🛡️ Escudo! 12s'); }
         if (o.type === 'power-slow') { state.slowT = 6; addFloat('⏱️ Câmera lenta! 6s'); }
         if (o.type === 'power-2x') { state.multT = 10; addFloat('⭐ Pontos 2x! 10s'); }
         spawnSparkle(o.mesh.position.x, 1.2, 0, M.starY);
@@ -3223,11 +3226,10 @@ function update(dt) {
     // v5: capivara, moto, ônibus, carro, trem e ciclista — só desviando de pista.
     // GB2: bola e food truck — só desviando de pista.
     if (safe) continue;
-    if (state.shieldT > 0) { // GB2: escudo absorve o golpe
+    if (state.shieldT > 0) { // GB2: escudo protege durante TODA a duração (12s) — não quebra no primeiro golpe
       scene.remove(o.mesh);
       state.objects.splice(i, 1);
-      state.shieldT = 0;
-      addFloat('🛡️ Escudo quebrou!');
+      addFloat('🛡️ Escudo protegeu!');
       spawnSparkle(state.x, 1.2, 0, M.shieldB);
       beep(300, 0.2, 'square');
       continue;
@@ -3316,7 +3318,7 @@ function updatePlayerVisual(dt) {
     playerShadow.position.x = state.x;
     const shScale = Math.max(0.45, 1 - state.jumpY * 0.22);
     playerShadow.scale.set(shScale, shScale, shScale);
-    playerShadow.material.opacity = Math.max(0.1, 0.28 - state.jumpY * 0.07);
+    playerShadow.material.opacity = Math.max(0.08, 0.2 - state.jumpY * 0.05);
   }
   // Câmera segue um pouco o jogador.
   camera.position.x = state.x * 0.45;
