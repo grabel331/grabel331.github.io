@@ -2386,8 +2386,9 @@ function update(dt) {
   const lv = Math.floor(state.dist / 500) + 1;
   if (lv > state.level) {
     state.level = lv;
+    state.hearts = MAX_HEARTS; // GB2: checkpoint enche os corações (continuidade)
     addScore(200);
-    addFloat('⬆️ Nível ' + lv + '! +200');
+    addFloat('⬆️ Nível ' + lv + '! +200 ❤️');
     beep(660, 0.12, 'sine'); setTimeout(() => beep(880, 0.15, 'sine'), 120);
   }
   state.dist += state.speed * dt;
