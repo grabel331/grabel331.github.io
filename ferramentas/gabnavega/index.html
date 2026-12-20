@@ -81,14 +81,14 @@
            e o emoji é girado de volta +45° para ficar em pé. */
         .bus-stop-icon { background: transparent; border: none; }
         .bus-stop-pin {
-            position: absolute; left: 50%; top: 6px; margin-left: -15px;
-            width: 30px; height: 30px;
-            background: #ef4444; border: 2px solid #fff; border-radius: 50% 50% 50% 0;
+            position: absolute; left: 50%; top: 8px; margin-left: -22px;
+            width: 44px; height: 44px;
+            background: #ef4444; border: 3px solid #fff; border-radius: 50% 50% 50% 0;
             transform: rotate(-45deg);
             box-shadow: 0 3px 8px rgba(0,0,0,0.5);
             display: flex; align-items: center; justify-content: center;
         }
-        .bus-stop-pin .bus-stop-emoji { transform: rotate(45deg); font-size: 17px; line-height: 1; }
+        .bus-stop-pin .bus-stop-emoji { transform: rotate(45deg); font-size: 25px; line-height: 1; }
         /* Popup do ponto de ônibus (horários dentro da página, sem sair) */
         .bus-popup { font-size: 0.9rem; line-height: 1.45; }
         .bus-popup b { font-size: 1rem; }
@@ -764,7 +764,7 @@
                 if (!el || el.type !== 'node') return;
                 var name = (el.tags && el.tags.name) || 'Ponto de ônibus';
                 var marker = L.marker([el.lat, el.lon], {
-                    icon: L.divIcon({ className: 'bus-stop-icon', html: '<span class="bus-stop-pin"><span class="bus-stop-emoji">🚌</span></span>', iconSize: [40, 48], iconAnchor: [20, 42] }),
+                    icon: L.divIcon({ className: 'bus-stop-icon', html: '<span class="bus-stop-pin"><span class="bus-stop-emoji">🚌</span></span>', iconSize: [56, 64], iconAnchor: [28, 56] }),
                     title: name
                 });
                 marker.on('click', function () { busOpenStop(name, el.lat, el.lon); });
