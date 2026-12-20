@@ -17,7 +17,13 @@
             box-shadow: 0 4px 10px rgba(0,0,0,0.5); backdrop-filter: blur(6px);
             transition: all 0.2s ease; text-decoration: none; text-align: left; display: inline-block;
         }
-        .ui-btn:hover { background: #10b981; color: #fff; border-color: #10b981; }
+        /* O verde do hover só vale para mouse (dispositivo com hover de verdade):
+           no celular o :hover "gruda" no último botão tocado e ele fica verde
+           igual ao modo selecionado — pareciam dois modos ligados ao mesmo tempo.
+           No toque, só o .active fica verde. */
+        @media (hover: hover) {
+            .ui-btn:hover { background: #10b981; color: #fff; border-color: #10b981; }
+        }
         .tools-bar {
             position: fixed; top: 0; left: 0; right: 0; z-index: 1000;
             display: flex; gap: 6px; padding: 8px 10px; overflow-x: auto;
@@ -532,15 +538,20 @@
         });
         // Busca no painel principal: só o destino (a origem é o GPS).
         bindSearch(toInput, toSugg, function (p) { setTo(p); }, msg);
+        // Troca de modo num só lugar: tira o verde de TODOS os botões antes de
+        // marcar o escolhido, então sempre fica exatamente um aceso — qualquer
+        // ordem de clique (carro→ônibus, ônibus→carro, a pé→ônibus...).
+        function setMode(m) {
+            document.querySelectorAll('.mode-btn').forEach(function (x) { x.classList.remove('active'); });
+            var btn = document.querySelector('.mode-btn[data-mode="' + m + '"]');
+            if (btn) btn.classList.add('active');
+            mode = m;
+            busSyncWithMode(); // ônibus: pontos ligados; outros modos: pontos desligados
+        }
         document.querySelectorAll('.mode-btn').forEach(function (b) {
             b.addEventListener('click', function () {
-                // Modos exclusivos: só um fica ativo por vez. Antes o botão 🚌
-                // de pontos e o modo carro ficavam ligados ao mesmo tempo, e
-                // isso confundia — agora o ônibus é um modo como os outros.
-                document.querySelectorAll('.mode-btn').forEach(function (x) { x.classList.remove('active'); });
-                b.classList.add('active');
-                mode = b.getAttribute('data-mode');
-                busSyncWithMode(); // ônibus: pontos ligados; outros modos: pontos desligados
+                setMode(b.getAttribute('data-mode'));
+                b.blur(); // solta o foco: no celular o botão tocado ficava "grudado" verde
                 if (fromPt && toPt) drawRoute();
                 else if (mode === 'bus') msg('Modo ônibus: os pontos 🚌 estão no mapa. Toque num ponto para ver os horários.');
             });
