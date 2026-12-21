@@ -327,7 +327,7 @@ const MENU_TEXT_HTML = document.getElementById('menuText').innerHTML; // texto n
 // A data/hora vem da própria página (document.lastModified): o GitHub Pages
 // atualiza sozinha a cada publicação, então o canto sempre mostra quando a
 // versão no ar foi publicada — mesmo que o número não suba.
-const GB2_VERSION = 'v1.7';
+const GB2_VERSION = 'v1.8';
 const GB2_VER_LABEL = (() => {
   try {
     const d = new Date(document.lastModified);
@@ -2133,12 +2133,18 @@ function makePuddle() {
 // ---------- cenário que passa: ruas do centro histórico ----------
 // Telhado colonial de duas águas (cumeeira ao longo de z).
 function clayRoof(g, d, w, h) {
+  // Telhado de telha em duas águas (Λ): as placas se encontram no cume,
+  // no meio, e descem para as bordas (antes estava ao contrário, em V,
+  // com o vale no meio e as pontas para cima).
   const rw = d / 2 + 0.5;
-  const s1 = box(0.12, rw + 0.5, w + 0.5, M.clay, -d / 4, h + 0.42, 0);
-  s1.rotation.z = 0.6; g.add(s1);
-  const s2 = box(0.12, rw + 0.5, w + 0.5, M.clay, d / 4, h + 0.42, 0);
-  s2.rotation.z = -0.6; g.add(s2);
-  g.add(box(0.16, 0.16, w + 0.5, M.clayDark, 0, h + 0.9, 0));
+  const L = rw + 0.5; // comprimento de cada placa
+  const s1 = box(0.12, L, w + 0.5, M.clay, -d / 4, h + 0.42, 0);
+  s1.rotation.z = -0.6; g.add(s1);
+  const s2 = box(0.12, L, w + 0.5, M.clay, d / 4, h + 0.42, 0);
+  s2.rotation.z = 0.6; g.add(s2);
+  // Cumeeira no topo, onde as placas se encontram.
+  const peakY = h + 0.42 + (L / 2) * Math.cos(0.6);
+  g.add(box(0.16, 0.16, w + 0.5, M.clayDark, 0, peakY, 0));
 }
 // Janela em arco (escura, com grade e venezianas vermelhas) na face da rua (-x).
 function archedWindow(g, d, y, z) {
@@ -2206,7 +2212,8 @@ function makeHotel() {
   const g = new THREE.Group();
   const w = 8, d = 3, h = 5.5;
   g.add(box(d, h, w, M.hotelY, 0, h / 2, 0));
-  clayRoof(g, d, w, h);
+  // Prédio não tem telhado de telha: laje plana (teto) com beiral.
+  g.add(box(d + 0.3, 0.18, w + 0.3, M.roof, 0, h + 0.09, 0));
   g.add(box(0.1, 0.5, 7.4, M.signD, -d / 2 - 0.02, 4.7, 0, false));
   for (let f = 0; f < 2; f++) {
     for (let i = 0; i < 4; i++) {
