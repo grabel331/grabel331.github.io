@@ -165,7 +165,7 @@
     cursor: pointer;
   }
   .mixer-right {
-    flex: 0 0 110px;
+    flex: 0 0 150px;
     background: var(--panel);
     border: 1px solid var(--border);
     border-radius: 12px;
@@ -359,7 +359,8 @@
     .jog-label { width: 48px; height: 48px; margin: -24px 0 0 -24px; font-size: 1.4rem; }
     .wave { height: 36px; }
     .eq-knob input[type="range"] { height: 64px; }
-    .mixer-right { flex: 0 0 96px; order: 0; padding: 8px 4px; }
+    .mixer-right { flex: 0 0 112px; order: 0; padding: 8px 4px; }
+    .mixer-faders { gap: 8px; }
     .v-fader input[type="range"] { height: 110px; }
     .library { margin-top: 8px; }
     .lib-list { max-height: 200px; }
@@ -378,7 +379,7 @@
     .wave { height: 84px; }
     .eq-knob input[type="range"] { height: 120px; }
     .v-fader input[type="range"] { height: 170px; }
-    .mixer-right { flex-basis: 130px; }
+    .mixer-right { flex-basis: 170px; }
   }
 </style>
 </head>
@@ -462,6 +463,11 @@
           <span class="v-fader-val" id="master-val">90%</span>
           <input type="range" id="master" min="0" max="1" step="0.01" value="0.9" aria-label="Volume geral">
           <label for="master">Geral</label>
+        </div>
+        <div class="v-fader">
+          <span class="v-fader-val" id="scratch-vol-val">100%</span>
+          <input type="range" id="scratch-vol" min="0" max="1.5" step="0.01" value="1" aria-label="Volume do riscado">
+          <label for="scratch-vol">Riscado</label>
         </div>
       </div>
     </div>
@@ -564,6 +570,7 @@ const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 /* ---------- Web Audio: fonte -> EQ (3 bandas) -> ganho do deck -> crossfader -> master -> saída ---------- */
 let actx = null;
 let masterGain = null;
+let scratchVol = 1; // volume do riscado (slider do mixer, 0–1,5; 1 = 100%)
 const decks = {};
 /* Ruído de vinil do scratch: o chiado do sulco (agulha no vinil), não um
    ruído genérico — ruído branco com o grave tirado (passa-alta) e estalos
@@ -714,7 +721,7 @@ function scratchPop(d) {
   hp.type = "highpass"; hp.frequency.value = 2500 + Math.random() * 3000;
   const g = actx.createGain();
   g.gain.setValueAtTime(0, t);
-  g.gain.linearRampToValueAtTime(0.15 + Math.random() * 0.2, t + 0.002);
+  g.gain.linearRampToValueAtTime((0.15 + Math.random() * 0.2) * scratchVol, t + 0.002);
   g.gain.exponentialRampToValueAtTime(0.001, t + 0.02 + Math.random() * 0.02);
   src.connect(hp); hp.connect(g); g.connect(d.deckGain);
   src.start(t, Math.random() * 1.5, 0.05);
@@ -736,7 +743,7 @@ const DJ_STATE_KEY = "gp_dj_state_v1";
 const pendingRestore = {};
 function saveDJState() {
   try {
-    const state = { xfade: Number($("xfade").value), master: Number($("master").value), mpcKit: currentMpcKit, decks: {} };
+    const state = { xfade: Number($("xfade").value), master: Number($("master").value), scratchVol, mpcKit: currentMpcKit, decks: {} };
     ["A", "B"].forEach((name) => {
       const d = decks[name];
       const lower = name.toLowerCase();
@@ -763,6 +770,11 @@ function restoreDJState() {
   if (!state) return;
   if (typeof state.xfade === "number") $("xfade").value = String(state.xfade);
   if (typeof state.master === "number") $("master").value = String(state.master);
+  if (typeof state.scratchVol === "number") {
+    scratchVol = state.scratchVol;
+    $("scratch-vol").value = String(scratchVol);
+    $("scratch-vol-val").textContent = Math.round(scratchVol * 100) + "%";
+  }
   Object.keys(state.decks || {}).forEach((name) => {
     const s = state.decks[name];
     const lower = name.toLowerCase();
@@ -1013,7 +1025,7 @@ function bindDeck(name) {
       const freq = 320 + s * 900 + (dir > 0 ? 150 : 0);
       d.scratchFilter.frequency.setTargetAtTime(freq, t, 0.03);
       d.scratchFilter.Q.setTargetAtTime(1.0 + s * 0.8, t, 0.03);
-      d.scratchGain.gain.setTargetAtTime(s * 1.0, t, 0.03);
+      d.scratchGain.gain.setTargetAtTime(s * 1.0 * scratchVol, t, 0.03);
       // Pitch do sample segue a velocidade da mão; a direção troca o loop
       // (normal ou reverso) — é isso que faz o "wika-wika" do vinil.
       const rate = 0.4 + s * 1.1;
@@ -1069,6 +1081,11 @@ $("master").addEventListener("input", (e) => {
   initAudio();
   if (masterGain) masterGain.gain.value = Number(e.target.value);
   $("master-val").textContent = Math.round(Number(e.target.value) * 100) + "%";
+  saveDJState();
+});
+$("scratch-vol").addEventListener("input", (e) => {
+  scratchVol = Number(e.target.value);
+  $("scratch-vol-val").textContent = Math.round(scratchVol * 100) + "%";
   saveDJState();
 });
 requestAnimationFrame(tickWaves);
