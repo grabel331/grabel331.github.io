@@ -327,7 +327,7 @@ const MENU_TEXT_HTML = document.getElementById('menuText').innerHTML; // texto n
 // A data/hora vem da própria página (document.lastModified): o GitHub Pages
 // atualiza sozinha a cada publicação, então o canto sempre mostra quando a
 // versão no ar foi publicada — mesmo que o número não suba.
-const GB2_VERSION = 'v1.8';
+const GB2_VERSION = 'v1.9';
 const GB2_VER_LABEL = (() => {
   try {
     const d = new Date(document.lastModified);
@@ -566,27 +566,29 @@ function sandTexture() {
   return tex;
 }
 function asphaltTexture() {
-  // Asfalto de rua: cinza escuro com pedrinhas (agregado) mais claras e
-  // mais escuras, alguns remendos e rachaduras leves. Sem quadradinho.
+  // Asfalto de rua: PRETO de asfalto (cinza bem escuro, quase preto), com
+  // pedrinhas (agregado) só um pouco mais claras/escuras — sem alto
+  // contraste, para ficar igual asfalto mesmo, não um preto chapado.
   const cv = document.createElement('canvas');
   cv.width = 512; cv.height = 512;
   const c = cv.getContext('2d');
-  c.fillStyle = '#3f3f46'; c.fillRect(0, 0, 512, 512); // base do asfalto
-  // Pedrinhas: milhares de pontinhos claros/escuros, como o agregado do asfalto.
+  c.fillStyle = '#26262a'; c.fillRect(0, 0, 512, 512); // base do asfalto preto
+  // Pedrinhas: milhares de pontinhos perto da base (28..52), variação
+  // leve — o asfalto aparece, mas sem pontinho claro gritando.
   for (let i = 0; i < 9000; i++) {
-    const v = 52 + Math.floor(Math.random() * 46); // 52..97
+    const v = 28 + Math.floor(Math.random() * 24); // 28..51
     c.fillStyle = 'rgb(' + v + ',' + v + ',' + (v + 3) + ')';
     const s = Math.random() < 0.85 ? 1 : 2;
     c.fillRect(Math.random() * 512, Math.random() * 512, s, s);
   }
   // Remendos mais escuros (trechos recapeados) — poucos, grandes e suaves.
   for (let i = 0; i < 5; i++) {
-    c.fillStyle = 'rgba(30,30,34,0.25)';
+    c.fillStyle = 'rgba(16,16,19,0.3)';
     const w = 60 + Math.random() * 120, h = 40 + Math.random() * 90;
     c.fillRect(Math.random() * 512, Math.random() * 512, w, h);
   }
   // Rachadura fina aqui e ali.
-  c.strokeStyle = 'rgba(20,20,22,0.5)'; c.lineWidth = 1;
+  c.strokeStyle = 'rgba(12,12,14,0.5)'; c.lineWidth = 1;
   for (let i = 0; i < 4; i++) {
     c.beginPath();
     let x = Math.random() * 512, y = Math.random() * 512;
