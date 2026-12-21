@@ -62,7 +62,7 @@
        igual, sem mexer nas cores uma a uma. Fica abaixo do HUD e do menu. */
     .dim {
       position: absolute; inset: 0; z-index: 2;
-      background: rgba(0,0,0,0.22); pointer-events: none;
+      background: rgba(0,0,0,0.35); pointer-events: none;
     }
        no ar quando recarrega a página (o GitHub Pages demora a atualizar). */
     .ver {
@@ -334,7 +334,7 @@ const MENU_TEXT_HTML = document.getElementById('menuText').innerHTML; // texto n
 // A data/hora vem da própria página (document.lastModified): o GitHub Pages
 // atualiza sozinha a cada publicação, então o canto sempre mostra quando a
 // versão no ar foi publicada — mesmo que o número não suba.
-const GB2_VERSION = 'v2.0';
+const GB2_VERSION = 'v2.1';
 const GB2_VER_LABEL = (() => {
   try {
     const d = new Date(document.lastModified);
@@ -573,29 +573,29 @@ function sandTexture() {
   return tex;
 }
 function asphaltTexture() {
-  // Asfalto de rua: PRETO de asfalto (cinza bem escuro, quase preto), com
-  // pedrinhas (agregado) só um pouco mais claras/escuras — sem alto
-  // contraste, para ficar igual asfalto mesmo, não um preto chapado.
+  // Asfalto de rua: PRETO PRETO (quase chapado), com pedrinhas (agregado)
+  // só um pouquinho mais claras — sem alto contraste, para ficar igual
+  // asfalto mesmo, não um preto chapado de tinta.
   const cv = document.createElement('canvas');
   cv.width = 512; cv.height = 512;
   const c = cv.getContext('2d');
-  c.fillStyle = '#26262a'; c.fillRect(0, 0, 512, 512); // base do asfalto preto
-  // Pedrinhas: milhares de pontinhos perto da base (28..52), variação
-  // leve — o asfalto aparece, mas sem pontinho claro gritando.
+  c.fillStyle = '#0a0a0c'; c.fillRect(0, 0, 512, 512); // base do asfalto PRETO
+  // Pedrinhas: milhares de pontinhos perto da base (12..23), variação
+  // bem leve — o asfalto aparece, mas sem pontinho claro gritando.
   for (let i = 0; i < 9000; i++) {
-    const v = 28 + Math.floor(Math.random() * 24); // 28..51
-    c.fillStyle = 'rgb(' + v + ',' + v + ',' + (v + 3) + ')';
+    const v = 12 + Math.floor(Math.random() * 12); // 12..23
+    c.fillStyle = 'rgb(' + v + ',' + v + ',' + (v + 2) + ')';
     const s = Math.random() < 0.85 ? 1 : 2;
     c.fillRect(Math.random() * 512, Math.random() * 512, s, s);
   }
   // Remendos mais escuros (trechos recapeados) — poucos, grandes e suaves.
   for (let i = 0; i < 5; i++) {
-    c.fillStyle = 'rgba(16,16,19,0.3)';
+    c.fillStyle = 'rgba(20,20,23,0.25)';
     const w = 60 + Math.random() * 120, h = 40 + Math.random() * 90;
     c.fillRect(Math.random() * 512, Math.random() * 512, w, h);
   }
   // Rachadura fina aqui e ali.
-  c.strokeStyle = 'rgba(12,12,14,0.5)'; c.lineWidth = 1;
+  c.strokeStyle = 'rgba(0,0,0,0.7)'; c.lineWidth = 1;
   for (let i = 0; i < 4; i++) {
     c.beginPath();
     let x = Math.random() * 512, y = Math.random() * 512;
