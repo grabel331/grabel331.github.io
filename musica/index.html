@@ -4332,7 +4332,7 @@
        cortar o conteúdo. Duplo clique volta ao padrão. Teclado: setas
        movem 20px (Shift: 60px). O tamanho fica salvo e volta no reload. */
     const SPLIT_KEY = "gp_player_split_v1";
-    let splitSizes = { desktopLeft: 0, landscapePlayerW: 0, portraitTracksH: 0, toolsH: 0 };
+    let splitSizes = { desktopLeft: 0, landscapePlayerW: 0, portraitTracksH: 0, toolsH: 0, toolsHidden: false };
     try {
       const rawSplit = JSON.parse(localStorage.getItem(SPLIT_KEY) || "{}");
       if (rawSplit && typeof rawSplit === "object") splitSizes = { ...splitSizes, ...rawSplit };
@@ -4488,27 +4488,41 @@
     function clampToolsH(value) {
       const panelH = tracksPanelEl ? tracksPanelEl.clientHeight : 0;
       const max = Math.max(64, panelH - 140);
-      return Math.max(64, Math.min(max, value));
+      // Mínimo 0: dá para puxar a barrinha até em cima e cobrir a caixinha
+      // da busca e do criar playlist por completo (o player não mexe).
+      return Math.max(0, Math.min(max, value));
     }
     function setToolsH(value, save) {
       if (!toolsEl) return;
       const next = clampToolsH(value);
-      toolsEl.style.height = `${next}px`;
-      toolsEl.style.overflowY = "auto";
-      toolsEl.style.flex = "0 0 auto";
-      splitSizes.toolsH = next;
+      if (next <= 0) {
+        // Coberta por completo: some com a caixinha (a barrinha continua
+        // lá em cima, dá para puxar de volta para baixo).
+        toolsEl.style.display = "none";
+        splitSizes.toolsH = 0;
+        splitSizes.toolsHidden = true;
+      } else {
+        toolsEl.style.display = "";
+        toolsEl.style.height = `${next}px`;
+        toolsEl.style.overflowY = "auto";
+        toolsEl.style.flex = "0 0 auto";
+        splitSizes.toolsH = next;
+        splitSizes.toolsHidden = false;
+      }
       if (toolsBar) toolsBar.setAttribute("aria-valuenow", String(Math.round(next)));
       if (save) saveSplitSizes();
     }
     function applyToolsH() {
       if (!toolsBar || !toolsEl) return;
-      if (splitSizes.toolsH > 0) setToolsH(splitSizes.toolsH, false);
+      if (splitSizes.toolsHidden) { toolsEl.style.display = "none"; toolsBar.setAttribute("aria-valuenow", "0"); }
+      else if (splitSizes.toolsH > 0) setToolsH(splitSizes.toolsH, false);
       else toolsBar.setAttribute("aria-valuenow", "0");
     }
     function resetToolsH() {
       splitSizes.toolsH = 0;
+      splitSizes.toolsHidden = false;
       saveSplitSizes();
-      if (toolsEl) { toolsEl.style.height = ""; toolsEl.style.overflowY = ""; toolsEl.style.flex = ""; }
+      if (toolsEl) { toolsEl.style.display = ""; toolsEl.style.height = ""; toolsEl.style.overflowY = ""; toolsEl.style.flex = ""; }
       if (toolsBar) toolsBar.setAttribute("aria-valuenow", "0");
     }
     if (toolsBar) {
