@@ -349,9 +349,12 @@
   /* Celular/tablet deitado (paisagem, toque): 2 decks lado a lado, tudo mais
      compacto — os 2 discos cabem na tela junto com os controles. Sem limite
      de largura: no celular deitado a janela pode passar de 1000px e o layout
-     de PC não pode entrar (é só para mouse). */
+     de PC não pode entrar (é só para mouse). O MPC vai para a linha de baixo
+     (flex-wrap: wrap) — com nowrap ele tomava a linha inteira e esmagava os
+     decks até 0 de largura, e o conteúdo dos decks transbordava um por cima
+     do outro. */
   @media (orientation: landscape) and (hover: none) {
-    .decks { flex-wrap: nowrap; }
+    .decks { flex-wrap: wrap; }
     .mpc { flex: 1 1 100%; order: 4; }
     .mpc-grid { max-width: 360px; width: 100%; margin: 0 auto; }
     .deck { flex: 1 1 0; min-width: 0; padding: 8px; gap: 6px; }
