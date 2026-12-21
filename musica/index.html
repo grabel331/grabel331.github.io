@@ -216,6 +216,25 @@
       color: var(--muted);
     }
 
+    /* Seletor de playlist no lugar do nome do cantor (que só dizia
+       "Música"): escolhe o que o player toca — Todas as músicas ou uma
+       playlist. Visual discreto, igual ao texto que estava ali. */
+    .artist-select {
+      max-width: 100%;
+      margin: 0;
+      padding: 2px 0;
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      font-size: 0.88rem;
+      cursor: pointer;
+      text-overflow: ellipsis;
+    }
+    .artist-select:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
     .progress-area {
       display: grid;
       grid-template-columns: 42px 1fr 42px;
@@ -2051,7 +2070,7 @@
       <div class="now-playing">
         <div>
           <h1 id="title" class="title">Carregando...</h1>
-          <p id="artist" class="artist"></p>
+          <select id="player-playlist-select" class="artist-select" aria-label="Playlist para tocar"></select>
         </div>
       </div>
 
@@ -2143,7 +2162,7 @@
 
     const audio = document.getElementById("audio");
     const titleEl = document.getElementById("title");
-    const artistEl = document.getElementById("artist");
+    const playerPlaylistSelect = document.getElementById("player-playlist-select");
     const currentTimeEl = document.getElementById("current-time");
     const durationEl = document.getElementById("duration");
     const seekEl = document.getElementById("seek");
@@ -3599,6 +3618,25 @@
         activePlaylistSelect.appendChild(opt);
       });
 
+      // Seletor do player (embaixo do nome da música): o que o player toca.
+      // "Todas as músicas" (vazio) ou a playlist da vista atual.
+      if (playerPlaylistSelect) {
+        const playingPl = currentView.startsWith("playlist:") ? currentView.slice("playlist:".length) : "";
+        playerPlaylistSelect.innerHTML = "";
+        const allOpt = document.createElement("option");
+        allOpt.value = "";
+        allOpt.textContent = "Todas as músicas";
+        playerPlaylistSelect.appendChild(allOpt);
+        names.forEach((name) => {
+          const opt = document.createElement("option");
+          opt.value = name;
+          opt.textContent = name;
+          if (name === playingPl) opt.selected = true;
+          playerPlaylistSelect.appendChild(opt);
+        });
+        playerPlaylistSelect.value = playingPl;
+      }
+
       [...viewTabsEl.querySelectorAll('[data-view^="playlist:"]')].forEach((el) => el.remove());
       names.forEach((name) => {
         const btn = document.createElement("button");
@@ -4034,7 +4072,6 @@
       audio.src = resolveAudioSrc(track);
       audio.load();
       titleEl.textContent = track.title;
-      artistEl.textContent = track.artist;
       seekEl.value = 0;
       currentTimeEl.textContent = "0:00";
       durationEl.textContent = "0:00";
@@ -4164,6 +4201,28 @@
     activePlaylistSelect.addEventListener("change", () => {
       selectedPlaylistName = sanitizePlaylistName(activePlaylistSelect.value);
       renderPlaylist();
+    });
+
+    // Seletor do player: escolhe o que toca — uma playlist ou todas.
+    // Ao selecionar, a lista de cima mostra só as músicas da playlist
+    // (igual aos Favoritos) e já começa a tocar a primeira dela. O loop
+    // passa a valer para a playlist, porque a fila é a playlist. Vazio
+    // volta a tocar todas as músicas.
+    if (playerPlaylistSelect) playerPlaylistSelect.addEventListener("change", () => {
+      const name = sanitizePlaylistName(playerPlaylistSelect.value);
+      if (name) {
+        selectedPlaylistName = name; // a playlist que toca é também a ativa
+        setView(`playlist:${name}`);
+      } else {
+        setView("all");
+      }
+      currentIndex = 0;
+      const track = currentTrack();
+      if (track) {
+        loadTrack(true);
+      } else if (name) {
+        setStatus(`Playlist "${name}" está vazia.`);
+      }
     });
 
     renamePlaylistBtn.addEventListener("click", () => {
