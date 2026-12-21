@@ -216,9 +216,36 @@
             .controls-row .go-btn { font-size: 0.9rem; }
         }
         #map .leaflet-top { top: 52px; }
+        /* Portão de entrada: tela de login/senha que cobre o GPS inteiro.
+           Não é proteção de verdade — login e senha ficam no HTML mesmo
+           (admin/admin), é só uma portinha boba: quem não sabe a senha
+           desiste. Quem acerta, o navegador guarda num cookie por 1 ano e
+           não precisa digitar de novo. */
+        #gate { position: fixed; inset: 0; z-index: 99999; background: #111; display: flex; align-items: center; justify-content: center; }
+        #gate.off { display: none; }
+        .gate-card { background: #1f2937; border: 1px solid #374151; border-radius: 12px; padding: 24px; width: min(320px, calc(100vw - 32px)); color: #f9fafb; }
+        .gate-card h1 { font-size: 1.2rem; margin: 0 0 4px; }
+        .gate-card p { font-size: 0.85rem; color: #9ca3af; margin: 0 0 16px; }
+        .gate-card label { display: block; font-size: 0.85rem; margin-bottom: 4px; }
+        .gate-card input { width: 100%; box-sizing: border-box; padding: 9px 10px; margin-bottom: 12px; border-radius: 8px; border: 1px solid #4b5563; background: #111827; color: #f9fafb; font-size: 1rem; }
+        .gate-card button { width: 100%; padding: 10px; border: 0; border-radius: 8px; background: #10b981; color: #fff; font-size: 1rem; font-weight: 600; cursor: pointer; }
+        .gate-card button:hover { background: #059669; }
+        .gate-error { color: #f87171; font-size: 0.85rem; min-height: 1.1em; margin-top: 10px; }
     </style>
 </head>
 <body>
+    <div id="gate">
+        <form class="gate-card" id="gateForm">
+            <h1>🗺️ Gabi Navega</h1>
+            <p>Digite o login e a senha para abrir o GPS.</p>
+            <label for="gateUser">Login</label>
+            <input id="gateUser" type="text" autocomplete="username" autofocus>
+            <label for="gatePass">Senha</label>
+            <input id="gatePass" type="password" autocomplete="current-password">
+            <button type="submit">Entrar</button>
+            <div class="gate-error" id="gateError"></div>
+        </form>
+    </div>
     <nav class="tools-bar">
         <a href="https://gabrielpereira.net.eu.org" class="ui-btn">Home</a>
         <a href="https://gabrielpereira.net.eu.org/noticia" class="ui-btn">Notícias</a>
@@ -280,7 +307,7 @@
         <div class="msg" id="msg">Digite para onde você quer ir.</div>
         <div class="summary" id="summary"></div>
         <ol class="steps" id="steps"></ol>
-        <p class="credits">Mapa: <a href="https://www.openstreetmap.org/copyright" target="_blank">OpenStreetMap</a> • Busca de endereços: <a href="https://nominatim.org/" target="_blank">Nominatim</a> • Rotas: <a href="https://project-osrm.org/" target="_blank">OSRM</a> (código aberto). Toque no mapa para marcar o destino. • <a href="admin.html">Admin</a> • As rotas traçadas e o IP são salvos para controle de uso.</p>
+        <p class="credits">Mapa: <a href="https://www.openstreetmap.org/copyright" target="_blank">OpenStreetMap</a> • Busca de endereços: <a href="https://nominatim.org/" target="_blank">Nominatim</a> • Rotas: <a href="https://project-osrm.org/" target="_blank">OSRM</a> (código aberto). Toque no mapa para marcar o destino.</p>
     </div>
 
     <!-- Janelinha do Traçador de Rotas (endereço A e B) -->
@@ -303,6 +330,33 @@
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
     <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
     <script>
+        // ---- Portão de entrada (login/senha no HTML mesmo) ----
+        // Login e senha ficam aqui no código (admin/admin) — é só uma
+        // portinha boba, não é proteção de verdade: quem ler o HTML acha.
+        // Quem acerta, o navegador guarda num cookie por 1 ano e o GPS
+        // abre direto nas próximas vezes. Quem erra, fica na tela.
+        var GATE_USER = 'admin', GATE_PASS = 'admin';
+        function gateHasCookie() {
+            return document.cookie.split(';').some(function (c) {
+                return c.trim() === 'gabnavega-ok=1';
+            });
+        }
+        function gateOpen() {
+            document.cookie = 'gabnavega-ok=1; max-age=31536000; path=/';
+            document.getElementById('gate').classList.add('off');
+        }
+        (function () {
+            var gate = document.getElementById('gate');
+            if (gateHasCookie()) { gate.classList.add('off'); return; }
+            document.getElementById('gateForm').addEventListener('submit', function (e) {
+                e.preventDefault();
+                var u = document.getElementById('gateUser').value;
+                var p = document.getElementById('gatePass').value;
+                if (u === GATE_USER && p === GATE_PASS) gateOpen();
+                else document.getElementById('gateError').textContent = 'Login ou senha errados.';
+            });
+        })();
+
         // Traçador de Rotas — navegação com dados abertos (OpenStreetMap + Nominatim + OSRM).
         var map = L.map('map', { center: [-23.75, -45.68], zoom: 13, minZoom: 3 });
         L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
@@ -615,7 +669,6 @@
             var btn = document.querySelector('.mode-btn[data-mode="' + m + '"]');
             if (btn) btn.classList.add('active');
             mode = m;
-            busSyncWithMode(); // pontos de ônibus sempre ligados, em qualquer modo
         }
         document.querySelectorAll('.mode-btn').forEach(function (b) {
             b.addEventListener('click', function () {
@@ -626,7 +679,7 @@
                 setMode(b.getAttribute('data-mode'));
                 b.blur(); // solta o foco: no celular o botão tocado ficava "grudado" verde
                 if (hadRoute) { clearRoute(); msg('Modo alterado. Toque em iniciar para traçar a rota de novo.'); }
-                else if (mode === 'bus') msg('Modo ônibus: os pontos 🚌 estão no mapa. Toque num ponto para ver os horários.');
+                else if (mode === 'bus') msg('Modo ônibus: aperte iniciar e os pontos 🚌 aparecem no mapa. Toque num ponto para ver os horários.');
                 updateNavBtn();
             });
         });
@@ -878,23 +931,20 @@
                 busLastBbox = null;
             }
         }
-        // A camada de pontos NÃO depende do modo: os pontos de ônibus aparecem
-        // em todos os modos (ônibus, carro, bicicleta e a pé), para ficarem
-        // sempre destacados no mapa — antes só apareciam no modo ônibus e no
-        // resto o mapa mostrava só os quadradinhos azuis pequenininhos dele.
-        // O modo ônibus continua com 2D e rota a pé; só a visibilidade dos
-        // pins mudou. Tocar num pin abre o popup de horários em qualquer modo.
-        function busSyncWithMode() {
-            if (busOn) return;
-            busSetOn(true);
-        }
+        // Os pontos de ônibus SÓ aparecem quando o usuário aperta "iniciar"
+        // com o modo ônibus selecionado — antes eles já vinham ligados ao
+        // abrir a página, em qualquer modo, sem ninguém ter pesquisado nada.
+        // De carro (ou a pé, ou de bicicleta) não faz sentido ver ponto de
+        // ônibus. Quando a navegação para, os pontos somem de novo.
+        // (busSetOn(true) é chamado no botão "iniciar"; busSetOn(false) no
+        // stopNavigation.)
         map.on('moveend', function () {
             if (!busOn) return;
             busRenderVisible(); // os pontos locais já guardados aparecem na hora
             if (busFetchTimer) clearTimeout(busFetchTimer);
             busFetchTimer = setTimeout(busFetchStops, 600);
         });
-        busSyncWithMode(); // ao abrir, os pontos já aparecem (modo padrão é o ônibus)
+        // (Os pontos começam desligados: só ligam no "iniciar" com o modo ônibus.)
 
         // ---- Rota (OSRM) ----
         var navBtn = document.getElementById('navBtn');
@@ -1021,53 +1071,8 @@
             }
         }
 
-        // ---- Registro de rotas (Gabi Navega) ----
-        // Cada vez que alguém aperta "iniciar" e sai navegando, a rota vai
-        // para uma planilha do Google (via Apps Script), com o IP de quem
-        // traçou — é só para saber se alguém está usando. Não trava nada:
-        // se o registro falhar (sem internet, por exemplo), a navegação
-        // continua normal. O IP vem do ipify (o Apps Script não enxerga o
-        // IP de quem chama). O endereço do registro fica em ROUTE_LOG_URL:
-        // enquanto estiver vazio, nada é enviado.
-        var ROUTE_LOG_URL = '';
-        var cachedRouteIp = null, routeIpPromise = null;
-        function getRouteVisitorIp() {
-            if (cachedRouteIp) return Promise.resolve(cachedRouteIp);
-            if (!routeIpPromise) {
-                routeIpPromise = fetch('https://api.ipify.org?format=json')
-                    .then(function (r) { return r.json(); })
-                    .then(function (d) { cachedRouteIp = (d && d.ip) || '?'; return cachedRouteIp; })
-                    .catch(function () { return '?'; });
-            }
-            return routeIpPromise;
-        }
-        function logRouteTraced() {
-            if (!ROUTE_LOG_URL) return;
-            if (!fromPt || !toPt || !routeTotal) return;
-            var payload = {
-                when: new Date().toISOString(),
-                origin: fromPt.name || '',
-                originLat: fromPt.lat, originLon: fromPt.lon,
-                destination: toPt.name || '',
-                destLat: toPt.lat, destLon: toPt.lon,
-                mode: mode,
-                distanceKm: +(routeTotal.distance / 1000).toFixed(2),
-                durationMin: Math.round(routeTotal.duration / 60)
-            };
-            getRouteVisitorIp().then(function (ip) {
-                payload.ip = ip;
-                try {
-                    // text/plain não dispara preflight (CORS), e a resposta
-                    // não precisa ser lida — é só registrar e seguir.
-                    fetch(ROUTE_LOG_URL, {
-                        method: 'POST',
-                        mode: 'no-cors',
-                        headers: { 'Content-Type': 'text/plain' },
-                        body: JSON.stringify(payload)
-                    }).catch(function () {});
-                } catch (e) {}
-            });
-        }
+        // (O registro de rotas na planilha foi removido em 2026-12-21: agora
+        // o acesso é só o portão de login/senha no HTML, sem planilha.)
 
         // ---- Modo navegação (dirigindo) ----
         // Seta (triângulo) no mapa seguindo o GPS, faixa com a próxima curva
@@ -1316,6 +1321,7 @@
             navBtn.disabled = true;
         }
         function stopNavigation() {
+            busSetOn(false); // os pontos de ônibus somem quando a navegação para
             if (nav.watchId != null) { navigator.geolocation.clearWatch(nav.watchId); nav.watchId = null; }
             nav.active = false;
             if (nav.marker) { map.removeLayer(nav.marker); nav.marker = null; }
@@ -1349,7 +1355,7 @@
                 updateNavBtn();
                 if (!ok) return;
             }
-            logRouteTraced(); // registra a rota (origem, destino, meio, IP)
+            if (mode === 'bus') busSetOn(true); // pontos só aparecem no iniciar, e só no modo ônibus
             startNavigation();
         });
         document.getElementById('stopNavBtn').addEventListener('click', stopNavigation);
