@@ -617,12 +617,15 @@ function cleanTrackTitle(file) {
 
 function cleanTitleText(x) {
   x = String(x || "");
-  x = x.replace(/\(MP3_\d+K\)/gi, "").replace(/\[MP3_\d+K\]/gi, "");
+  x = x.replace(/\(MP3[\s_]*\d+K\)/gi, "").replace(/\[MP3[\s_]*\d+K\]/gi, ""); // "(MP3 160K)" ou "(MP3_160K)"
   x = x.replace(/\[[^\]]*\]/g, ""); // [tags]
   x = x.replace(/\((?:feat\.?|ft\.?|part\.?|participa(?:ção|cao))[^)]*\)/gi, ""); // (feat. X)
   x = x.replace(/(?:^|[\s_])(?:feat\.?|ft\.?|part\.?)\s+[^(\[]+$/gi, ""); // "feat. X" no fim
-  x = x.replace(/\(prod\.[^)]*\)/gi, "").replace(/\bprod\.\s*[^,()]+/gi, ""); // Prod. X
-  x = x.replace(/\b(?:web\s+clipe|v[ií]deo\s+clipe|video\s+clipe|clipe\s+oficial|official\s+(?:music\s+)?video|lyric\s+video|visualizer|videoclipe|videoclip|ao\s+vivo|ac[úu]stico)\b/gi, "");
+  x = x.replace(/\(prod\.[^)]*\)/gi, "").replace(/\bprod\.?\s*[^,()]+/gi, ""); // Prod. X / Prod X
+  x = x.replace(/\(DVD[^)]*\)/gi, ""); // (DVD Haridade)
+  x = x.replace(/\s*-other-[A-G][#b]?\s+(?:minor|major)-\d+bpm-440hz/gi, ""); // "-other-F minor-74bpm-440hz"
+  x = x.replace(/\b(?:web\s+clipe|v[ií]deo\s+clipe|video\s+clipe|v[ií]deo\s+oficial|clipe\s+oficial|official\s+(?:hd\s+)?(?:music\s+)?video|lyric\s+video|visualizer|videoclipe|videoclip|ao\s+vivo|ac[úu]stico)\b/gi, "");
+  x = x.replace(/\(\s*oficial\s*\)/gi, ""); // "( Oficial)"
   x = x.replace(/\b(?:vis[aã]o\s+de\s+cria|pega\s+a\s+vis[aã]o)\b/gi, "");
   x = x.replace(/\s+DJ\s+[\wÀ-ú]+(?:\s+Mix)?(?=\s*(?:-|$))/gi, ""); // "DJ Oreia", "DJ Guh Mix" antes de " - " ou no fim
   x = x.replace(/\s*-\s*dj\s+[\w\s]+$/i, ""); // " - DJ Oreia" no fim
@@ -634,6 +637,19 @@ function cleanTitleText(x) {
   if (comma.length > 1 && /^(?:dj|mc)\b/i.test(comma[1])) x = comma[0];
   x = x.replace(/_+/g, " ").replace(/\s+/g, " ").trim();
   x = x.replace(/^[^a-zA-Z0-9À-ú]+/, "").replace(/[^a-zA-Z0-9À-ú)]+$/, "");
+  return x;
+}
+
+/* Título "pelado" só para a busca da letra: tira tudo que sobrou de lixo
+   (parênteses, " - canal", "-other-...-440hz") e fica só o nome da música.
+   Ex.: "Fallin' (Official HD Video) - aliciakeysVEVO" -> "Fallin'". */
+function bareTitle(t) {
+  let x = String(t || "");
+  x = x.replace(/\([^)]*\)/g, " ").replace(/\[[^\]]*\]/g, " ");
+  x = x.split(/\s+-\s+/)[0];
+  x = x.replace(/\s*-other-[A-G][#b]?\s+(?:minor|major)-\d+bpm-440hz/gi, " ");
+  x = x.replace(/\s+(?:T\s+)?Beatz\s*$/i, ""); // "T Beatz" (produtor) no fim
+  x = x.replace(/\s+/g, " ").trim();
   return x;
 }
 
@@ -794,6 +810,39 @@ async function fetchLyrics(track) {
         }
       }
     } catch (_) {}
+  }
+  // 4) Última tentativa: título "pelado" (só o nome da música, sem o lixo
+  // que sobrou). Muitas são famosas e estão no LRClib, só não batiam por
+  // causa do sufixo (" - aliciakeysVEVO", "(Official HD Video)"...).
+  const bare = bareTitle(title);
+  if (!result.found && !result.instrumental && bare && bare.toLowerCase() !== title.toLowerCase()) {
+    try {
+      let url = LRC_API + "/get?track_name=" + encodeURIComponent(bare);
+      if (artist) url += "&artist_name=" + encodeURIComponent(artist);
+      const res = await fetch(url);
+      if (res.ok) result = lyricsFromData(await res.json());
+    } catch (_) {}
+    if (!result.found && !result.instrumental) {
+      try {
+        const res = await fetch(LRC_API + "/search?track_name=" + encodeURIComponent(bare));
+        if (res.ok) {
+          const arr = await res.json();
+          const hit = Array.isArray(arr) ? arr.find((d) => d && (d.syncedLyrics || d.plainLyrics)) : null;
+          if (hit) result = lyricsFromData(hit);
+        }
+      } catch (_) {}
+    }
+    if (!result.found && !result.instrumental && artist) {
+      try {
+        const res = await fetch("https://api.lyrics.ovh/v1/" + encodeURIComponent(artist) + "/" + encodeURIComponent(bare));
+        if (res.ok) {
+          const data = await res.json();
+          if (data && typeof data.lyrics === "string" && data.lyrics.trim()) {
+            result = { synced: null, plain: data.lyrics, found: true, syncedMode: false, instrumental: false };
+          }
+        }
+      } catch (_) {}
+    }
   }
   lyricsCache.set(track.file, result);
   return result;
