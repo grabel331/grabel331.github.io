@@ -346,24 +346,29 @@
     .jog { width: min(220px, 100%); }
     .rotate-hint { display: block; }
   }
-  /* Celular deitado (paisagem): 2 decks lado a lado, tudo mais compacto. */
-  @media (max-width: 900px) and (orientation: landscape) {
-    .decks { flex-wrap: wrap; }
+  /* Celular/tablet deitado (paisagem, toque): 2 decks lado a lado, tudo mais
+     compacto — os 2 discos cabem na tela junto com os controles. Sem limite
+     de largura: no celular deitado a janela pode passar de 1000px e o layout
+     de PC não pode entrar (é só para mouse). */
+  @media (orientation: landscape) and (hover: none) {
+    .decks { flex-wrap: nowrap; }
     .mpc { flex: 1 1 100%; order: 4; }
     .mpc-grid { max-width: 360px; width: 100%; margin: 0 auto; }
     .deck { flex: 1 1 0; min-width: 0; padding: 8px; gap: 6px; }
-    .jog { width: min(168px, 100%); }
+    .jog { width: min(160px, 36vh, 100%); }
     .jog-label { width: 48px; height: 48px; margin: -24px 0 0 -24px; font-size: 1.4rem; }
-    .wave { height: 52px; }
+    .wave { height: 36px; }
     .eq-knob input[type="range"] { height: 64px; }
     .mixer-right { flex: 0 0 96px; order: 0; padding: 8px 4px; }
     .v-fader input[type="range"] { height: 110px; }
     .library { margin-top: 8px; }
     .lib-list { max-height: 200px; }
   }
-  /* PC (tela grande): biblioteca fina à esquerda, decks ocupando o resto
-     da largura — a página não fica mais um quadradinho no meio da tela. */
-  @media (min-width: 1000px) {
+  /* PC (tela grande, mouse): biblioteca fina à esquerda, decks ocupando o
+     resto da largura — a página não fica mais um quadradinho no meio da
+     tela. Só com mouse: no celular deitado a janela pode passar de 1000px
+     e o layout de PC estragava tudo (disco gigante, deck B fora da tela). */
+  @media (min-width: 1000px) and (hover: hover) and (pointer: fine) {
     main { max-width: none; padding: 14px 20px; }
     .dj-layout { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 16px; align-items: start; }
     .dj-layout .library { grid-column: 1; grid-row: 1; margin-top: 0; }
