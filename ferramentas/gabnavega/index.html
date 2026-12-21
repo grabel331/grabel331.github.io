@@ -110,7 +110,9 @@
             font-size: 1.4rem; background: #10b981; color: #fff; cursor: pointer; margin-bottom: 6px;
         }
         .go-btn:hover { background: #059669; }
-        .go-btn:disabled { opacity: 0.5; cursor: default; }
+        /* Desligado é cinza, não verde apagado: verde = "aceso, pode
+           apertar", cinza = "ainda não dá" (falta origem ou destino). */
+        .go-btn:disabled { background: #6b7280; opacity: 0.55; cursor: default; }
         /* Linha de baixo do painel, tudo numa linha só: Traçador de Rotas,
            "iniciar" (no centro, ação principal, verde, bem visível)
            e o pin 📍 para buscar a própria localização. */
@@ -514,8 +516,10 @@
             map.setView([p.lat, p.lon], Math.max(map.getZoom(), 13));
             updateOriginLabel();
             msg('Origem marcada. Agora marque o destino.');
-            // A rota já vem traçada sozinha (o GPS entende): se já tem destino, traça.
-            if (toPt && !quietPoints) drawRoute();
+            // Só marca o ponto: a rota NÃO é traçada aqui. Traçar e sair só
+            // acontece quando o usuário aperta "iniciar" — o botão acende
+            // agora (origem marcada) para ele poder apertar.
+            updateNavBtn();
         }
         function setTo(p) {
             toPt = p; toInput.value = p.name;
@@ -523,9 +527,11 @@
             if (toMarker) map.removeLayer(toMarker);
             toMarker = L.marker([p.lat, p.lon], { title: 'Destino' }).addTo(map).bindPopup('🔴 Destino: ' + p.name);
             map.setView([p.lat, p.lon], Math.max(map.getZoom(), 13));
-            msg('Destino marcado.');
-            // A rota já vem traçada sozinha: se já tem origem, traça.
-            if (fromPt && !quietPoints) drawRoute();
+            msg('Destino marcado. Toque em iniciar para traçar a rota e sair.');
+            // Só marca o ponto: a rota NÃO é traçada aqui. Traçar e sair só
+            // acontece quando o usuário aperta "iniciar" — o botão acende
+            // agora (origem + destino marcados) para ele poder apertar.
+            updateNavBtn();
         }
 
         // Toque no mapa marca o DESTINO (a origem já é a sua localização, GPS).
@@ -576,11 +582,10 @@
         document.getElementById('popGoBtn').addEventListener('click', async function () {
             // Se digitou o endereço mas não escolheu na lista, busca ele agora
             // (antes o botão traçava com os endereços velhos, sem avisar).
-            quietPoints = true;
             var aTxt = popAInput.value.trim(), bTxt = popBInput.value.trim();
             if (aTxt.length >= 3 && (!fromPt || fromPt.name !== aTxt)) {
                 var pa = await geocodeFirst(aTxt);
-                if (!pa) { quietPoints = false; popMsg('Não achei o endereço A. Confira e tente de novo.'); return; }
+                if (!pa) { popMsg('Não achei o endereço A. Confira e tente de novo.'); return; }
                 setFrom(pa);
             } else if (aTxt.length < 3) {
                 fromPt = null;
@@ -589,13 +594,12 @@
             }
             if (bTxt.length >= 3 && (!toPt || toPt.name !== bTxt)) {
                 var pb = await geocodeFirst(bTxt);
-                if (!pb) { quietPoints = false; popMsg('Não achei o endereço B. Confira e tente de novo.'); return; }
+                if (!pb) { popMsg('Não achei o endereço B. Confira e tente de novo.'); return; }
                 setTo(pb);
             } else if (bTxt.length < 3) {
                 toPt = null;
                 if (toMarker) { map.removeLayer(toMarker); toMarker = null; }
             }
-            quietPoints = false;
             if (!fromPt || !toPt) { popMsg('Digite os dois endereços primeiro (A e B).'); return; }
             var ok = await drawRoute();
             if (ok) { popMsg('Rota traçada. Toque em iniciar para sair.'); closeTracer(); }
@@ -615,10 +619,15 @@
         }
         document.querySelectorAll('.mode-btn').forEach(function (b) {
             b.addEventListener('click', function () {
+                // O modo é SÓ uma seleção: não traça rota nem sai andando.
+                // Se já tinha uma rota traçada (do modo anterior), apaga ela:
+                // o "iniciar" traça de novo com o modo novo.
+                var hadRoute = !!(navSteps && navSteps.length >= 2);
                 setMode(b.getAttribute('data-mode'));
                 b.blur(); // solta o foco: no celular o botão tocado ficava "grudado" verde
-                if (fromPt && toPt) drawRoute();
+                if (hadRoute) { clearRoute(); msg('Modo alterado. Toque em iniciar para traçar a rota de novo.'); }
                 else if (mode === 'bus') msg('Modo ônibus: os pontos 🚌 estão no mapa. Toque num ponto para ver os horários.');
+                updateNavBtn();
             });
         });
 
@@ -889,6 +898,14 @@
 
         // ---- Rota (OSRM) ----
         var navBtn = document.getElementById('navBtn');
+        // O botão "iniciar" só acende quando dá para sair: origem + destino
+        // marcados. Ele NÃO traça a rota sozinho — traçar e navegar só
+        // acontece quando o usuário aperta iniciar. Durante a navegação o
+        // botão vira ⏸️ e fica travado, então não mexe aqui.
+        function updateNavBtn() {
+            if (nav.active) return;
+            navBtn.disabled = !(fromPt && toPt);
+        }
         var navSteps = null, navGeom = null; // passos e linha da rota atual, para a navegação
         var routeTotal = null; // distância e duração totais da rota atual
         var OSRM_TIMEOUT_MS = 20000; // se o servidor de rotas demorar mais que isso, desiste e avisa
@@ -898,7 +915,7 @@
             stepMarkers = [];
             summaryEl.style.display = 'none'; stepsEl.style.display = 'none'; stepsEl.innerHTML = '';
             navSteps = null; navGeom = null; routeTotal = null;
-            navBtn.disabled = true;
+            updateNavBtn();
             if (nav.active) stopNavigation();
         }
         function maneuverText(m) {
@@ -926,13 +943,12 @@
         // Só a rota mais recente vale: se o destino mudar no meio de um
         // traçado, o resultado velho é descartado.
         var routeToken = 0;
-        var quietPoints = false; // resolvendo A/B: não traça no meio do caminho
         async function drawRoute() {
             if (!fromPt) { msg('Ative o GPS para começar a viagem, ou toque em 🛣️ Traçador de Rotas e digite os dois endereços.'); return false; }
             if (!toPt) { msg('Digite o destino primeiro.'); return false; }
             if (haversine(fromPt.lat, fromPt.lon, toPt.lat, toPt.lon) < 20) {
                 msg('Origem e destino são o mesmo lugar.');
-                navBtn.disabled = true;
+                updateNavBtn();
                 return false;
             }
             var myToken = ++routeToken;
@@ -970,7 +986,7 @@
                 summaryEl.style.display = 'block';
                 var steps = (r.legs && r.legs[0] && r.legs[0].steps) || [];
                 navSteps = steps; navGeom = r.geometry;
-                navBtn.disabled = steps.length < 2;
+                updateNavBtn();
                 stepsEl.innerHTML = '';
                 steps.forEach(function (s, i) {
                     var li = document.createElement('li');
@@ -1271,10 +1287,22 @@
                 else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
             }
             navBtn.textContent = 'iniciar';
-            navBtn.disabled = !(navSteps && navSteps.length >= 2);
+            updateNavBtn();
             msg('Navegação parada.');
         }
-        navBtn.addEventListener('click', startNavigation);
+        // "iniciar" é o único que começa: se ainda não tem rota, traça ela
+        // agora (com o modo escolhido) e depois sai navegando. Se a rota já
+        // existe (veio do Traçador A/B), sai direto, sem traçar de novo.
+        navBtn.addEventListener('click', async function () {
+            if (nav.active) return;
+            if (!navSteps || navSteps.length < 2) {
+                navBtn.disabled = true; // traçando: não deixa apertar de novo
+                var ok = await drawRoute();
+                updateNavBtn();
+                if (!ok) return;
+            }
+            startNavigation();
+        });
         document.getElementById('stopNavBtn').addEventListener('click', stopNavigation);
         document.getElementById('voiceBtn').addEventListener('click', function () {
             nav.voice = !nav.voice;
