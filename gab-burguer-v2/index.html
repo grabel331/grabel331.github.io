@@ -62,7 +62,7 @@
        igual, sem mexer nas cores uma a uma. Fica abaixo do HUD e do menu. */
     .dim {
       position: absolute; inset: 0; z-index: 2;
-      background: rgba(0,0,0,0.35); pointer-events: none;
+      background: rgba(0,0,0,0.45); pointer-events: none;
     }
        no ar quando recarrega a página (o GitHub Pages demora a atualizar). */
     .ver {
@@ -334,7 +334,7 @@ const MENU_TEXT_HTML = document.getElementById('menuText').innerHTML; // texto n
 // A data/hora vem da própria página (document.lastModified): o GitHub Pages
 // atualiza sozinha a cada publicação, então o canto sempre mostra quando a
 // versão no ar foi publicada — mesmo que o número não suba.
-const GB2_VERSION = 'v2.2';
+const GB2_VERSION = 'v2.3';
 const GB2_VER_LABEL = (() => {
   try {
     const d = new Date(document.lastModified);
@@ -439,10 +439,10 @@ function initMaterials() {
   bathWhite: mat(0xf8f9fa), bathBlue: mat(0x118ab2),
   windowDark: mat(0x2b3a4a), tire: mat(0x1a1a1a), roof: mat(0x8d99ae),
   // v4: paleta das ruas do centro histórico
-  cobble: mat(0xbdbdb4), sidewalk: mat(0x9d9d94), curbY: mat(0xe9c46a),
+  cobble: mat(0xbdbdb4), sidewalk: mat(0x4a4a45), curbY: mat(0xe9c46a),
   dirt: mat(0x7a5230), cement: mat(0x8f8f88), // terra do aterro embaixo da pista; o cimento não é mais usado na pista
   // Chão de asfalto (rua): cinza escuro com agregado, no lugar dos
-  // bloquetes quadrados do centro histórico.  asphaltRoad: new THREE.MeshStandardMaterial({ map: asphaltTexture(), color: 0x808080, roughness: 0.95, metalness: 0.0 }), // cor cinza 50%: o chão fica 50% mais escuro, quase preto
+  // bloquetes quadrados do centro histórico.  asphaltRoad: new THREE.MeshStandardMaterial({ map: asphaltTexture(), color: 0x2e2e2e, roughness: 0.95, metalness: 0.0 }), // cor cinza ~18%: o chão fica quase preto, que nem petróleo/piche
   bikeRed: mat(0xb8543f), boardwalk: mat(0x8f8f86), sandL: mat(0xe8d6a4),
   seaCalm: mat(0x2a9fd8), seaDeep: mat(0x1565a8), pierWood: mat(0x8a6a45),
   clay: mat(0xb5651d), clayDark: mat(0x9a4e1a), cream: mat(0xf5eeda),
