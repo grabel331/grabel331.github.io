@@ -105,6 +105,51 @@
     #shopShield { right: 64px; bottom: 102px; }
     #shopBoots { right: 122px; bottom: 80px; }
     .skill:disabled { opacity: 0.45; }
+    /* Barra de habilidades estilo LoL/Dota (só no computador): embaixo do
+       campo, com a tecla, o ícone, o nome e o tempo de recarga. */
+    .ability-bar { display: none; justify-content: center; gap: 8px; margin-top: 10px; }
+    body.desktop .ability-bar { display: flex; }
+    .ab {
+      position: relative; width: 76px; padding: 6px 2px 4px;
+      background: #1b2a3a; border: 2px solid #4a6b8a; border-radius: 10px;
+      color: #fff; text-align: center; cursor: pointer; font-family: inherit;
+    }
+    .ab.fire { border-color: #e63946; }
+    .ab.bomb { border-color: #90a4ae; }
+    .ab.heal { border-color: #4caf50; }
+    .ab.ult { border-color: #ff5722; }
+    .ab-key {
+      position: absolute; top: -8px; left: -6px; width: 20px; height: 20px;
+      border-radius: 50%; background: #ffd166; color: #0b2545;
+      font-size: 0.8rem; font-weight: bold; line-height: 20px;
+    }
+    .ab-icon { font-size: 1.7rem; display: block; line-height: 1.1; }
+    .ab-name { font-size: 0.62rem; display: block; margin-top: 2px; color: rgba(255,255,255,0.85); }
+    .ab-cd {
+      position: absolute; inset: 0; display: none;
+      align-items: center; justify-content: center;
+      background: rgba(0,0,0,0.65); border-radius: 8px;
+      font-size: 1.5rem; font-weight: bold; color: #fff;
+    }
+    .ab.cooling .ab-cd { display: flex; }
+    .ab.cooling { opacity: 0.85; }
+    /* Informações da unidade selecionada (botão esquerdo): cantinho do campo. */
+    .selinfo {
+      position: absolute; left: 8px; top: 8px; z-index: 8;
+      width: 190px; padding: 8px 10px; border-radius: 10px;
+      background: rgba(10, 15, 25, 0.88); color: #fff; font-size: 0.8rem;
+      border: 2px solid rgba(255,255,255,0.35);
+    }
+    .selinfo[hidden] { display: none; }
+    .sel-close {
+      position: absolute; right: 4px; top: 2px; background: none; border: none;
+      color: #fff; font-size: 1rem; cursor: pointer; padding: 2px 6px;
+    }
+    .sel-name { font-weight: bold; font-size: 0.9rem; padding-right: 18px; }
+    .sel-hp { height: 8px; background: rgba(255,255,255,0.2); border-radius: 999px; overflow: hidden; margin: 5px 0 3px; }
+    .sel-hp > div { height: 100%; background: #4caf50; }
+    .sel-hptext { font-size: 0.75rem; color: rgba(255,255,255,0.85); }
+    .sel-powers { margin-top: 5px; line-height: 1.35; color: rgba(255,255,255,0.9); }
     .panel {
       max-width: 520px; margin: 0.6rem auto 0; text-align: left;
       background: #fff; border: 1px solid #dfe4ea; border-radius: 12px; padding: 10px 12px;
@@ -154,7 +199,7 @@
       <div class="overlay" id="menuOv">
         <div style="font-size:2.6rem">⚔️</div>
         <h1>MOBA 1v1</h1>
-        <p id="menuText">Uma rota só, você contra a máquina. Destrua a torre e depois a base inimiga para vencer. Clique no mapa para andar — ele ataca sozinho quem estiver no alcance. Habilidades: Q bola de fogo, W bomba, E cura, R meteoro.</p>
+        <p id="menuText">Uma rota só, você contra a máquina. Destrua a torre e depois a base inimiga para vencer. Botão direito para andar, botão esquerdo seleciona — ele ataca sozinho quem estiver no alcance. Habilidades: Q bola de fogo, W bomba, E cura, R meteoro.</p>
         <button class="btn" id="startBtn">▶ Começar</button>
         <div class="ver" id="verMenu"></div>
       </div>
@@ -167,6 +212,13 @@
         <button class="btn ghost" id="menuBtn">Menu</button>
       </div>
       <div class="ver" id="verGame"></div>
+      <div class="selinfo" id="selInfo" hidden>
+        <button class="sel-close" id="selClose" aria-label="Fechar">×</button>
+        <div class="sel-name" id="selName"></div>
+        <div class="sel-hp"><div id="selHpFill"></div></div>
+        <div class="sel-hptext" id="selHpText"></div>
+        <div class="sel-powers" id="selPowers"></div>
+      </div>
       <div id="controls" hidden>
         <div class="joy" id="joy"><div class="joy-knob" id="joyKnob"></div></div>
         <div class="skills">
@@ -192,7 +244,13 @@
       <div class="bar"><div id="hudHpFill" style="width:100%"></div></div>
       <div class="bar-label">✨ XP — <span id="hudXpText">0 / 50</span></div>
       <div class="bar xp"><div id="hudXpFill" style="width:0%"></div></div>
-      <p class="hint" id="hintText">Clique no mapa para andar • Q 🔥 bola de fogo • W 💣 bomba • E 💚 cura • R ☄️ meteoro • 🗡️🛡️🥾 loja no canto direito do campo • Derrote tropas para ganhar ouro e XP</p>
+      <div class="ability-bar" id="abilityBar">
+        <button class="ab fire" id="abQ" type="button" aria-label="Bola de fogo (Q)"><span class="ab-key">Q</span><span class="ab-icon">🔥</span><span class="ab-name">Bola de fogo</span><span class="ab-cd"></span></button>
+        <button class="ab bomb" id="abW" type="button" aria-label="Bomba (W)"><span class="ab-key">W</span><span class="ab-icon">💣</span><span class="ab-name">Bomba</span><span class="ab-cd"></span></button>
+        <button class="ab heal" id="abE" type="button" aria-label="Cura (E)"><span class="ab-key">E</span><span class="ab-icon">💚</span><span class="ab-name">Cura</span><span class="ab-cd"></span></button>
+        <button class="ab ult" id="abR" type="button" aria-label="Meteoro (R)"><span class="ab-key">R</span><span class="ab-icon">☄️</span><span class="ab-name">Meteoro</span><span class="ab-cd"></span></button>
+      </div>
+      <p class="hint" id="hintText">Botão direito para andar • Botão esquerdo seleciona • Q 🔥 bola de fogo • W 💣 bomba • E 💚 cura • R ☄️ meteoro • 🗡️🛡️🥾 loja no canto direito do campo • Derrote tropas para ganhar ouro e XP</p>
     </div>
   </main>
 
@@ -200,7 +258,7 @@
 'use strict';
 // Versão do jogo, mostrada bem pequenininha no canto (menu e durante o jogo):
 // sobe a cada atualização, pra saber qual versão está no ar quando recarrega.
-const MOBA_VERSION = 'v1.2';
+const MOBA_VERSION = 'v1.3';
 document.getElementById('verMenu').textContent = MOBA_VERSION;
 document.getElementById('verGame').textContent = MOBA_VERSION;
 
@@ -239,6 +297,9 @@ let state = 'menu';    // menu | playing | over
 let gameTime = 0, waveTimer = 0, waveNum = 0, respawnTimer = 0;
 let hero = null, enemyHero = null;
 let result = null;
+// Mira do mouse (para onde Q, W e R atiram) e unidade selecionada
+// (botão esquerdo mostra as informações dela).
+let mouseX = null, mouseY = null, selected = null;
 
 // Grama: pontinhos mais escuros, sorteados uma vez só.
 const grassDots = [];
@@ -334,6 +395,8 @@ function resetGame() {
 
 function startGame() {
   resetGame();
+  selected = null;
+  updateSelInfo();
   state = 'playing';
   document.getElementById('menuOv').hidden = true;
   document.getElementById('overOv').hidden = true;
@@ -401,11 +464,16 @@ function attack(attacker, target) {
 function castFireball(caster) {
   if (caster.qCd > 0 || !caster.alive) return false;
   caster.qCd = 4;
-  // Mira no inimigo mais próximo; se não houver, atira para frente (em direção à base inimiga).
+  // Mira: no jogador, atira para onde está o mouse; sem mouse (celular),
+  // mira no inimigo mais próximo ou na base inimiga. A IA mira como antes.
   const foe = otherTeam(caster.team);
   let tx = BASE_POS[foe].x, ty = BASE_POS[foe].y;
-  const near = nearestEnemy(caster, 280);
-  if (near) { tx = near.x; ty = near.y; }
+  if (caster === hero && mouseX !== null && mouseY !== null) {
+    tx = mouseX; ty = mouseY;
+  } else {
+    const near = nearestEnemy(caster, 280);
+    if (near) { tx = near.x; ty = near.y; }
+  }
   const dx = tx - caster.x, dy = ty - caster.y;
   const len = Math.sqrt(dx * dx + dy * dy) || 1;
   projectiles.push({
@@ -429,10 +497,15 @@ function castHeal(caster) {
 function castBomb(caster) {
   if (caster.wCd > 0 || !caster.alive) return false;
   caster.wCd = 7;
+  // Mira: igual à bola de fogo — para onde está o mouse (jogador).
   const foe = otherTeam(caster.team);
   let tx = BASE_POS[foe].x, ty = BASE_POS[foe].y;
-  const near = nearestEnemy(caster, 300);
-  if (near) { tx = near.x; ty = near.y; }
+  if (caster === hero && mouseX !== null && mouseY !== null) {
+    tx = mouseX; ty = mouseY;
+  } else {
+    const near = nearestEnemy(caster, 300);
+    if (near) { tx = near.x; ty = near.y; }
+  }
   const dx = tx - caster.x, dy = ty - caster.y;
   const len = Math.sqrt(dx * dx + dy * dy) || 1;
   projectiles.push({
@@ -449,10 +522,15 @@ function castBomb(caster) {
 function castUlt(caster) {
   if (caster.rCd > 0 || !caster.alive) return false;
   caster.rCd = 30;
+  // O meteoro cai onde está o mouse (jogador); sem mouse, no inimigo mais próximo.
   const foe = otherTeam(caster.team);
   let tx = BASE_POS[foe].x, ty = BASE_POS[foe].y;
-  const near = nearestEnemy(caster, 320);
-  if (near) { tx = near.x; ty = near.y; }
+  if (caster === hero && mouseX !== null && mouseY !== null) {
+    tx = mouseX; ty = mouseY;
+  } else {
+    const near = nearestEnemy(caster, 320);
+    if (near) { tx = near.x; ty = near.y; }
+  }
   const dmg = caster === hero ? 150 + 25 * caster.level : 120;
   effects.push({ ring: true, x: tx, y: ty, r: 120, t: 0.5, t0: 0.5, color: 'rgba(255,87,34,0.95)' });
   for (const e of validEnemies(caster.team)) {
@@ -488,23 +566,27 @@ function updateAI(dt) {
   if (ai.aiQCd <= 0 && dist(ai, hero) < 260 && hero.alive) {
     if (castFireball(ai)) ai.aiQCd = 6;
   }
-  // Persegue o herói do jogador se estiver perto.
-  if (hero.alive && dist(ai, hero) < 230) {
+  // A IA fica do lado dela (em volta da torre e da base dela): só persegue
+  // o jogador se ele vier para o lado dela; nunca atravessa a torre do
+  // jogador para invadir a base dele (morria à toa tomando bomba e torre).
+  const AI_MAX_Y = 300; // não passa da própria torre (y 250) para o lado do jogador
+  // Persegue o herói do jogador se estiver perto E do lado dela.
+  if (hero.alive && dist(ai, hero) < 230 && hero.y <= AI_MAX_Y + 40) {
     const inRange = dist(ai, hero) <= ai.range + hero.r;
-    if (!inRange) { moveToward(ai, hero.x, hero.y, dt); }
+    if (!inRange) { moveToward(ai, hero.x, Math.min(hero.y, AI_MAX_Y), dt); }
     else if (ai.cd <= 0) { attack(ai, hero); }
     return;
   }
-  // Senão, bate na tropa inimiga mais próxima.
+  // Senão, bate na tropa inimiga mais próxima (só as que chegam perto dela).
   const foe = nearestEnemy(ai, 120);
   if (foe) {
     const inRange = dist(ai, foe) <= ai.range + foe.r;
-    if (!inRange) { moveToward(ai, foe.x, foe.y, dt); }
+    if (!inRange) { moveToward(ai, foe.x, Math.min(foe.y, AI_MAX_Y), dt); }
     else if (ai.cd <= 0) { attack(ai, foe); }
     return;
   }
-  // Empurra a rota com as próprias tropas.
-  moveToward(ai, LANE_X, BASE_POS.blue.y, dt);
+  // Empurra a rota só até a própria torre — fica por ali, com as tropas.
+  moveToward(ai, LANE_X, AI_MAX_Y, dt);
 }
 
 // ---------- Update ----------
@@ -640,6 +722,15 @@ function drawHpBar(x, y, w, hp, maxHp) {
   ctx.fillRect(x - w / 2, y, w * clamp(hp / maxHp, 0, 1), 4);
 }
 
+// Anel de seleção em volta da unidade selecionada (verde aliado, vermelho inimigo).
+function drawSelRing(u) {
+  ctx.beginPath();
+  ctx.arc(u.x, u.y, u.r + 6, 0, Math.PI * 2);
+  ctx.lineWidth = 2.5;
+  ctx.strokeStyle = u.team === BLUE ? '#4caf50' : '#e63946';
+  ctx.stroke();
+}
+
 function draw() {
   // Grama
   ctx.fillStyle = '#57a84f';
@@ -671,6 +762,7 @@ function draw() {
     ctx.textAlign = 'center';
     ctx.fillText(team === BLUE ? 'SUA BASE' : 'BASE INIMIGA', b.x, b.y + 5);
     if (base) drawHpBar(b.x, b.y - 32, 90, base.hp, base.maxHp);
+    if (base === selected) drawSelRing(base);
   }
 
   // Torres
@@ -684,11 +776,13 @@ function draw() {
     ctx.fillRect(u.x - 18, u.y - 22, 8, 6);
     ctx.fillRect(u.x + 10, u.y - 22, 8, 6);
     drawHpBar(u.x, u.y - 30, 44, u.hp, u.maxHp);
+    if (u === selected) drawSelRing(u);
   }
 
   // Tropas e heróis
   for (const u of units) {
     if (!u.alive || u.kind === 'tower' || u.kind === 'base') continue;
+    if (u === selected) drawSelRing(u);
     ctx.beginPath();
     ctx.arc(u.x, u.y, u.r, 0, Math.PI * 2);
     ctx.fillStyle = teamColor(u.team);
@@ -772,6 +866,63 @@ function refreshHud() {
   $('shopSword').disabled = hero.gold < 100;
   $('shopShield').disabled = hero.gold < 100;
   $('shopBoots').disabled = hero.gold < 80;
+  // Barra de habilidades (computador): tempo de recarga em cada poder.
+  setAb('abQ', hero.qCd); setAb('abW', hero.wCd); setAb('abE', hero.eCd); setAb('abR', hero.rCd);
+  // Painel da unidade selecionada: a vida acompanha ao vivo.
+  if (selected) updateSelHp();
+}
+
+// Tempo de recarga de um poder na barra de habilidades.
+function setAb(id, cd) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  const cdEl = el.querySelector('.ab-cd');
+  if (cd > 0) { el.classList.add('cooling'); cdEl.textContent = Math.ceil(cd); }
+  else { el.classList.remove('cooling'); cdEl.textContent = ''; }
+}
+
+// Selecionar: acha a unidade viva mais perto do clique (herói, torre,
+// tropa ou base) e mostra as informações dela no cantinho do campo.
+function selectAt(x, y) {
+  let best = null, bestD = Infinity;
+  for (const u of units) {
+    if (!u.alive) continue;
+    const d = dist({ x, y }, u) - u.r;
+    if (d < 12 && d < bestD) { best = u; bestD = d; }
+  }
+  selected = best;
+  updateSelInfo();
+}
+
+function updateSelInfo() {
+  const box = $('selInfo');
+  if (!selected) { box.hidden = true; return; }
+  const u = selected;
+  box.hidden = false;
+  let name = '';
+  if (u.kind === 'hero') name = u.team === BLUE ? 'Você (herói)' : 'IA (herói inimigo)';
+  else if (u.kind === 'tower') name = u.team === BLUE ? 'Torre aliada' : 'Torre inimiga';
+  else if (u.kind === 'melee') name = 'Tropa corpo a corpo';
+  else if (u.kind === 'ranged') name = 'Tropa à distância';
+  else if (u.kind === 'base') name = u.team === BLUE ? 'Sua base' : 'Base inimiga';
+  $('selName').textContent = name;
+  let powers = '';
+  if (u.kind === 'hero') {
+    powers = '🔥 Bola de fogo (Q) • 💣 Bomba (W)<br>💚 Cura (E) • ☄️ Meteoro (R)<br>Nv ' + u.level + ' • Dano ' + Math.round(u.dmg + (u.bonusDmg || 0)) + ' • Alcance ' + u.range;
+  } else if (u.dmg > 0) {
+    powers = 'Dano ' + u.dmg + ' • Alcance ' + u.range;
+  } else {
+    powers = 'Não ataca — destrua para vencer';
+  }
+  $('selPowers').innerHTML = powers;
+  updateSelHp();
+}
+
+function updateSelHp() {
+  if (!selected) return;
+  const u = selected;
+  $('selHpFill').style.width = clamp(u.hp / u.maxHp * 100, 0, 100) + '%';
+  $('selHpText').textContent = u.alive ? (Math.ceil(u.hp) + ' / ' + u.maxHp + ' ❤️') : 'Morto';
 }
 
 // ---------- Loja ----------
@@ -828,21 +979,41 @@ function joyEnd(e) {
 }
 joy.addEventListener('pointerup', joyEnd);
 joy.addEventListener('pointercancel', joyEnd);
-// Clique no mapa para andar (click-to-move, estilo LoL): o herói anda até
-// o ponto clicado. No computador é o jeito de andar (WASD removido); no
-// celular o joystick continua sendo o principal e tem prioridade enquanto
-// estiver em uso (o toque no mapa também move, como bônus).
+// Mouse no mapa: guarda onde o mouse está (é para onde Q, W e R miram).
+canvas.addEventListener('pointermove', (e) => {
+  const rect = canvas.getBoundingClientRect();
+  mouseX = (e.clientX - rect.left) * (W / rect.width);
+  mouseY = (e.clientY - rect.top) * (H / rect.height);
+});
+// Andar e selecionar, estilo LoL/Dota: no computador, o botão DIREITO anda
+// (click-to-move) e o botão ESQUERDO só seleciona o que foi clicado e
+// mostra as informações. No celular o toque no mapa continua andando, como
+// antes (o joystick é o principal).
 canvas.addEventListener('pointerdown', (e) => {
   if (state !== 'playing' || !hero || !hero.alive) return;
-  if (e.button !== undefined && e.button !== 0) return; // só o botão esquerdo
   const rect = canvas.getBoundingClientRect();
   const x = (e.clientX - rect.left) * (W / rect.width);
   const y = (e.clientY - rect.top) * (H / rect.height);
-  hero.moveX = clamp(x, 12, W - 12);
-  hero.moveY = clamp(y, 12, H - 12);
-  hero.joyX = 0; hero.joyY = 0; hero.joyMag = 0;
-  effects.push({ ring: true, x: hero.moveX, y: hero.moveY, r: 12, t: 0.4, t0: 0.4, color: 'rgba(255,255,255,0.9)' });
+  mouseX = x; mouseY = y;
+  if (e.button === 2) {
+    // Botão direito: andar.
+    hero.moveX = clamp(x, 12, W - 12);
+    hero.moveY = clamp(y, 12, H - 12);
+    hero.joyX = 0; hero.joyY = 0; hero.joyMag = 0;
+    effects.push({ ring: true, x: hero.moveX, y: hero.moveY, r: 12, t: 0.4, t0: 0.4, color: 'rgba(255,255,255,0.9)' });
+  } else if (e.button === 0 && e.pointerType === 'mouse') {
+    // Botão esquerdo (computador): selecionar.
+    selectAt(x, y);
+  } else if (e.button === 0) {
+    // Toque no celular: anda, como antes.
+    hero.moveX = clamp(x, 12, W - 12);
+    hero.moveY = clamp(y, 12, H - 12);
+    hero.joyX = 0; hero.joyY = 0; hero.joyMag = 0;
+    effects.push({ ring: true, x: hero.moveX, y: hero.moveY, r: 12, t: 0.4, t0: 0.4, color: 'rgba(255,255,255,0.9)' });
+  }
 });
+// Sem o menu do botão direito em cima do mapa.
+canvas.addEventListener('contextmenu', (e) => e.preventDefault());
 // Teclado (computador): habilidades estilo LoL — Q e W são ataques
 // (bola de fogo e bomba), E cura, R é a ultimate (meteoro).
 document.addEventListener('keydown', (e) => {
@@ -857,6 +1028,12 @@ $('btnQ').addEventListener('click', () => { if (state === 'playing') castFirebal
 $('btnW').addEventListener('click', () => { if (state === 'playing') castBomb(hero); });
 $('btnE').addEventListener('click', () => { if (state === 'playing') castHeal(hero); });
 $('btnR').addEventListener('click', () => { if (state === 'playing') castUlt(hero); });
+// Barra de habilidades (computador): clicar também lança o poder.
+$('abQ').addEventListener('click', () => { if (state === 'playing') castFireball(hero); });
+$('abW').addEventListener('click', () => { if (state === 'playing') castBomb(hero); });
+$('abE').addEventListener('click', () => { if (state === 'playing') castHeal(hero); });
+$('abR').addEventListener('click', () => { if (state === 'playing') castUlt(hero); });
+$('selClose').addEventListener('click', () => { selected = null; updateSelInfo(); });
 $('shopSword').addEventListener('click', () => buy('sword'));
 $('shopShield').addEventListener('click', () => buy('shield'));
 $('shopBoots').addEventListener('click', () => buy('boots'));
