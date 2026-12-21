@@ -128,7 +128,7 @@
   <div id="wrap">
     <canvas id="game"></canvas>
 
-    <div id="hud" class="hud">🐍 <b>Você</b> • Comprimento: <span id="hudLen">0</span> • Pontos: <span id="hudPts">0</span></div>
+    <div id="hud" class="hud">🐍 <b>Você</b> • <span id="hudTheme"></span> • Comprimento: <span id="hudLen">0</span> • Pontos: <span id="hudPts">0</span></div>
 
     <div id="rank" class="hud">
       <h3>🏆 Maiores cobras</h3>
@@ -181,6 +181,26 @@ const SPACING = 8;             // distância entre os pontos do corpo
 const AI_TARGET = 6;           // quantas cobras de IA ficam vivas
 const PELLET_COLORS = ['#ff5d5d', '#ffb84d', '#ffe14d', '#7dff8a', '#4dd2ff', '#c07dff', '#ff7fd4', '#ffffff'];
 const SNAKE_COLORS = ['#ff4757', '#ffa502', '#eccc68', '#2ed573', '#1e90ff', '#a55eea', '#ff6b81', '#00d2d3'];
+// Temas (peles) das cobras — sorteados a cada nascimento, jogador e IAs.
+// Inspirado nos temas do slither.io / snake.io: listras, bandeira do Brasil,
+// fogo, arco-íris. Só modelos neutros.
+const SNAKE_THEMES = [
+  { id: 'solida', name: 'Sólida', colors: null },
+  { id: 'listrada', name: 'Listrada', alt: '#ffffff', band: 4 },
+  { id: 'brasil', name: 'Brasil', colors: ['#009b3a', '#ffdf00'], band: 4 },
+  { id: 'arcoiris', name: 'Arco-íris', colors: ['#ff4757', '#ffa502', '#ffe14d', '#2ed573', '#1e90ff', '#a55eea'], band: 2 },
+  { id: 'fogo', name: 'Fogo', colors: ['#e63946', '#ff6b35', '#f7c548'], band: 3 },
+  { id: 'oceano', name: 'Oceano', colors: ['#118ab2', '#4dd2ff', '#1e90ff'], band: 3 },
+  { id: 'bolinhas', name: 'Bolinhas', colors: null, dots: true },
+];
+// Cor de um pedaço do corpo (i = índice do segmento, 0 = cabeça): as listras
+// e as faixas andam ao longo do corpo, em bandas de N segmentos.
+function themeColor(s, i) {
+  const t = s.theme || SNAKE_THEMES[0];
+  if (t.id === 'listrada') return (Math.floor(i / (t.band || 4)) % 2 === 0) ? s.color : (t.alt || '#ffffff');
+  if (!t.colors) return s.color;
+  return t.colors[Math.floor(i / (t.band || 4)) % t.colors.length];
+}
 const AI_NAMES = ['Trovão(bot)', 'Lili(bot)', 'Zé(bot)', 'Sushi(bot)', 'Relâmpago(bot)', 'Bolota(bot)', 'Nina(bot)', 'Pipoca(bot)', 'Mel(bot)', 'Tatu(bot)'];
 
 // ---------- Utilitários puros ----------
@@ -194,9 +214,12 @@ function pick(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
 let nextSnakeId = 1;
 
 function makeSnake(opts) {
+  const theme = opts.theme || pick(SNAKE_THEMES);
+  // tema com cores próprias manda na cor (as bolinhas da morte combinam com o corpo)
+  const color = theme.colors ? theme.colors[0] : (opts.color || pick(SNAKE_COLORS));
   const s = {
     id: nextSnakeId++,
-    name: opts.name, color: opts.color,
+    name: opts.name, color, theme,
     x: opts.x, y: opts.y,
     angle: opts.angle !== undefined ? opts.angle : rand(0, Math.PI * 2),
     targetAngle: opts.angle !== undefined ? opts.angle : rand(0, Math.PI * 2),
@@ -243,7 +266,8 @@ function stepSnake(s, dt) {
   } else if (segs.length > s.targetSegs) {
     segs.pop();
   }
-  s.radius = 10 + Math.min(8, segs.length * 0.03);
+  // Engrossa um pouco ao crescer: 10 no início, +0,05 por segmento, até 22.
+  s.radius = 10 + Math.min(12, segs.length * 0.05);
 }
 
 // ---------- Bolinhas ----------
@@ -561,6 +585,7 @@ if (typeof document !== 'undefined') {
   const wrap = document.getElementById('wrap');
   const hudLen = document.getElementById('hudLen');
   const hudPts = document.getElementById('hudPts');
+  const hudTheme = document.getElementById('hudTheme');
   const rankList = document.getElementById('rankList');
   const startOv = document.getElementById('start');
   const overOv = document.getElementById('over');
@@ -713,14 +738,15 @@ if (typeof document !== 'undefined') {
         if (sx < -30 || sx > w + 30 || sy < -30 || sy > h + 30) continue;
         const r = i === 0 ? s.radius : s.radius * 0.92;
         ctx.beginPath();
-        ctx.fillStyle = s.color;
+        ctx.fillStyle = themeColor(s, i);
         ctx.arc(sx, sy, r, 0, Math.PI * 2);
         ctx.fill();
-        // listras claras no corpo
-        if (i > 0 && i % 4 === 0) {
+        // bolinhas claras no corpo (o tema Bolinhas tem mais e maiores)
+        const isDots = s.theme && s.theme.id === 'bolinhas';
+        if (i > 0 && (isDots ? i % 2 === 0 : i % 4 === 0)) {
           ctx.beginPath();
-          ctx.fillStyle = 'rgba(255,255,255,0.25)';
-          ctx.arc(sx, sy, r * 0.45, 0, Math.PI * 2);
+          ctx.fillStyle = isDots ? 'rgba(255,255,255,0.45)' : 'rgba(255,255,255,0.25)';
+          ctx.arc(sx, sy, r * (isDots ? 0.55 : 0.45), 0, Math.PI * 2);
           ctx.fill();
         }
       }
@@ -764,6 +790,7 @@ if (typeof document !== 'undefined') {
     if (p) {
       hudLen.textContent = p.segments.length;
       hudPts.textContent = p.score;
+      hudTheme.textContent = p.theme ? p.theme.name : '';
     }
     const top = leaderboard(g);
     rankList.innerHTML = '';

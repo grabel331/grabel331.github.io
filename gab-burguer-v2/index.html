@@ -324,9 +324,21 @@ const container = document.getElementById('game');
 const MENU_TEXT_HTML = document.getElementById('menuText').innerHTML; // texto normal do menu
 // Versão do jogo, mostrada bem pequenininha no canto (menu e durante o jogo):
 // sobe a cada atualização, pra saber qual versão está no ar quando recarrega.
-const GB2_VERSION = 'v1.6';
-document.getElementById('verMenu').textContent = GB2_VERSION;
-document.getElementById('verGame').textContent = GB2_VERSION;
+// A data/hora vem da própria página (document.lastModified): o GitHub Pages
+// atualiza sozinha a cada publicação, então o canto sempre mostra quando a
+// versão no ar foi publicada — mesmo que o número não suba.
+const GB2_VERSION = 'v1.7';
+const GB2_VER_LABEL = (() => {
+  try {
+    const d = new Date(document.lastModified);
+    if (isNaN(d.getTime())) return GB2_VERSION;
+    const dd = String(d.getDate()).padStart(2, '0'), mm = String(d.getMonth() + 1).padStart(2, '0');
+    const hh = String(d.getHours()).padStart(2, '0'), mi = String(d.getMinutes()).padStart(2, '0');
+    return GB2_VERSION + ' • ' + dd + '/' + mm + ' ' + hh + ':' + mi;
+  } catch (e) { return GB2_VERSION; }
+})();
+document.getElementById('verMenu').textContent = GB2_VER_LABEL;
+document.getElementById('verGame').textContent = GB2_VER_LABEL;
 const LANE_X = [-4.4, -2.2, 0, 2.2, 4.4]; // x de cada pista (-2, -1, 0, 1, 2) — 5 faixas
 const SPAWN_Z = -95, KILL_Z = 12;
 const SEG_N = 17, SEG_LEN = 10; // GB2: pista segmentada — 17 trechos de 10 m = 170 m
