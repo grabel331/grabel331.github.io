@@ -422,10 +422,8 @@ function initMaterials() {
   // v4: paleta das ruas do centro histórico
   cobble: mat(0xbdbdb4), sidewalk: mat(0x9d9d94), curbY: mat(0xe9c46a),
   dirt: mat(0x7a5230), cement: mat(0x8f8f88), // terra do aterro embaixo da pista; o cimento não é mais usado na pista
-  // Pista de bloquetes: pedra portuguesa quadrada, como os bloquetes antigos
-  // do centro histórico do Rio (Largo da Carioca/Cinelândia) e de São
-  // Sebastião — blocos quadrados com tons de cinza/bege variados.
-  bloquete: new THREE.MeshStandardMaterial({ map: bloqueteTexture(), roughness: 0.9, metalness: 0.0 }),
+  // Chão de asfalto (rua): cinza escuro com agregado, no lugar dos
+  // bloquetes quadrados do centro histórico.  asphaltRoad: new THREE.MeshStandardMaterial({ map: asphaltTexture(), roughness: 0.95, metalness: 0.0 }),
   bikeRed: mat(0xb8543f), boardwalk: mat(0x8f8f86), sandL: mat(0xe8d6a4),
   seaCalm: mat(0x2a9fd8), seaDeep: mat(0x1565a8), pierWood: mat(0x8a6a45),
   clay: mat(0xb5651d), clayDark: mat(0x9a4e1a), cream: mat(0xf5eeda),
@@ -555,33 +553,34 @@ function sandTexture() {
   tex.repeat.set(10, 24);
   return tex;
 }
-function bloqueteTexture() {
-  // Bloquetes antigos: blocos QUADRADOS de pedra portuguesa, como os do
-  // centro histórico do Rio de Janeiro e de São Sebastião — cada bloco com
-  // um tom de cinza/bege um pouco diferente (pedra gasta pelo tempo) e
-  // juntas escuras entre eles. 10x10 blocos por ladrilho; com repeat (2,2)
-  // cada bloco tem ~0,55 m na pista.
+function asphaltTexture() {
+  // Asfalto de rua: cinza escuro com pedrinhas (agregado) mais claras e
+  // mais escuras, alguns remendos e rachaduras leves. Sem quadradinho.
   const cv = document.createElement('canvas');
   cv.width = 512; cv.height = 512;
   const c = cv.getContext('2d');
-  c.fillStyle = '#3a3a36'; c.fillRect(0, 0, 512, 512); // juntas escuras
-  const N = 10, S = 512 / N;
-  for (let y = 0; y < N; y++) {
-    for (let x = 0; x < N; x++) {
-      // Cinza quente de pedra velha, variando bloco a bloco; alguns mais
-      // bege (arenito), alguns mais escuros (desgaste/molhado).
-      const warm = Math.random() < 0.3;
-      const base = 138 + Math.floor(Math.random() * 45);
-      const r = warm ? base + 12 : base;
-      const g = warm ? base + 4 : base;
-      const b = warm ? base - 8 : base - 10;
-      c.fillStyle = 'rgb(' + r + ',' + g + ',' + b + ')';
-      c.fillRect(x * S + 2, y * S + 2, S - 4, S - 4);
-      // Leve luz em cima/esquerda: pedra assentada à mão, não chapada.
-      c.fillStyle = 'rgba(255,255,255,0.10)';
-      c.fillRect(x * S + 2, y * S + 2, S - 4, 4);
-      c.fillRect(x * S + 2, y * S + 2, 4, S - 4);
-    }
+  c.fillStyle = '#3f3f46'; c.fillRect(0, 0, 512, 512); // base do asfalto
+  // Pedrinhas: milhares de pontinhos claros/escuros, como o agregado do asfalto.
+  for (let i = 0; i < 9000; i++) {
+    const v = 52 + Math.floor(Math.random() * 46); // 52..97
+    c.fillStyle = 'rgb(' + v + ',' + v + ',' + (v + 3) + ')';
+    const s = Math.random() < 0.85 ? 1 : 2;
+    c.fillRect(Math.random() * 512, Math.random() * 512, s, s);
+  }
+  // Remendos mais escuros (trechos recapeados) — poucos, grandes e suaves.
+  for (let i = 0; i < 5; i++) {
+    c.fillStyle = 'rgba(30,30,34,0.25)';
+    const w = 60 + Math.random() * 120, h = 40 + Math.random() * 90;
+    c.fillRect(Math.random() * 512, Math.random() * 512, w, h);
+  }
+  // Rachadura fina aqui e ali.
+  c.strokeStyle = 'rgba(20,20,22,0.5)'; c.lineWidth = 1;
+  for (let i = 0; i < 4; i++) {
+    c.beginPath();
+    let x = Math.random() * 512, y = Math.random() * 512;
+    c.moveTo(x, y);
+    for (let j = 0; j < 6; j++) { x += (Math.random() - 0.5) * 40; y += Math.random() * 30; c.lineTo(x, y); }
+    c.stroke();
   }
   const tex = new THREE.CanvasTexture(cv);
   tex.wrapS = THREE.RepeatWrapping; tex.wrapT = THREE.RepeatWrapping;
@@ -713,7 +712,7 @@ function initThree() {
 
 // GB2: posiciona os trechos da pista e as faixas brancas. A pista é plana
 // e reta (trackH/trackC são zero), então os trechos só rolam e reciclam.
-// A pista é uma só, de bloquete do começo ao fim — sem trecho de terra.
+// A pista é uma só, de asfalto do começo ao fim — sem trecho de terra.
 // Chamado no build e a cada frame (a pista rola com o jogo).
 function layoutTrack() {
   for (const seg of state.roadSegs) {
@@ -750,18 +749,22 @@ function buildWorld() {
   seaDeep.rotation.x = -Math.PI / 2; seaDeep.position.set(-95, -0.01, -55);
   scene.add(seaDeep);
 
-  // Rua de bloquetes (pedra portuguesa quadrada, centro histórico) +
+  // Rua de asfalto (chão de rua, com as faixas) +
   // calçadas + meio-fio amarelo. 5 faixas: a rua é mais larga (11 em vez
   // de 8.6) e tudo ao lado foi empurrado para fora.
   // GB2: pista segmentada — 17 trechos de 10 m que rolam e reciclam.
-  // Cada trecho tem a pista de bloquete, o aterro embaixo (para a pista
+  // Cada trecho tem a pista de asfalto, o aterro embaixo (para a pista
   // não flutuar sobre a areia), calçadas, meios-fios, ciclofaixa e
   // calçadão. Uma pista só, do começo ao fim, sem trocar de faixa.
   state.roadSegs = [];
   for (let i = 0; i < SEG_N; i++) {
     const seg = new THREE.Group();
-    const slab = new THREE.Mesh(new THREE.BoxGeometry(11, 0.12, SEG_LEN), M.bloquete);
+    const slab = new THREE.Mesh(new THREE.BoxGeometry(11, 0.12, SEG_LEN), M.asphaltRoad);
     slab.position.set(0, 0.06, 0); seg.add(slab);
+    // Linhas brancas contínuas nas bordas da rua (chão de rua de verdade:
+    // tracejado branco entre as faixas + linha cheia na borda).
+    seg.add(box(0.18, 0.02, SEG_LEN, M.white, -5.3, 0.14, 0, false));
+    seg.add(box(0.18, 0.02, SEG_LEN, M.white, 5.3, 0.14, 0, false));
     const skirt = new THREE.Mesh(new THREE.BoxGeometry(19.5, 3, SEG_LEN), M.dirt);
     skirt.position.set(-2.65, -1.56, 0); seg.add(skirt); // aterro: x -12.4..7.1, do chão até a pista
     seg.add(box(1.6, 0.16, SEG_LEN, M.sidewalk, 6.3, 0.08, 0, false));
