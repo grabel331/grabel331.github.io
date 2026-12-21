@@ -281,7 +281,7 @@ var state = {
   weapon: 'pistola', mag: 8, reserve: 24, reloading: false, reloadT: 0,
   combo: 0, comboT: 0, swingT: 0, fireT: 0, dashT: 0, dashCd: 0,
   yaw: 0, pitch: 0, px: 0, pz: 8, vy: 0,
-  spawnQueue: [], spawnT: 0, betweenT: 0, waveActive: false,
+  spawnQueue: [], spawnT: 0, trickleT: 0, betweenT: 0, waveActive: false,
   hurtT: 0, muted: false, flashOn: true, best: 0,
 };
 try { state.best = Number(localStorage.getItem('gp_caos_total_best') || 0) || 0; } catch (e) {}
@@ -1171,7 +1171,7 @@ function showHitmark(on) {
 }
 
 // ---------- Inimigos: spawn, IA, ondas ----------
-function spawnEnemy(kind, x, z) {
+function spawnEnemy(kind, x, z, planned) {
   var g, hp, speed, hitMeshes = [];
   if (kind === 'bruto') { g = makeBruto(); hp = 60; speed = 2.3; }
   else if (kind === 'pernalta') { g = makePernalta(); hp = 40; speed = 2.8; }
@@ -1183,6 +1183,7 @@ function spawnEnemy(kind, x, z) {
   });
   var e = {
     group: g, kind: kind, hp: hp, maxHp: hp, speed: speed,
+    planned: !!planned, // da fila da onda (conta para limpar a onda) ou extra do gotejamento
     atkT: rand(0.3, 1), spitT: rand(1.5, 3), lungeT: 0, enraged: false,
     hitMeshes: hitMeshes, flashT: 0, dying: 0, bobPhase: rand(0, 6),
     walkPhase: rand(0, 6),
@@ -1205,9 +1206,17 @@ function spawnPointFar() {
   }
   return { x: rand(-20, 20), z: rand(-20, 20) };
 }
+// Bichinho extra do gotejamento: só os tipos já liberados na onda atual.
+function pickTrickleKind() {
+  var r = Math.random();
+  if (state.wave >= 3 && r < 0.2) return 'espectro';
+  if (state.wave >= 2 && r < 0.5) return 'pernalta';
+  return 'bruto';
+}
 function startWave(n) {
   state.wave = n;
   state.waveActive = true;
+  state.trickleT = 1.5; // primeiro extra 1,5 s depois que a fila esvaziar
   var comp = waveComposition(n);
   state.spawnQueue = [];
   for (var i = 0; i < comp.brutos; i++) state.spawnQueue.push('bruto');
@@ -1322,17 +1331,41 @@ function updateEnemies(dt, t) {
     if (state.spawnT <= 0) {
       var kind = state.spawnQueue.shift();
       var p = spawnPointFar();
-      spawnEnemy(kind, p.x, p.z);
+      spawnEnemy(kind, p.x, p.z, true); // da onda (conta para limpar a onda)
       state.spawnT = 0.8;
     }
-  } else if (state.waveActive && enemies.length === 0) {
-    state.waveActive = false;
-    state.betweenT = 5;
-    showBanner('✅ Onda ' + state.wave + ' limpa! Próxima em 5 s…');
-    sfx('waveclear');
+  } else if (state.waveActive) {
+    // A fila acabou mas a onda não: os bichinhos não param de aparecer —
+    // enquanto o jogador caça os últimos da onda, gotejam extras (1 a cada
+    // 2,5 s, no máximo 14 vivos). Os extras não contam para limpar a onda:
+    // a onda só fecha quando os da fila estão todos mortos.
+    var plannedAlive = 0;
+    for (var pi = 0; pi < enemies.length; pi++) {
+      if (enemies[pi].planned && enemies[pi].hp > 0) plannedAlive++;
+    }
+    if (plannedAlive === 0) {
+      state.waveActive = false;
+      state.betweenT = 5;
+      showBanner('✅ Onda ' + state.wave + ' limpa! Próxima em 5 s…');
+      sfx('waveclear');
+    } else {
+      state.trickleT -= dt;
+      if (state.trickleT <= 0 && enemies.length < 14) {
+        var p2 = spawnPointFar();
+        spawnEnemy(pickTrickleKind(), p2.x, p2.z, false);
+        state.trickleT = 2.5;
+      }
+    }
   }
   if (!state.waveActive && state.mode === 'playing') {
     state.betweenT -= dt;
+    // Nem no intervalo a ilha fica vazia: continua gotejando bichinho.
+    state.trickleT -= dt;
+    if (state.trickleT <= 0 && enemies.length < 8) {
+      var p3 = spawnPointFar();
+      spawnEnemy(pickTrickleKind(), p3.x, p3.z, false);
+      state.trickleT = 2.5;
+    }
     if (state.betweenT <= 0) startWave(state.wave + 1);
   }
   for (var i = enemies.length - 1; i >= 0; i--) {
@@ -1603,7 +1636,7 @@ function startGame() {
   state.weapon = 'pistola'; state.mag = 8; state.reserve = 24; state.reloading = false;
   state.combo = 0; state.fireT = 0; state.swingT = 0; state.dashT = 0; state.dashCd = 0;
   state.yaw = 0; state.pitch = 0; state.px = 0; state.pz = 8; state.hurtT = 0;
-  state.spawnQueue = []; state.waveActive = false; state.betweenT = 0;
+  state.spawnQueue = []; state.waveActive = false; state.betweenT = 0; state.trickleT = 0;
   $('menuOv').hidden = true;
   $('pauseOv').hidden = true;
   $('overOv').hidden = true;
