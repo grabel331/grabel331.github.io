@@ -108,6 +108,17 @@
     font-size: 1rem;
     padding: 60px 10px;
   }
+  .lyrics-vagalume-btn {
+    display: inline-block;
+    margin-top: 14px;
+    padding: 10px 18px;
+    border-radius: 999px;
+    background: var(--accent);
+    color: #fff;
+    font-size: 1rem;
+    font-weight: 600;
+    text-decoration: none;
+  }
   .controls {
     display: flex;
     align-items: center;
@@ -737,19 +748,21 @@ function activeLineIndex(lines, time) {
   return idx;
 }
 function lyricsFromData(data) {
+  // Instrumental: não tem letra, nem adianta procurar em outra fonte.
+  if (data && data.instrumental === true) return { synced: null, plain: null, found: false, syncedMode: false, instrumental: true };
   const synced = parseLrc(data && data.syncedLyrics);
   const plain = (data && data.plainLyrics) ? String(data.plainLyrics) : "";
-  if (synced.length) return { synced, plain, found: true, syncedMode: true };
-  if (plain.trim()) return { synced: null, plain, found: true, syncedMode: false };
-  return { synced: null, plain: null, found: false, syncedMode: false };
+  if (synced.length) return { synced, plain, found: true, syncedMode: true, instrumental: false };
+  if (plain.trim()) return { synced: null, plain, found: true, syncedMode: false, instrumental: false };
+  return { synced: null, plain: null, found: false, syncedMode: false, instrumental: false };
 }
 
-const lyricsCache = new Map(); // file -> {synced, plain, found, syncedMode}
+const lyricsCache = new Map(); // file -> {synced, plain, found, syncedMode, instrumental}
 async function fetchLyrics(track) {
   if (lyricsCache.has(track.file)) return lyricsCache.get(track.file);
   const artist = track.artist || "";
   const title = track.cleanTitle || track.title;
-  let result = { synced: null, plain: null, found: false, syncedMode: false };
+  let result = { synced: null, plain: null, found: false, syncedMode: false, instrumental: false };
   // 1) Busca exata por artista + título.
   try {
     let url = LRC_API + "/get?track_name=" + encodeURIComponent(title);
@@ -758,13 +771,27 @@ async function fetchLyrics(track) {
     if (res.ok) result = lyricsFromData(await res.json());
   } catch (_) {}
   // 2) Se não achou (404), busca só pelo título e pega o 1º com letra.
-  if (!result.found) {
+  // Instrumental não procura mais: não existe letra.
+  if (!result.found && !result.instrumental) {
     try {
       const res = await fetch(LRC_API + "/search?track_name=" + encodeURIComponent(title));
       if (res.ok) {
         const arr = await res.json();
         const hit = Array.isArray(arr) ? arr.find((d) => d && (d.syncedLyrics || d.plainLyrics)) : null;
         if (hit) result = lyricsFromData(hit);
+      }
+    } catch (_) {}
+  }
+  // 3) Se ainda não achou, tenta o lyrics.ovh (grátis, sem chave, com CORS).
+  // Ele cobre mais músicas internacionais; o LRClib já cobre o funk/rap.
+  if (!result.found && !result.instrumental && artist) {
+    try {
+      const res = await fetch("https://api.lyrics.ovh/v1/" + encodeURIComponent(artist) + "/" + encodeURIComponent(title));
+      if (res.ok) {
+        const data = await res.json();
+        if (data && typeof data.lyrics === "string" && data.lyrics.trim()) {
+          result = { synced: null, plain: data.lyrics, found: true, syncedMode: false, instrumental: false };
+        }
       }
     } catch (_) {}
   }
@@ -784,12 +811,15 @@ function fmtTime(s) {
   return m + ":" + String(sec).padStart(2, "0");
 }
 
-function renderLyrics(result) {
+function renderLyrics(result, track) {
   const box = $("lyrics");
   box.innerHTML = "";
   currentLines = result.synced || null;
   activeIdx = -1;
-  if (result.synced && result.synced.length) {
+  if (result.instrumental) {
+    box.innerHTML = '<div class="lyrics-empty">Música instrumental — sem letra</div>';
+    $("lyrics-status").textContent = "Instrumental";
+  } else if (result.synced && result.synced.length) {
     result.synced.forEach((ln, i) => {
       const div = document.createElement("div");
       div.className = "lyric-line";
@@ -807,7 +837,19 @@ function renderLyrics(result) {
     });
     $("lyrics-status").textContent = "Letra sem sincronização — acompanhe rolando";
   } else {
-    box.innerHTML = '<div class="lyrics-empty">Letra não encontrada para esta música</div>';
+    // Sem letra em nenhuma fonte: abre a busca do Vagalume, que tem
+    // a letra de quase tudo (funk/rap incluso).
+    const q = [track && track.artist, track && (track.cleanTitle || track.title)].filter(Boolean).join(" ");
+    const a = document.createElement("a");
+    a.className = "lyrics-vagalume-btn";
+    a.href = "https://www.vagalume.com.br/search?q=" + encodeURIComponent(q);
+    a.target = "_blank";
+    a.rel = "noopener";
+    a.textContent = "Ver letra no Vagalume";
+    const empty = document.createElement("div");
+    empty.className = "lyrics-empty";
+    empty.textContent = "Letra não encontrada para esta música";
+    box.append(empty, a);
     $("lyrics-status").textContent = "Sem letra";
   }
   box.scrollTop = 0;
@@ -850,7 +892,7 @@ async function playTrack(track) {
   setPlayUI(true);
   const lyrics = await fetchLyrics(track);
   if (currentTrack !== track) return; // trocou de música no meio da busca
-  renderLyrics(lyrics);
+  renderLyrics(lyrics, track);
   syncLyrics();
 }
 
