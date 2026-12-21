@@ -201,7 +201,7 @@
       <div class="overlay" id="menuOv">
         <div style="font-size:2.6rem">⚔️</div>
         <h1>MOBA Leonio</h1>
-        <p id="menuText">Uma rota só, você contra a máquina. Destrua a torre e depois a base inimiga para vencer. Botão direito para andar, botão esquerdo seleciona — ele ataca sozinho quem estiver no alcance. Habilidades: Q bola de fogo, W bomba, E cura, R meteoro.</p>
+        <p id="menuText">Uma rota só, 3 contra 3: você e 2 aliados contra 3 inimigos. Destrua a torre e depois a base inimiga para vencer. Botão direito para andar, botão esquerdo seleciona — ele ataca sozinho quem estiver no alcance. Habilidades: Q bola de fogo, W bomba, E cura, R meteoro.</p>
         <button class="btn" id="startBtn">▶ Começar</button>
         <div class="ver" id="verMenu"></div>
       </div>
@@ -260,7 +260,7 @@
 'use strict';
 // Versão do jogo, mostrada bem pequenininha no canto (menu e durante o jogo):
 // sobe a cada atualização, pra saber qual versão está no ar quando recarrega.
-const MOBA_VERSION = 'v1.6';
+const MOBA_VERSION = 'v1.7';
 document.getElementById('verMenu').textContent = MOBA_VERSION;
 document.getElementById('verGame').textContent = MOBA_VERSION;
 
@@ -298,17 +298,23 @@ const BASE_POS = IS_LANDSCAPE
 const TOWER_POS = IS_LANDSCAPE
   ? { blue: { x: 250, y: 240 }, red: { x: 470, y: 240 } }
   : { blue: { x: 240, y: 470 }, red: { x: 240, y: 250 } };
-const HERO_SPAWN = IS_LANDSCAPE
-  ? { blue: { x: 120, y: 240 }, red: { x: 600, y: 240 } }
-  : { blue: { x: 240, y: 600 }, red: { x: 240, y: 120 } };
+// 3 contra 3: você + 2 aliados (bots) contra 3 inimigos (bots). Cada time
+// nasce em 3 pontos ao longo da rota, para não nascer um em cima do outro.
+const AI_ALLY_NAMES = ['Luma', 'Tico'];
+const AI_ENEMY_NAMES = ['Vex', 'Rex', 'Zed'];
+const HERO_SPAWNS = IS_LANDSCAPE
+  ? { blue: [{ x: 120, y: 200 }, { x: 120, y: 240 }, { x: 120, y: 280 }],
+      red: [{ x: 600, y: 200 }, { x: 600, y: 240 }, { x: 600, y: 280 }] }
+  : { blue: [{ x: 200, y: 600 }, { x: 240, y: 600 }, { x: 280, y: 600 }],
+      red: [{ x: 200, y: 120 }, { x: 240, y: 120 }, { x: 280, y: 120 }] };
 
 let uid = 1;
 let units = [];        // heróis, tropas, torres, bases
 let projectiles = [];  // bolas de fogo
 let effects = [];      // rastros de ataque (linhas que somem)
 let state = 'menu';    // menu | playing | over
-let gameTime = 0, waveTimer = 0, waveNum = 0, respawnTimer = 0;
-let hero = null, enemyHero = null;
+let gameTime = 0, waveTimer = 0, waveNum = 0;
+let hero = null, enemyHero = null, aiHeroes = []; // enemyHero = 1º inimigo (compatibilidade)
 let result = null;
 // Mira do mouse (para onde Q, W e R atiram) e unidade selecionada
 // (botão esquerdo mostra as informações dela).
@@ -332,9 +338,10 @@ function heroBaseStats(level) {
   };
 }
 
-function makeUnit(kind, team, x, y) {
+function makeUnit(kind, team, x, y, name) {
   const u = {
     id: uid++, kind, team, x, y, alive: true,
+    name: name || '', spawnX: x, spawnY: y, _respawn: 5,
     hp: 1, maxHp: 1, dmg: 0, range: 0, speed: 0, atkCd: 1, cd: 0,
     r: 6, moveX: null, moveY: null, laneOff: 0, joyX: 0, joyY: 0, joyMag: 0,
     level: 1, xp: 0, xpNext: 50, gold: 0,
@@ -401,10 +408,17 @@ function spawnWave() {
 
 function resetGame() {
   units = []; projectiles = []; effects = [];
-  gameTime = 0; waveTimer = 2; waveNum = 0; respawnTimer = 0; result = null;
-  hero = makeUnit('hero', BLUE, HERO_SPAWN.blue.x, HERO_SPAWN.blue.y);
-  enemyHero = makeUnit('hero', RED, HERO_SPAWN.red.x, HERO_SPAWN.red.y);
-  units.push(hero, enemyHero);
+  gameTime = 0; waveTimer = 2; waveNum = 0; result = null;
+  hero = makeUnit('hero', BLUE, HERO_SPAWNS.blue[1].x, HERO_SPAWNS.blue[1].y, 'Você');
+  const allies = [
+    makeUnit('hero', BLUE, HERO_SPAWNS.blue[0].x, HERO_SPAWNS.blue[0].y, AI_ALLY_NAMES[0]),
+    makeUnit('hero', BLUE, HERO_SPAWNS.blue[2].x, HERO_SPAWNS.blue[2].y, AI_ALLY_NAMES[1])
+  ];
+  const enemies = AI_ENEMY_NAMES.map((n, i) =>
+    makeUnit('hero', RED, HERO_SPAWNS.red[i].x, HERO_SPAWNS.red[i].y, n));
+  aiHeroes = [...allies, ...enemies];
+  enemyHero = enemies[0];
+  units.push(hero, ...aiHeroes);
   units.push(makeUnit('tower', BLUE, TOWER_POS.blue.x, TOWER_POS.blue.y));
   units.push(makeUnit('tower', RED, TOWER_POS.red.x, TOWER_POS.red.y));
   units.push(makeUnit('base', BLUE, BASE_POS.blue.x, BASE_POS.blue.y));
@@ -445,12 +459,13 @@ function dealDamage(target, amount, killer) {
 }
 
 function onKill(dead, killer) {
-  // Quem ganha ouro/XP: o herói do lado que matou (mesmo que a tropa/torre tenha dado o último golpe).
+  // Quem ganha ouro/XP: os heróis do lado que matou (o ouro só o jogador
+  // usa — os bots não compram nada).
   if (dead.team === RED) {
-    gainXp(hero, dead.kind === 'hero' ? 100 : 20);
+    for (const h of units) if (h.alive && h.kind === 'hero' && h.team === BLUE) gainXp(h, dead.kind === 'hero' ? 100 : 20);
     hero.gold += dead.kind === 'hero' ? 150 : 15;
   } else if (dead.team === BLUE) {
-    gainXp(enemyHero, dead.kind === 'hero' ? 100 : 20);
+    for (const h of units) if (h.alive && h.kind === 'hero' && h.team === RED) gainXp(h, dead.kind === 'hero' ? 100 : 20);
   }
   if (dead.kind === 'base') {
     endGame(dead.team === RED); // base vermelha caiu = vitória
@@ -570,36 +585,55 @@ function moveToward(u, tx, ty, dt) {
   return false;
 }
 
-// ---------- IA do herói inimigo ----------
-function updateAI(dt) {
-  const ai = enemyHero;
+// ---------- IA dos heróis (bots) ----------
+// Cada bot fica do lado dele (em volta da torre e da base dele): só persegue
+// o inimigo se ele vier para o lado dele; nunca atravessa a torre do
+// adversário para invadir a base dele (morria à toa tomando bomba e torre).
+function updateAI(ai, dt) {
   if (!ai.alive) return;
+  const home = BASE_POS[ai.team];
+  const foeTeam = otherTeam(ai.team);
+  // Limites do lado dele: no deitado, o azul fica com x <= 300 (a torre
+  // dele é x 250) e o vermelho com x >= 420 (a torre dele é x 470); no
+  // retrato, o azul fica com y >= 420 (torre y 470) e o vermelho com
+  // y <= 300 (torre y 250).
+  const aiClamp = (x, y) => IS_LANDSCAPE
+    ? { x: ai.team === BLUE ? Math.min(x, 300) : Math.max(x, 420), y }
+    : { x, y: ai.team === BLUE ? Math.max(y, 420) : Math.min(y, 300) };
+  const onAiSide = (u) => IS_LANDSCAPE
+    ? (ai.team === BLUE ? u.x <= 340 : u.x >= 380)
+    : (ai.team === BLUE ? u.y >= 380 : u.y <= 340);
   // HP baixo: recua para a base e se cura lá.
   if (ai.hp < ai.maxHp * 0.3) {
-    ai.moveX = IS_LANDSCAPE ? BASE_POS.red.x - 30 : BASE_POS.red.x;
-    ai.moveY = IS_LANDSCAPE ? BASE_POS.red.y : BASE_POS.red.y + 30;
-    moveToward(ai, ai.moveX, ai.moveY, dt);
+    const rx = IS_LANDSCAPE ? (ai.team === BLUE ? home.x + 30 : home.x - 30) : home.x;
+    const ry = IS_LANDSCAPE ? home.y : (ai.team === BLUE ? home.y - 30 : home.y + 30);
+    moveToward(ai, rx, ry, dt);
     return;
   }
-  // Bola de fogo quando o jogador está no alcance.
-  if (ai.aiQCd <= 0 && dist(ai, hero) < 260 && hero.alive) {
-    if (castFireball(ai)) ai.aiQCd = 6;
+  // Bola de fogo quando há herói inimigo no alcance.
+  if (ai.aiQCd <= 0) {
+    let foeHero = null, fd = 260;
+    for (const e of units) {
+      if (!e.alive || e.kind !== 'hero' || e.team !== foeTeam) continue;
+      const d = dist(ai, e);
+      if (d < fd) { foeHero = e; fd = d; }
+    }
+    if (foeHero && castFireball(ai)) ai.aiQCd = 6;
   }
-  // A IA fica do lado dela (em volta da torre e da base dela): só persegue
-  // o jogador se ele vier para o lado dela; nunca atravessa a torre do
-  // jogador para invadir a base dele (morria à toa tomando bomba e torre).
-  // No retrato o limite é y 300 (a torre dela é y 250); no deitado, é
-  // x 420 (a torre dela é x 470) — 50 além da torre, para o lado dela.
-  const aiClamp = (x, y) => IS_LANDSCAPE ? { x: Math.max(x, 420), y } : { x, y: Math.min(y, 300) };
-  const heroOnAiSide = () => IS_LANDSCAPE ? hero.x >= 380 : hero.y <= 340;
-  // Persegue o herói do jogador se estiver perto E do lado dela.
-  if (hero.alive && dist(ai, hero) < 230 && heroOnAiSide()) {
-    const inRange = dist(ai, hero) <= ai.range + hero.r;
-    if (!inRange) { const t = aiClamp(hero.x, hero.y); moveToward(ai, t.x, t.y, dt); }
-    else if (ai.cd <= 0) { attack(ai, hero); }
+  // Persegue o herói inimigo mais próximo, se estiver perto E do lado dele.
+  let chase = null, chaseD = 230;
+  for (const e of units) {
+    if (!e.alive || e.kind !== 'hero' || e.team !== foeTeam) continue;
+    const d = dist(ai, e);
+    if (d < chaseD && onAiSide(e)) { chase = e; chaseD = d; }
+  }
+  if (chase) {
+    const inRange = dist(ai, chase) <= ai.range + chase.r;
+    if (!inRange) { const t = aiClamp(chase.x, chase.y); moveToward(ai, t.x, t.y, dt); }
+    else if (ai.cd <= 0) { attack(ai, chase); }
     return;
   }
-  // Senão, bate na tropa inimiga mais próxima (só as que chegam perto dela).
+  // Senão, bate na tropa inimiga mais próxima (só as que chegam perto dele).
   const foe = nearestEnemy(ai, 120);
   if (foe) {
     const inRange = dist(ai, foe) <= ai.range + foe.r;
@@ -608,7 +642,8 @@ function updateAI(dt) {
     return;
   }
   // Empurra a rota só até a própria torre — fica por ali, com as tropas.
-  const push = aiClamp(IS_LANDSCAPE ? 420 : LANE_X, IS_LANDSCAPE ? LANE_Y : 300);
+  const push = aiClamp(IS_LANDSCAPE ? (ai.team === BLUE ? 300 : 420) : LANE_X,
+    IS_LANDSCAPE ? LANE_Y : (ai.team === BLUE ? 420 : 300));
   moveToward(ai, push.x, push.y, dt);
 }
 
@@ -618,23 +653,16 @@ function update(dt) {
   waveTimer -= dt;
   if (waveTimer <= 0) { spawnWave(); waveTimer = 14; }
 
-  // Ressurgimento do herói do jogador.
-  if (!hero.alive) {
-    respawnTimer -= dt;
-    if (respawnTimer <= 0) {
-      hero.alive = true;
-      hero.hp = hero.maxHp;
-      hero.x = HERO_SPAWN.blue.x; hero.y = HERO_SPAWN.blue.y;
-      hero.moveX = null; hero.moveY = null;
-    }
-  }
-  if (!enemyHero.alive) {
-    enemyHero._respawn = (enemyHero._respawn || 5) - dt;
-    if (enemyHero._respawn <= 0) {
-      enemyHero.alive = true;
-      enemyHero.hp = enemyHero.maxHp;
-      enemyHero.x = HERO_SPAWN.red.x; enemyHero.y = HERO_SPAWN.red.y;
-      enemyHero._respawn = 5;
+  // Ressurgimento dos heróis (jogador e bots): 5 s, no ponto de nascimento.
+  for (const h of units) {
+    if (h.kind !== 'hero' || h.alive) continue;
+    h._respawn -= dt;
+    if (h._respawn <= 0) {
+      h.alive = true;
+      h.hp = h.maxHp;
+      h.x = h.spawnX; h.y = h.spawnY;
+      h.moveX = null; h.moveY = null;
+      h._respawn = 5;
     }
   }
 
@@ -667,7 +695,7 @@ function update(dt) {
         if (moveToward(u, u.moveX, u.moveY, dt)) { u.moveX = null; u.moveY = null; }
       }
     } else if (u.kind === 'hero') {
-      updateAI(dt);
+      updateAI(u, dt);
     } else if (u.kind === 'melee' || u.kind === 'ranged') {
       const foe = nearestEnemy(u, 100);
       if (foe && dist(u, foe) <= u.range + foe.r) {
@@ -735,7 +763,6 @@ function update(dt) {
 
   // Remove mortos (heróis ficam na lista para renascer).
   units = units.filter((u) => u.alive || u.kind === 'hero');
-  if (!hero.alive && respawnTimer <= 0 && state === 'playing') respawnTimer = 5;
   if (state === 'playing' && (!units.some((u) => u.kind === 'base' && u.team === BLUE) ||
       !units.some((u) => u.kind === 'base' && u.team === RED))) {
     // a base sumiu: o fim de jogo já foi chamado em onKill
@@ -834,7 +861,7 @@ function draw() {
       ctx.fillStyle = '#fff';
       ctx.font = 'bold 11px sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillText(u.team === BLUE ? 'VOCÊ' : 'IA', u.x, u.y + 4);
+      ctx.fillText((u.name || '').toUpperCase(), u.x, u.y + 4);
       drawHpBar(u.x, u.y - u.r - 12, 40, u.hp, u.maxHp);
     } else {
       ctx.lineWidth = 1.5;
@@ -885,7 +912,7 @@ function refreshHud() {
   const mm = Math.floor(gameTime / 60), ss = String(Math.floor(gameTime % 60)).padStart(2, '0');
   $('hudTime').textContent = mm + ':' + ss;
   if (!hero.alive) {
-    $('hudHpText').textContent = 'Morto — volta em ' + Math.max(0, Math.ceil(respawnTimer)) + 's';
+    $('hudHpText').textContent = 'Morto — volta em ' + Math.max(0, Math.ceil(hero._respawn || 5)) + 's';
     $('hudHpFill').style.width = '0%';
   } else {
     $('hudHpText').textContent = Math.ceil(hero.hp) + ' / ' + hero.maxHp;
@@ -940,7 +967,7 @@ function updateSelInfo() {
   const u = selected;
   box.hidden = false;
   let name = '';
-  if (u.kind === 'hero') name = u.team === BLUE ? 'Você (herói)' : 'IA (herói inimigo)';
+  if (u.kind === 'hero') name = u === hero ? 'Você (herói)' : u.name + ' (herói ' + (u.team === BLUE ? 'aliado' : 'inimigo') + ')';
   else if (u.kind === 'tower') name = u.team === BLUE ? 'Torre aliada' : 'Torre inimiga';
   else if (u.kind === 'melee') name = 'Tropa corpo a corpo';
   else if (u.kind === 'ranged') name = 'Tropa à distância';
@@ -1105,6 +1132,7 @@ window.__moba = {
   get units() { return units; },
   get hero() { return hero; },
   get enemyHero() { return enemyHero; },
+  get aiHeroes() { return aiHeroes; },
   get projectiles() { return projectiles; },
   get effects() { return effects; },
   get waveNum() { return waveNum; },
