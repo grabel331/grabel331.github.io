@@ -57,7 +57,13 @@
       background: rgba(255,255,255,0.88); color: #0b2545;
       border-radius: 999px; padding: 4px 10px; white-space: nowrap;
     }
-    /* Versão do jogo, bem pequenininha no canto: pra saber qual versão está
+    /* Escurecida geral do jogo (um pouco mais escuro, menos brilhante):
+       véu preto sobre o canvas 3D — escurece céu, mar, casas e pista por
+       igual, sem mexer nas cores uma a uma. Fica abaixo do HUD e do menu. */
+    .dim {
+      position: absolute; inset: 0; z-index: 2;
+      background: rgba(0,0,0,0.22); pointer-events: none;
+    }
        no ar quando recarrega a página (o GitHub Pages demora a atualizar). */
     .ver {
       position: absolute; right: 8px; bottom: 6px; z-index: 6;
@@ -210,6 +216,7 @@
   <main class="game">
     <div class="stage">
       <div id="game"></div>
+      <div class="dim" aria-hidden="true"></div>
       <div class="hud">
         <span id="hudScore">🍔 0 &nbsp;•&nbsp; 0 pts</span>
         <span id="hudDist">0 m</span>
@@ -327,7 +334,7 @@ const MENU_TEXT_HTML = document.getElementById('menuText').innerHTML; // texto n
 // A data/hora vem da própria página (document.lastModified): o GitHub Pages
 // atualiza sozinha a cada publicação, então o canto sempre mostra quando a
 // versão no ar foi publicada — mesmo que o número não suba.
-const GB2_VERSION = 'v1.9';
+const GB2_VERSION = 'v2.0';
 const GB2_VER_LABEL = (() => {
   try {
     const d = new Date(document.lastModified);
