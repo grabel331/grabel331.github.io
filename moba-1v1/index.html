@@ -201,7 +201,7 @@
       <div class="overlay" id="menuOv">
         <div style="font-size:2.6rem">⚔️</div>
         <h1>MOBA Leonio</h1>
-        <p id="menuText">Uma rota só, 3 contra 3: você e 2 aliados contra 3 inimigos. Destrua a torre e depois a base inimiga para vencer. Botão direito para andar, botão esquerdo seleciona — ele ataca sozinho quem estiver no alcance. Habilidades: Q bola de fogo, W bomba, E cura, R meteoro.</p>
+        <p id="menuText">Uma rota só, você contra a máquina. Destrua a torre e depois a base inimiga para vencer. Botão direito para andar, botão esquerdo seleciona — ele ataca sozinho quem estiver no alcance. Habilidades: Q bola de fogo, W bomba, E cura, R meteoro.</p>
         <button class="btn" id="startBtn">▶ Começar</button>
         <div class="ver" id="verMenu"></div>
       </div>
@@ -260,7 +260,7 @@
 'use strict';
 // Versão do jogo, mostrada bem pequenininha no canto (menu e durante o jogo):
 // sobe a cada atualização, pra saber qual versão está no ar quando recarrega.
-const MOBA_VERSION = 'v1.7';
+const MOBA_VERSION = 'v1.8';
 document.getElementById('verMenu').textContent = MOBA_VERSION;
 document.getElementById('verGame').textContent = MOBA_VERSION;
 
@@ -298,15 +298,11 @@ const BASE_POS = IS_LANDSCAPE
 const TOWER_POS = IS_LANDSCAPE
   ? { blue: { x: 250, y: 240 }, red: { x: 470, y: 240 } }
   : { blue: { x: 240, y: 470 }, red: { x: 240, y: 250 } };
-// 3 contra 3: você + 2 aliados (bots) contra 3 inimigos (bots). Cada time
-// nasce em 3 pontos ao longo da rota, para não nascer um em cima do outro.
-const AI_ALLY_NAMES = ['Luma', 'Tico'];
-const AI_ENEMY_NAMES = ['Vex', 'Rex', 'Zed'];
-const HERO_SPAWNS = IS_LANDSCAPE
-  ? { blue: [{ x: 120, y: 200 }, { x: 120, y: 240 }, { x: 120, y: 280 }],
-      red: [{ x: 600, y: 200 }, { x: 600, y: 240 }, { x: 600, y: 280 }] }
-  : { blue: [{ x: 200, y: 600 }, { x: 240, y: 600 }, { x: 280, y: 600 }],
-      red: [{ x: 200, y: 120 }, { x: 240, y: 120 }, { x: 280, y: 120 }] };
+// 1 contra 1: você contra a máquina (um herói inimigo).
+const HERO_SPAWN = {
+  blue: IS_LANDSCAPE ? { x: 120, y: 240 } : { x: 240, y: 600 },
+  red: IS_LANDSCAPE ? { x: 600, y: 240 } : { x: 240, y: 120 }
+};
 
 let uid = 1;
 let units = [];        // heróis, tropas, torres, bases
@@ -314,7 +310,7 @@ let projectiles = [];  // bolas de fogo
 let effects = [];      // rastros de ataque (linhas que somem)
 let state = 'menu';    // menu | playing | over
 let gameTime = 0, waveTimer = 0, waveNum = 0;
-let hero = null, enemyHero = null, aiHeroes = []; // enemyHero = 1º inimigo (compatibilidade)
+let hero = null, enemyHero = null, aiHeroes = []; // aiHeroes = [enemyHero] (só 1 inimigo)
 let result = null;
 // Mira do mouse (para onde Q, W e R atiram) e unidade selecionada
 // (botão esquerdo mostra as informações dela).
@@ -409,16 +405,10 @@ function spawnWave() {
 function resetGame() {
   units = []; projectiles = []; effects = [];
   gameTime = 0; waveTimer = 2; waveNum = 0; result = null;
-  hero = makeUnit('hero', BLUE, HERO_SPAWNS.blue[1].x, HERO_SPAWNS.blue[1].y, 'Você');
-  const allies = [
-    makeUnit('hero', BLUE, HERO_SPAWNS.blue[0].x, HERO_SPAWNS.blue[0].y, AI_ALLY_NAMES[0]),
-    makeUnit('hero', BLUE, HERO_SPAWNS.blue[2].x, HERO_SPAWNS.blue[2].y, AI_ALLY_NAMES[1])
-  ];
-  const enemies = AI_ENEMY_NAMES.map((n, i) =>
-    makeUnit('hero', RED, HERO_SPAWNS.red[i].x, HERO_SPAWNS.red[i].y, n));
-  aiHeroes = [...allies, ...enemies];
-  enemyHero = enemies[0];
-  units.push(hero, ...aiHeroes);
+  hero = makeUnit('hero', BLUE, HERO_SPAWN.blue.x, HERO_SPAWN.blue.y, 'Você');
+  enemyHero = makeUnit('hero', RED, HERO_SPAWN.red.x, HERO_SPAWN.red.y, 'IA');
+  aiHeroes = [enemyHero];
+  units.push(hero, enemyHero);
   units.push(makeUnit('tower', BLUE, TOWER_POS.blue.x, TOWER_POS.blue.y));
   units.push(makeUnit('tower', RED, TOWER_POS.red.x, TOWER_POS.red.y));
   units.push(makeUnit('base', BLUE, BASE_POS.blue.x, BASE_POS.blue.y));
