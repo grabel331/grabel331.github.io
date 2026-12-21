@@ -280,7 +280,7 @@
         <div class="msg" id="msg">Digite para onde você quer ir.</div>
         <div class="summary" id="summary"></div>
         <ol class="steps" id="steps"></ol>
-        <p class="credits">Mapa: <a href="https://www.openstreetmap.org/copyright" target="_blank">OpenStreetMap</a> • Busca de endereços: <a href="https://nominatim.org/" target="_blank">Nominatim</a> • Rotas: <a href="https://project-osrm.org/" target="_blank">OSRM</a> (código aberto). Toque no mapa para marcar o destino.</p>
+        <p class="credits">Mapa: <a href="https://www.openstreetmap.org/copyright" target="_blank">OpenStreetMap</a> • Busca de endereços: <a href="https://nominatim.org/" target="_blank">Nominatim</a> • Rotas: <a href="https://project-osrm.org/" target="_blank">OSRM</a> (código aberto). Toque no mapa para marcar o destino. • <a href="admin.html">Admin</a> • As rotas traçadas e o IP são salvos para controle de uso.</p>
     </div>
 
     <!-- Janelinha do Traçador de Rotas (endereço A e B) -->
@@ -1021,6 +1021,54 @@
             }
         }
 
+        // ---- Registro de rotas (Gabi Navega) ----
+        // Cada vez que alguém aperta "iniciar" e sai navegando, a rota vai
+        // para uma planilha do Google (via Apps Script), com o IP de quem
+        // traçou — é só para saber se alguém está usando. Não trava nada:
+        // se o registro falhar (sem internet, por exemplo), a navegação
+        // continua normal. O IP vem do ipify (o Apps Script não enxerga o
+        // IP de quem chama). O endereço do registro fica em ROUTE_LOG_URL:
+        // enquanto estiver vazio, nada é enviado.
+        var ROUTE_LOG_URL = '';
+        var cachedRouteIp = null, routeIpPromise = null;
+        function getRouteVisitorIp() {
+            if (cachedRouteIp) return Promise.resolve(cachedRouteIp);
+            if (!routeIpPromise) {
+                routeIpPromise = fetch('https://api.ipify.org?format=json')
+                    .then(function (r) { return r.json(); })
+                    .then(function (d) { cachedRouteIp = (d && d.ip) || '?'; return cachedRouteIp; })
+                    .catch(function () { return '?'; });
+            }
+            return routeIpPromise;
+        }
+        function logRouteTraced() {
+            if (!ROUTE_LOG_URL) return;
+            if (!fromPt || !toPt || !routeTotal) return;
+            var payload = {
+                when: new Date().toISOString(),
+                origin: fromPt.name || '',
+                originLat: fromPt.lat, originLon: fromPt.lon,
+                destination: toPt.name || '',
+                destLat: toPt.lat, destLon: toPt.lon,
+                mode: mode,
+                distanceKm: +(routeTotal.distance / 1000).toFixed(2),
+                durationMin: Math.round(routeTotal.duration / 60)
+            };
+            getRouteVisitorIp().then(function (ip) {
+                payload.ip = ip;
+                try {
+                    // text/plain não dispara preflight (CORS), e a resposta
+                    // não precisa ser lida — é só registrar e seguir.
+                    fetch(ROUTE_LOG_URL, {
+                        method: 'POST',
+                        mode: 'no-cors',
+                        headers: { 'Content-Type': 'text/plain' },
+                        body: JSON.stringify(payload)
+                    }).catch(function () {});
+                } catch (e) {}
+            });
+        }
+
         // ---- Modo navegação (dirigindo) ----
         // Seta (triângulo) no mapa seguindo o GPS, faixa com a próxima curva
         // (seta + rua + distância) e voz em pt-BR avisando as curvas.
@@ -1301,6 +1349,7 @@
                 updateNavBtn();
                 if (!ok) return;
             }
+            logRouteTraced(); // registra a rota (origem, destino, meio, IP)
             startNavigation();
         });
         document.getElementById('stopNavBtn').addEventListener('click', stopNavigation);
