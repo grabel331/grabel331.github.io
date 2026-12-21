@@ -334,7 +334,7 @@ const MENU_TEXT_HTML = document.getElementById('menuText').innerHTML; // texto n
 // A data/hora vem da própria página (document.lastModified): o GitHub Pages
 // atualiza sozinha a cada publicação, então o canto sempre mostra quando a
 // versão no ar foi publicada — mesmo que o número não suba.
-const GB2_VERSION = 'v2.1';
+const GB2_VERSION = 'v2.2';
 const GB2_VER_LABEL = (() => {
   try {
     const d = new Date(document.lastModified);
@@ -442,7 +442,7 @@ function initMaterials() {
   cobble: mat(0xbdbdb4), sidewalk: mat(0x9d9d94), curbY: mat(0xe9c46a),
   dirt: mat(0x7a5230), cement: mat(0x8f8f88), // terra do aterro embaixo da pista; o cimento não é mais usado na pista
   // Chão de asfalto (rua): cinza escuro com agregado, no lugar dos
-  // bloquetes quadrados do centro histórico.  asphaltRoad: new THREE.MeshStandardMaterial({ map: asphaltTexture(), roughness: 0.95, metalness: 0.0 }),
+  // bloquetes quadrados do centro histórico.  asphaltRoad: new THREE.MeshStandardMaterial({ map: asphaltTexture(), color: 0x808080, roughness: 0.95, metalness: 0.0 }), // cor cinza 50%: o chão fica 50% mais escuro, quase preto
   bikeRed: mat(0xb8543f), boardwalk: mat(0x8f8f86), sandL: mat(0xe8d6a4),
   seaCalm: mat(0x2a9fd8), seaDeep: mat(0x1565a8), pierWood: mat(0x8a6a45),
   clay: mat(0xb5651d), clayDark: mat(0x9a4e1a), cream: mat(0xf5eeda),
