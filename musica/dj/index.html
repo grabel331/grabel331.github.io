@@ -686,7 +686,7 @@ function initAudio() {
       scratchSrc.loop = true;
       const scratchFilter = actx.createBiquadFilter();
       scratchFilter.type = "bandpass";
-      scratchFilter.frequency.value = 1200;
+      scratchFilter.frequency.value = 500;
       scratchFilter.Q.value = 1.2;
       const scratchGain = actx.createGain();
       scratchGain.gain.value = 0;
@@ -1001,7 +1001,7 @@ function bindDeck(name) {
     const dt = Math.max(1, now - lastT);
     lastT = now;
     const angVel = delta / dt; // rad/ms, com sinal: + horário, - anti-horário
-    const s = Math.min(Math.abs(angVel) / 0.04, 1); // 0 parado – 1 rápido
+    const s = Math.min(Math.abs(angVel) / 0.015, 1); // 0 parado – 1 rápido (0,015 = ~2,4 voltas/s, velocidade normal de riscar)
     const dir = angVel >= 0 ? 1 : -1;
     jogAngle += delta * 180 / Math.PI;
     jog.style.transform = "rotate(" + jogAngle + "deg)";
@@ -1009,13 +1009,14 @@ function bindDeck(name) {
     if (actx && d && d.scratchFilter && d.scratchGain) {
       const t = actx.currentTime;
       // Pra frente = mais agudo; pra trás = mais grave (como o vinil ao contrário).
-      const freq = 700 + s * 2700 + (dir > 0 ? 400 : 0);
+      // Faixa grave (320–1370 Hz): o riscado tem corpo, não é só chiado agudo.
+      const freq = 320 + s * 900 + (dir > 0 ? 150 : 0);
       d.scratchFilter.frequency.setTargetAtTime(freq, t, 0.03);
-      d.scratchFilter.Q.setTargetAtTime(1.2 + s * 1.3, t, 0.03);
-      d.scratchGain.gain.setTargetAtTime(s * 0.5, t, 0.03);
+      d.scratchFilter.Q.setTargetAtTime(1.0 + s * 0.8, t, 0.03);
+      d.scratchGain.gain.setTargetAtTime(s * 1.0, t, 0.03);
       // Pitch do sample segue a velocidade da mão; a direção troca o loop
       // (normal ou reverso) — é isso que faz o "wika-wika" do vinil.
-      const rate = 0.25 + s * 2.0;
+      const rate = 0.4 + s * 1.1;
       if (d.scratchSrcFwd) d.scratchSrcFwd.playbackRate.setTargetAtTime(rate, t, 0.03);
       if (d.scratchSrcRev) d.scratchSrcRev.playbackRate.setTargetAtTime(rate, t, 0.03);
       if (d.scratchGainFwd) d.scratchGainFwd.gain.setTargetAtTime(dir > 0 ? 1 : 0, t, 0.02);
