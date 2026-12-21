@@ -4063,16 +4063,18 @@
         const actions = document.createElement("div");
         actions.className = "track-actions";
 
-        // Botão tocar/pausar só com o símbolo (▶/▮▮), depois do nome e antes
+        // Botão tocar/pausar só com o símbolo (▶/❚❚), depois do nome e antes
         // do coração — igual aos outros botões da linha, sem texto.
-        // O pause é "▮▮" (dois retângulos, só texto) e não "⏸": o "⏸"
-        // vira emoji no Android e fica amarelo, fora da cor do tema.
+        // O pause é "❚❚" (duas barrinhas finas, só texto) e não "⏸": o "⏸"
+        // vira emoji no Android e fica amarelo, fora da cor do tema. O "▮▮"
+        // também não serve: o retângulo é grande demais e fica gigante
+        // e espaçado do lado do ▶ — o "❚❚" tem o mesmo tamanho do play.
         const playTrackBtn = document.createElement("button");
         playTrackBtn.type = "button";
         playTrackBtn.className = `play-track-btn${isThisPlaying ? " is-playing" : ""}`;
         playTrackBtn.title = isThisPlaying ? "Pausar faixa" : "Tocar faixa";
         playTrackBtn.setAttribute("aria-label", isThisPlaying ? `Pausar ${track.title}` : `Tocar ${track.title}`);
-        playTrackBtn.textContent = isThisPlaying ? "▮▮" : "▶";
+        playTrackBtn.textContent = isThisPlaying ? "❚❚" : "▶";
         playTrackBtn.addEventListener("click", (e) => {
           e.stopPropagation();
           playTrackFromList(idx);
