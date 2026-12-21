@@ -126,11 +126,17 @@
       height: calc(100vh - var(--topbar-h) - 50px);
       padding: 16px 20px 20px;
       display: grid;
-      grid-template-columns: minmax(320px, 1fr) 10px minmax(320px, 400px);
+      grid-template-columns: minmax(320px, 400px) 10px minmax(320px, 1fr);
       gap: 12px;
       align-items: center;
       overflow: hidden;
     }
+
+    /* O player fica à esquerda e a biblioteca à direita: o player vai para
+       onde estava a caixa de músicas e a caixa vai para o lugar do player. */
+    .player-stage > .player { order: 1; }
+    .player-stage > .split-bar { order: 2; }
+    .player-stage > .tracks-panel { order: 3; }
 
     /* Barrinha divisória arrastável entre a biblioteca (busca + lista) e o
        player: segura e arrasta para aumentar ou diminuir cada lado. Vale no
@@ -165,6 +171,38 @@
     .split-bar.dragging::before,
     .split-bar:focus-visible::before { background: var(--accent); }
     .split-bar:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+    /* Segunda barrinha, entre a caixa de busca e a lista de músicas: arrasta
+       para cima e para baixo para ajustar a busca e a lista. Vale no
+       computador e no celular — com ela, as três coisas (busca, lista e
+       player) ficam ajustáveis com duas barrinhas. */
+    .tools-split-bar {
+      width: 100%;
+      height: 10px;
+      flex: 0 0 10px;
+      cursor: row-resize;
+      border-radius: 6px;
+      background: transparent;
+      position: relative;
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    .tools-split-bar::before {
+      content: "";
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: 48px;
+      height: 4px;
+      transform: translate(-50%, -50%);
+      border-radius: 2px;
+      background: var(--border);
+    }
+    .tools-split-bar:hover::before,
+    .tools-split-bar.dragging::before,
+    .tools-split-bar:focus-visible::before { background: var(--accent); }
+    .tools-split-bar:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
     .player {
       width: 100%;
@@ -959,7 +997,7 @@
     .player-stage {
       height: calc(100vh - var(--topbar-h) - 50px);
       padding: clamp(18px, 3vw, 38px) clamp(16px, 4vw, 56px) clamp(22px, 4vw, 48px);
-      grid-template-columns: minmax(0, 1.45fr) minmax(330px, .75fr);
+      grid-template-columns: minmax(320px, 400px) 10px minmax(0, 1fr);
       gap: clamp(18px, 3vw, 34px);
       align-items: stretch;
       position: relative;
@@ -1299,9 +1337,9 @@
         -webkit-overflow-scrolling: touch;
       }
 
-      /* O player é o primeiro bloco e não pode ser comprimido pela biblioteca. */
+      /* A biblioteca é o primeiro bloco e o player fica embaixo dela. */
       .player-stage > .player {
-        order: 1;
+        order: 3;
         flex: 0 0 auto;
         align-self: stretch;
         width: 100%;
@@ -1313,7 +1351,7 @@
       }
 
       .player-stage > .tracks-panel {
-        order: 3;
+        order: 1;
         display: flex;
         flex: 1 0 auto;
         align-self: stretch;
@@ -2111,6 +2149,8 @@
           </div>
         </div>
       </div>
+
+      <div id="tools-split-bar" class="tools-split-bar" role="separator" tabindex="0" aria-label="Arraste para ajustar o tamanho da busca e da lista" aria-orientation="horizontal" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"></div>
 
       <ul id="playlist" class="playlist"></ul>
     </section>
@@ -4292,10 +4332,14 @@
        cortar o conteúdo. Duplo clique volta ao padrão. Teclado: setas
        movem 20px (Shift: 60px). O tamanho fica salvo e volta no reload. */
     const SPLIT_KEY = "gp_player_split_v1";
-    let splitSizes = { desktopLeft: 0, landscapePlayerW: 0, portraitTracksH: 0 };
+    let splitSizes = { desktopLeft: 0, landscapePlayerW: 0, portraitTracksH: 0, toolsH: 0 };
     try {
       const rawSplit = JSON.parse(localStorage.getItem(SPLIT_KEY) || "{}");
       if (rawSplit && typeof rawSplit === "object") splitSizes = { ...splitSizes, ...rawSplit };
+      // O lado esquerdo do computador agora é o player (antes era a
+      // biblioteca): um valor salvo maior que 420 era largura da biblioteca,
+      // não do player — limita a 420 para não abrir o player gigante.
+      if (splitSizes.desktopLeft > 420) splitSizes.desktopLeft = 420;
     } catch (_) {}
 
     function splitMode() {
@@ -4307,15 +4351,17 @@
       const stageW = stageEl ? stageEl.clientWidth : 0;
       const stageH = stageEl ? stageEl.clientHeight : 0;
       if (mode === "desktop") {
-        const max = Math.max(340, stageW - 340 - 10 - 24);
-        return Math.max(340, Math.min(max, value));
+        const max = Math.max(320, stageW - 340 - 10 - 24);
+        return Math.max(320, Math.min(max, value));
       }
       if (mode === "landscape") {
         const max = Math.max(260, stageW - 280 - 10 - 20);
         return Math.max(260, Math.min(max, value));
       }
-      const playerH = playerSectionEl ? playerSectionEl.getBoundingClientRect().height : 0;
-      const max = Math.max(240, stageH - playerH - 10 - 20);
+      // No celular a lista pode crescer bem mais (o player vai para baixo e
+      // a página rola): deixa só 120 px do player aparecendo no mínimo, para
+      // dar para espremer bem o player se quiser.
+      const max = Math.max(240, stageH - 120);
       return Math.max(240, Math.min(max, value));
     }
 
@@ -4372,15 +4418,18 @@
         const mode = splitMode();
         const startX = e.clientX;
         const startY = e.clientY;
-        const startSize = mode === "desktop"
-          ? tracksPanelEl.getBoundingClientRect().width
-          : mode === "landscape"
-            ? playerSectionEl.getBoundingClientRect().width
-            : tracksPanelEl.getBoundingClientRect().height;
+        const startSize = mode === "portrait"
+          ? tracksPanelEl.getBoundingClientRect().height
+          : playerSectionEl.getBoundingClientRect().width;
         splitBar.classList.add("dragging");
         try { splitBar.setPointerCapture(e.pointerId); } catch (_) {}
         const onMove = (ev) => {
-          const delta = mode === "portrait" ? ev.clientY - startY : ev.clientX - startX;
+          // No retrato arrasta para cima/baixo; no computador e no deitado,
+          // para os lados — no deitado a biblioteca é o lado esquerdo e o
+          // player o direito, então o sentido inverte.
+          const delta = mode === "portrait" ? ev.clientY - startY
+            : mode === "landscape" ? startX - ev.clientX
+            : ev.clientX - startX;
           setSplit(mode, startSize + delta, false);
         };
         const onUp = () => {
@@ -4409,9 +4458,12 @@
           else if (e.key === "ArrowLeft") delta = -step;
         }
         if (!delta) return;
+        // No deitado o player é o lado direito: a seta para a direita
+        // encolhe o player (a biblioteca cresce).
+        if (mode === "landscape") delta = -delta;
         e.preventDefault();
         const cur = mode === "desktop"
-          ? (splitSizes.desktopLeft || tracksPanelEl.getBoundingClientRect().width)
+          ? (splitSizes.desktopLeft || playerSectionEl.getBoundingClientRect().width)
           : mode === "landscape"
             ? (splitSizes.landscapePlayerW || playerSectionEl.getBoundingClientRect().width)
             : (splitSizes.portraitTracksH || tracksPanelEl.getBoundingClientRect().height);
@@ -4425,6 +4477,72 @@
       });
 
       applySplit();
+    }
+
+    // Segunda barrinha: entre a caixa de busca e a lista. Arrasta para cima
+    // e para baixo para ajustar a busca e a lista (a busca fica com a altura
+    // escolhida e a lista ocupa o resto; se a busca ficar pequena demais, o
+    // conteúdo dela rola por dentro). Vale no computador e no celular.
+    const toolsBar = document.getElementById("tools-split-bar");
+    const toolsEl = document.querySelector(".library-tools");
+    function clampToolsH(value) {
+      const panelH = tracksPanelEl ? tracksPanelEl.clientHeight : 0;
+      const max = Math.max(64, panelH - 140);
+      return Math.max(64, Math.min(max, value));
+    }
+    function setToolsH(value, save) {
+      if (!toolsEl) return;
+      const next = clampToolsH(value);
+      toolsEl.style.height = `${next}px`;
+      toolsEl.style.overflowY = "auto";
+      toolsEl.style.flex = "0 0 auto";
+      splitSizes.toolsH = next;
+      if (toolsBar) toolsBar.setAttribute("aria-valuenow", String(Math.round(next)));
+      if (save) saveSplitSizes();
+    }
+    function applyToolsH() {
+      if (!toolsBar || !toolsEl) return;
+      if (splitSizes.toolsH > 0) setToolsH(splitSizes.toolsH, false);
+      else toolsBar.setAttribute("aria-valuenow", "0");
+    }
+    function resetToolsH() {
+      splitSizes.toolsH = 0;
+      saveSplitSizes();
+      if (toolsEl) { toolsEl.style.height = ""; toolsEl.style.overflowY = ""; toolsEl.style.flex = ""; }
+      if (toolsBar) toolsBar.setAttribute("aria-valuenow", "0");
+    }
+    if (toolsBar) {
+      toolsBar.addEventListener("pointerdown", (e) => {
+        if (!toolsEl) return;
+        e.preventDefault();
+        const startY = e.clientY;
+        const startH = toolsEl.getBoundingClientRect().height;
+        toolsBar.classList.add("dragging");
+        try { toolsBar.setPointerCapture(e.pointerId); } catch (_) {}
+        const onMove = (ev) => setToolsH(startH + (ev.clientY - startY), false);
+        const onUp = () => {
+          toolsBar.classList.remove("dragging");
+          toolsBar.removeEventListener("pointermove", onMove);
+          toolsBar.removeEventListener("pointerup", onUp);
+          toolsBar.removeEventListener("pointercancel", onUp);
+          saveSplitSizes();
+        };
+        toolsBar.addEventListener("pointermove", onMove);
+        toolsBar.addEventListener("pointerup", onUp);
+        toolsBar.addEventListener("pointercancel", onUp);
+      });
+      toolsBar.addEventListener("dblclick", resetToolsH);
+      toolsBar.addEventListener("keydown", (e) => {
+        const step = e.shiftKey ? 60 : 20;
+        let delta = 0;
+        if (e.key === "ArrowDown") delta = step;
+        else if (e.key === "ArrowUp") delta = -step;
+        if (!delta) return;
+        e.preventDefault();
+        const cur = splitSizes.toolsH || (toolsEl ? toolsEl.getBoundingClientRect().height : 0);
+        setToolsH(cur + delta, true);
+      });
+      applyToolsH();
     }
 
     renamePlaylistBtn.addEventListener("click", () => {

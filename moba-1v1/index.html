@@ -36,6 +36,8 @@
       background: #0b2545; box-shadow: 0 6px 24px rgba(0,0,0,0.25);
       overflow: hidden;
     }
+    /* No computador o jogo é deitado, então o palco fica mais largo. */
+    body.desktop .stage { max-width: 760px; }
     #mobaCanvas { display: block; width: 100%; height: auto; touch-action: none; }
     .overlay {
       position: absolute; inset: 0; z-index: 5;
@@ -258,7 +260,7 @@
 'use strict';
 // Versão do jogo, mostrada bem pequenininha no canto (menu e durante o jogo):
 // sobe a cada atualização, pra saber qual versão está no ar quando recarrega.
-const MOBA_VERSION = 'v1.3';
+const MOBA_VERSION = 'v1.4';
 document.getElementById('verMenu').textContent = MOBA_VERSION;
 document.getElementById('verGame').textContent = MOBA_VERSION;
 
@@ -279,15 +281,26 @@ if (IS_TOUCH) {
 }
 
 // ---------- Mundo ----------
-const W = 480, H = 720;           // mundo lógico
-const LANE_X = 240, LANE_HALF = 55;
+// Orientação: no computador o jogo é deitado (720x480, rota horizontal);
+// no celular continua em pé (480x720, rota vertical). A lógica (distâncias,
+// alcances, mira) não depende do eixo — só os pontos da rota mudam.
+const IS_LANDSCAPE = !IS_TOUCH;
+const W = IS_LANDSCAPE ? 720 : 480, H = IS_LANDSCAPE ? 480 : 720; // mundo lógico
+const LANE_X = 240, LANE_Y = 240, LANE_HALF = 55;
 const BLUE = 'blue', RED = 'red';
 const canvas = document.getElementById('mobaCanvas');
+canvas.width = W; canvas.height = H;
 const ctx = canvas.getContext('2d');
 
-const BASE_POS = { blue: { x: 240, y: 682 }, red: { x: 240, y: 38 } };
-const TOWER_POS = { blue: { x: 240, y: 470 }, red: { x: 240, y: 250 } };
-const HERO_SPAWN = { blue: { x: 240, y: 600 }, red: { x: 240, y: 120 } };
+const BASE_POS = IS_LANDSCAPE
+  ? { blue: { x: 50, y: 240 }, red: { x: 670, y: 240 } }
+  : { blue: { x: 240, y: 682 }, red: { x: 240, y: 38 } };
+const TOWER_POS = IS_LANDSCAPE
+  ? { blue: { x: 250, y: 240 }, red: { x: 470, y: 240 } }
+  : { blue: { x: 240, y: 470 }, red: { x: 240, y: 250 } };
+const HERO_SPAWN = IS_LANDSCAPE
+  ? { blue: { x: 120, y: 240 }, red: { x: 600, y: 240 } }
+  : { blue: { x: 240, y: 600 }, red: { x: 240, y: 120 } };
 
 let uid = 1;
 let units = [];        // heróis, tropas, torres, bases
@@ -371,9 +384,14 @@ function spawnWave() {
   const kinds = ['melee', 'melee', 'ranged'];
   const offs = [-16, 16, 0];
   for (const team of [BLUE, RED]) {
-    const sy = team === BLUE ? BASE_POS.blue.y - 40 : BASE_POS.red.y + 40;
     for (let i = 0; i < 3; i++) {
-      const m = makeUnit(kinds[i], team, LANE_X + offs[i], sy);
+      // Nasce na rota, perto da própria base, com o desvio lateral: no
+      // retrato a rota é vertical (x fixo, nasce em cima/embaixo); no
+      // deitado, é horizontal (y fixo, nasce à esquerda/direita).
+      const p = IS_LANDSCAPE
+        ? { x: team === BLUE ? BASE_POS.blue.x + 40 : BASE_POS.red.x - 40, y: LANE_Y + offs[i] }
+        : { x: LANE_X + offs[i], y: team === BLUE ? BASE_POS.blue.y - 40 : BASE_POS.red.y + 40 };
+      const m = makeUnit(kinds[i], team, p.x, p.y);
       m.laneOff = offs[i];
       m.maxHp += bonus; m.hp += bonus;
       units.push(m);
@@ -558,7 +576,8 @@ function updateAI(dt) {
   if (!ai.alive) return;
   // HP baixo: recua para a base e se cura lá.
   if (ai.hp < ai.maxHp * 0.3) {
-    ai.moveX = BASE_POS.red.x; ai.moveY = BASE_POS.red.y + 30;
+    ai.moveX = IS_LANDSCAPE ? BASE_POS.red.x - 30 : BASE_POS.red.x;
+    ai.moveY = IS_LANDSCAPE ? BASE_POS.red.y : BASE_POS.red.y + 30;
     moveToward(ai, ai.moveX, ai.moveY, dt);
     return;
   }
@@ -569,11 +588,14 @@ function updateAI(dt) {
   // A IA fica do lado dela (em volta da torre e da base dela): só persegue
   // o jogador se ele vier para o lado dela; nunca atravessa a torre do
   // jogador para invadir a base dele (morria à toa tomando bomba e torre).
-  const AI_MAX_Y = 300; // não passa da própria torre (y 250) para o lado do jogador
+  // No retrato o limite é y 300 (a torre dela é y 250); no deitado, é
+  // x 420 (a torre dela é x 470) — 50 além da torre, para o lado dela.
+  const aiClamp = (x, y) => IS_LANDSCAPE ? { x: Math.max(x, 420), y } : { x, y: Math.min(y, 300) };
+  const heroOnAiSide = () => IS_LANDSCAPE ? hero.x >= 380 : hero.y <= 340;
   // Persegue o herói do jogador se estiver perto E do lado dela.
-  if (hero.alive && dist(ai, hero) < 230 && hero.y <= AI_MAX_Y + 40) {
+  if (hero.alive && dist(ai, hero) < 230 && heroOnAiSide()) {
     const inRange = dist(ai, hero) <= ai.range + hero.r;
-    if (!inRange) { moveToward(ai, hero.x, Math.min(hero.y, AI_MAX_Y), dt); }
+    if (!inRange) { const t = aiClamp(hero.x, hero.y); moveToward(ai, t.x, t.y, dt); }
     else if (ai.cd <= 0) { attack(ai, hero); }
     return;
   }
@@ -581,12 +603,13 @@ function updateAI(dt) {
   const foe = nearestEnemy(ai, 120);
   if (foe) {
     const inRange = dist(ai, foe) <= ai.range + foe.r;
-    if (!inRange) { moveToward(ai, foe.x, Math.min(foe.y, AI_MAX_Y), dt); }
+    if (!inRange) { const t = aiClamp(foe.x, foe.y); moveToward(ai, t.x, t.y, dt); }
     else if (ai.cd <= 0) { attack(ai, foe); }
     return;
   }
   // Empurra a rota só até a própria torre — fica por ali, com as tropas.
-  moveToward(ai, LANE_X, AI_MAX_Y, dt);
+  const push = aiClamp(IS_LANDSCAPE ? 420 : LANE_X, IS_LANDSCAPE ? LANE_Y : 300);
+  moveToward(ai, push.x, push.y, dt);
 }
 
 // ---------- Update ----------
@@ -650,8 +673,13 @@ function update(dt) {
       if (foe && dist(u, foe) <= u.range + foe.r) {
         if (u.cd <= 0) attack(u, foe);
       } else {
+        // Anda pela rota até a base inimiga, mantendo o desvio lateral: no
+        // retrato a rota é vertical (x fixo); no deitado, é horizontal
+        // (y fixo).
         const foeBase = BASE_POS[otherTeam(u.team)];
-        moveToward(u, LANE_X + u.laneOff, foeBase.y, dt);
+        const tx = IS_LANDSCAPE ? foeBase.x : LANE_X + u.laneOff;
+        const ty = IS_LANDSCAPE ? LANE_Y + u.laneOff : foeBase.y;
+        moveToward(u, tx, ty, dt);
       }
     } else if (u.kind === 'tower') {
       // A torre bate primeiro nas tropas; se não houver tropa, bate no herói.
@@ -737,16 +765,28 @@ function draw() {
   ctx.fillRect(0, 0, W, H);
   ctx.fillStyle = 'rgba(0,0,0,0.08)';
   for (const d of grassDots) { ctx.beginPath(); ctx.arc(d.x, d.y, d.r, 0, Math.PI * 2); ctx.fill(); }
-  // Rota de pedra
+  // Rota de pedra (vertical no retrato, horizontal no deitado).
   ctx.fillStyle = '#b8b0a0';
-  ctx.fillRect(LANE_X - LANE_HALF, 0, LANE_HALF * 2, H);
-  ctx.fillStyle = '#a39a86';
-  ctx.fillRect(LANE_X - LANE_HALF, 0, 4, H);
-  ctx.fillRect(LANE_X + LANE_HALF - 4, 0, 4, H);
-  ctx.strokeStyle = 'rgba(0,0,0,0.15)';
-  ctx.lineWidth = 2;
-  for (let y = 0; y < H; y += 46) {
-    ctx.beginPath(); ctx.moveTo(LANE_X - LANE_HALF + 4, y); ctx.lineTo(LANE_X + LANE_HALF - 4, y); ctx.stroke();
+  if (IS_LANDSCAPE) {
+    ctx.fillRect(0, LANE_Y - LANE_HALF, W, LANE_HALF * 2);
+    ctx.fillStyle = '#a39a86';
+    ctx.fillRect(0, LANE_Y - LANE_HALF, W, 4);
+    ctx.fillRect(0, LANE_Y + LANE_HALF - 4, W, 4);
+    ctx.strokeStyle = 'rgba(0,0,0,0.15)';
+    ctx.lineWidth = 2;
+    for (let x = 0; x < W; x += 46) {
+      ctx.beginPath(); ctx.moveTo(x, LANE_Y - LANE_HALF + 4); ctx.lineTo(x, LANE_Y + LANE_HALF - 4); ctx.stroke();
+    }
+  } else {
+    ctx.fillRect(LANE_X - LANE_HALF, 0, LANE_HALF * 2, H);
+    ctx.fillStyle = '#a39a86';
+    ctx.fillRect(LANE_X - LANE_HALF, 0, 4, H);
+    ctx.fillRect(LANE_X + LANE_HALF - 4, 0, 4, H);
+    ctx.strokeStyle = 'rgba(0,0,0,0.15)';
+    ctx.lineWidth = 2;
+    for (let y = 0; y < H; y += 46) {
+      ctx.beginPath(); ctx.moveTo(LANE_X - LANE_HALF + 4, y); ctx.lineTo(LANE_X + LANE_HALF - 4, y); ctx.stroke();
+    }
   }
 
   // Bases
