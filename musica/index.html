@@ -96,7 +96,14 @@
       display: flex;
       align-items: center;
       gap: 8px;
+      flex: 1;
+      min-width: 0;
+      overflow-x: auto;
+      scrollbar-width: none;
+      -webkit-overflow-scrolling: touch;
     }
+    .topbar-left::-webkit-scrollbar { display: none; }
+    .topbar-left > * { flex-shrink: 0; }
 
     .home-btn {
       display: inline-flex;
