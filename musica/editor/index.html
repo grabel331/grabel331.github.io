@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+	<title>Editor de Áudio — Músicas</title>
+	<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23171a1e'/%3E%3Ctext x='16' y='23' font-size='19' text-anchor='middle' fill='%2367e8f9'%3E%E2%99%AA%3C/text%3E%3C/svg%3E">
+	<meta charset="utf-8" />
+	<link rel="manifest" href="manifest.json">
+
+	<meta http-equiv="X-UA-Compatible" content="IE=edge" />
+	<meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no">
+
+	<meta name="description" content="Editor de áudio gratuito no navegador: corte, fade, ganho, efeitos e exportação em WAV, MP3 e FLAC"/>
+	<meta name="mobile-web-app-capable" content="yes">
+	<meta name="apple-mobile-web-app-title" content="Editor de Áudio">
+	<meta name="apple-mobile-web-app-capable" content="yes">
+	<meta name="apple-mobile-web-app-status-bar-style" content="black">
+
+	<link rel="stylesheet" type="text/css" href="main.css">
+	<style>
+		/* Topbar simples no padrão das outras subpáginas de Músicas (DJ / Karaokê) */
+		html, body { height: 100%; }
+		body { display: flex; flex-direction: column; margin: 0; }
+		.topbar {
+			flex: 0 0 auto;
+			height: 45px;
+			box-sizing: border-box;
+			display: flex;
+			align-items: center;
+			gap: 12px;
+			padding: 10px 14px;
+			background: #171a1e;
+			border-bottom: 1px solid #2c3138;
+			color: #f4f7fb;
+			font-family: "Segoe UI", system-ui, sans-serif;
+			position: relative;
+			z-index: 10;
+		}
+		.topbar h1 { font-size: 1.05rem; margin: 0; font-weight: 600; }
+		.topbar .back { font-size: 0.9rem; color: #67e8f9; text-decoration: none; }
+		.topbar .back:hover { text-decoration: underline; }
+		.topbar .lic { margin-left: auto; font-size: 0.75rem; color: #9aa9c2; }
+		.topbar .lic a { color: #9aa9c2; }
+		#app { flex: 1 1 auto; min-height: 0; }
+	</style>
+</head>
+<body>
+	<header class="topbar">
+		<a class="back" href="../">← Músicas</a>
+		<h1>🎧 Editor de Áudio</h1>
+		<span class="lic">baseado no <a href="https://github.com/pkalogiros/audiomass" target="_blank" rel="noopener">AudioMass</a> (MIT)</span>
+	</header>
+	<div id="app"></div>
+
+	<script src="dist/wavesurfer.js"></script>
+	<script src="dist/plugin/wavesurfer.regions.js"></script>
+	<script src="oneup.js"></script>
+
+	<script src="app.js"></script>
+	<script src="keys.js"></script>
+	<script src="markers.js"></script>
+	<script src="contextmenu.js"></script>
+	<script src="lufs.js"></script>
+	<script src="ui-fx.js"></script>
+	<script src="ui.js"></script>
+	<script src="modal.js"></script>
+	<script src="state.js"></script>
+	<script src="engine.js"></script>
+	<script src="actions.js"></script>
+	<script src="drag.js"></script>
+	<script src="recorder.js"></script>
+
+	<script src="welcome.js"></script>
+	<script src="fx-pg-eq.js"></script>
+	<script src="fx-auto.js"></script>
+	<script src="local.js"></script>
+	<script src="id3.js"></script>
+	<script src="lzma.js"></script>
+	<script src="amss-format.js"></script>
+	<script src="multitrack.js"></script>
+	<script src="biblioteca.js"></script>
+	<script>
+		var editor = PKAudioEditor.init ('app');
+		// Sem service worker: o editor roda direto do subcaminho /musica/editor/
+		// e o registro do SW original quebrava fora da raiz do site.
+	</script>
+</body>
+</html>
