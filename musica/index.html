@@ -557,6 +557,13 @@
       color: var(--accent);
     }
 
+    .mini-btn:disabled {
+      opacity: 0.45;
+      background: #888;
+      color: #ddd;
+      cursor: not-allowed;
+    }
+
     .playlist-bar {
       display: flex;
       flex-direction: column;
@@ -2138,10 +2145,11 @@
             <button id="rename-playlist-btn" class="mini-btn" type="button" title="Editar/renomear playlist selecionada">Editar</button>
             <button id="delete-playlist-btn" class="mini-btn" type="button" title="Excluir playlist selecionada">Excluir</button>
             <button id="export-playlists-btn" class="mini-btn" type="button" title="Exportar playlists e favoritos em JSON">Exportar</button>
+            <button id="import-playlists-btn" class="mini-btn" type="button" title="Importação desativada" disabled>Importar</button>
             <button id="export-m3u-btn" class="mini-btn" type="button" title="Baixar lista M3U com todas as músicas da raiz para o AIMP">M3U</button>
             <!-- Seletor da playlist ativa: fica aqui, junto das ações de gerenciar
-                 e exportar (Editar, Excluir, Exportar, M3U), depois do
-                 M3U — é uma coisa separada do criar playlist, que fica lá em cima. -->
+                 e exportar (Editar, Excluir, Exportar, Importar desativado, M3U),
+                 depois do M3U — é uma coisa separada do criar playlist, que fica lá em cima. -->
             <select id="active-playlist-select" class="playlist-select" aria-label="Selecionar playlist para gerenciar">
               <option value="">Sem playlist ativa</option>
             </select>
