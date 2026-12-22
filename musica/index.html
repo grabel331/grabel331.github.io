@@ -2138,15 +2138,13 @@
             <button id="rename-playlist-btn" class="mini-btn" type="button" title="Editar/renomear playlist selecionada">Editar</button>
             <button id="delete-playlist-btn" class="mini-btn" type="button" title="Excluir playlist selecionada">Excluir</button>
             <button id="export-playlists-btn" class="mini-btn" type="button" title="Exportar playlists e favoritos em JSON">Exportar</button>
-            <button id="import-playlists-btn" class="mini-btn" type="button" title="Importar playlists e favoritos de um JSON">Importar</button>
             <button id="export-m3u-btn" class="mini-btn" type="button" title="Baixar lista M3U com todas as músicas da raiz para o AIMP">M3U</button>
             <!-- Seletor da playlist ativa: fica aqui, junto das ações de gerenciar
-                 e exportar (Editar, Excluir, Exportar, Importar, M3U), depois do
+                 e exportar (Editar, Excluir, Exportar, M3U), depois do
                  M3U — é uma coisa separada do criar playlist, que fica lá em cima. -->
             <select id="active-playlist-select" class="playlist-select" aria-label="Selecionar playlist para gerenciar">
               <option value="">Sem playlist ativa</option>
             </select>
-            <input id="import-playlists-file" type="file" accept="application/json,.json" hidden />
           </div>
         </div>
       </div>
@@ -2281,9 +2279,7 @@
     const renamePlaylistBtn = document.getElementById("rename-playlist-btn");
     const deletePlaylistBtn = document.getElementById("delete-playlist-btn");
     const exportPlaylistsBtn = document.getElementById("export-playlists-btn");
-    const importPlaylistsBtn = document.getElementById("import-playlists-btn");
     const exportM3uBtn = document.getElementById("export-m3u-btn");
-    const importPlaylistsFile = document.getElementById("import-playlists-file");
 
     const artistsBtn = document.getElementById("artists-btn");
     const artistsCountNumEl = document.getElementById("artists-count-num");
@@ -2519,58 +2515,6 @@
       a.remove();
       setTimeout(() => URL.revokeObjectURL(url), 1000);
       setStatus(`Lista M3U gerada com ${allTracks.length} faixa(s) para o AIMP.`);
-    }
-
-    function importPlaylistsFromObject(data) {
-      if (!data || typeof data !== "object") {
-        throw new Error("Formato JSON inválido.");
-      }
-
-      const importedPlaylists =
-        data.playlists && typeof data.playlists === "object" && !Array.isArray(data.playlists)
-          ? data.playlists
-          : !Array.isArray(data)
-            ? data
-            : null;
-
-      if (!importedPlaylists) {
-        throw new Error("Nenhuma playlist válida encontrada no arquivo.");
-      }
-
-      let importedCount = 0;
-      for (const [name, tracks] of Object.entries(importedPlaylists)) {
-        const cleanName = sanitizePlaylistName(name);
-        if (!cleanName || !Array.isArray(tracks)) continue;
-        const cleanTracks = tracks
-          .filter((t) => typeof t === "string")
-          .map((t) => t.trim())
-          .filter(Boolean);
-        const existing = Array.isArray(playlists[cleanName]) ? playlists[cleanName] : [];
-        playlists[cleanName] = [...new Set([...existing, ...cleanTracks])];
-        importedCount++;
-      }
-
-      let favCount = 0;
-      if (Array.isArray(data.favorites)) {
-        data.favorites.forEach((f) => {
-          if (typeof f !== "string") return;
-          const item = f.trim();
-          if (item && !favorites.has(item)) {
-            favorites.add(item);
-            favCount++;
-          }
-        });
-      }
-
-      if (importedCount === 0 && favCount === 0) {
-        throw new Error("O arquivo não contém playlists ou favoritos para importar.");
-      }
-
-      savePlaylists();
-      saveFavorites();
-      refreshPlaylistUIControls();
-      applyFilters(activePlayingFile || currentTrack()?.file || null, false);
-      setStatus(`Importado: ${importedCount} playlist(s) e ${favCount} favorito(s).`);
     }
 
     function setPlayIcon(isPlaying) {
@@ -4609,23 +4553,6 @@
 
     exportPlaylistsBtn.addEventListener("click", exportPlaylistsData);
     exportM3uBtn.addEventListener("click", exportAllTracksM3U);
-
-    importPlaylistsBtn.addEventListener("click", () => {
-      importPlaylistsFile.value = "";
-      importPlaylistsFile.click();
-    });
-
-    importPlaylistsFile.addEventListener("change", async () => {
-      const file = importPlaylistsFile.files?.[0];
-      if (!file) return;
-      try {
-        const text = await file.text();
-        const parsed = JSON.parse(text);
-        importPlaylistsFromObject(parsed);
-      } catch (err) {
-        setStatus(err?.message || "Não foi possível importar o arquivo JSON.");
-      }
-    });
 
     playBtn.addEventListener("click", togglePlay);
     nextBtn.addEventListener("click", () => playNext(false));
