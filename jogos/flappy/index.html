@@ -122,13 +122,13 @@
     var againBtn = document.getElementById('again');
 
     var W = 400, H = 600, GROUND_H = 70;
-    var GRAV = 0.45;      // gravidade por quadro
-    var FLAP = -7.6;      // impulso do voo
+    var GRAV = 0.5;       // gravidade por quadro (maior = cai mais rápido)
+    var FLAP = -7.2;      // impulso do voo
     var MAX_FALL = 11;    // velocidade máxima de queda
-    var SPEED = 2.2;      // velocidade dos canos (constante)
-    var GAP = 150;        // abertura entre cano de cima e de baixo
+    var SPEED = 3.0;      // velocidade dos canos (constante, mais rápido)
+    var GAP = 120;        // abertura entre cano de cima e de baixo (mais estreita)
     var PIPE_W = 64;
-    var SPAWN_DIST = 215; // distância horizontal entre canos
+    var SPAWN_DIST = 190; // distância horizontal entre canos (mais juntos)
     var BIRD_X = 90, BIRD_R = 14;
 
     var BEST_KEY = 'flappy-recorde';
