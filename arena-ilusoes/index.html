@@ -1,0 +1,2307 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Arena das Ilusões - MOBA 2D</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        body {
+            background-color: #0b1016;
+            color: #e2e8f0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            overflow: hidden;
+            width: 100vw;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* Barra de navegação padrão do site (igual às outras páginas). */
+        .topbar {
+            display: flex; align-items: center; justify-content: flex-start;
+            justify-content: safe center; flex-wrap: nowrap;
+            gap: 0; padding: 8px 0; background: #fff;
+            border-bottom: 2px solid #0b2545;
+            position: sticky; top: 0; z-index: 100;
+            overflow-x: auto; white-space: nowrap;
+            flex-shrink: 0;
+            scrollbar-width: none; -ms-overflow-style: none;
+        }
+        .topbar::-webkit-scrollbar { display: none; }
+        .topbar a {
+            color: #0b2545; text-decoration: none; font-family: 'Segoe UI', Arial, sans-serif; font-weight: 600;
+            line-height: 24px; font-size: 16px;
+            white-space: nowrap; flex-shrink: 0; margin: 0 10px;
+            padding: 4px 6px; border-radius: 3px;
+        }
+        .topbar a:hover { background-color: #e8eef5; }
+        @media (max-width: 640px) {
+            .topbar a { font-size: 13px; padding: 3px 5px; margin: 0 6px; }
+        }
+
+        #game-container {
+            position: relative;
+            width: 100%;
+            flex: 1;
+            min-height: 0;
+            overflow: hidden;
+        }
+
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            cursor: crosshair;
+        }
+
+        /* HUD Superior */
+        #top-hud {
+            position: absolute;
+            top: 10px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            align-items: center;
+            gap: 18px;
+            background: rgba(11, 16, 22, 0.85);
+            border: 1px solid #334155;
+            border-radius: 10px;
+            padding: 6px 20px;
+            font-size: 14px;
+            font-weight: 700;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.5);
+            z-index: 10;
+            pointer-events: auto;
+        }
+
+        .hud-stat {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .blue-text { color: #38bdf8; }
+        .red-text { color: #f87171; }
+        .gold-text { color: #facc15; }
+        .muted-text { color: #94a3b8; font-size: 12px; }
+
+        #top-right-controls {
+            position: absolute;
+            top: 10px;
+            right: 12px;
+            display: flex;
+            gap: 8px;
+            z-index: 10;
+        }
+
+        .icon-btn {
+            background: rgba(15, 23, 42, 0.85);
+            border: 1px solid #475569;
+            color: #f1f5f9;
+            border-radius: 8px;
+            padding: 6px 12px;
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.15s, border-color 0.15s;
+        }
+
+        .icon-btn:hover {
+            background: rgba(30, 41, 59, 0.95);
+            border-color: #38bdf8;
+        }
+
+        /* HUD Inferior (Estilo MOBA clássico) */
+        #bottom-hud {
+            position: absolute;
+            bottom: 10px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            align-items: flex-end;
+            gap: 12px;
+            z-index: 10;
+            pointer-events: none;
+        }
+
+        .hud-panel {
+            background: rgba(11, 16, 22, 0.9);
+            border: 1px solid #334155;
+            border-radius: 12px;
+            padding: 8px 12px;
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.6);
+            pointer-events: auto;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        /* Retrato e Nível */
+        .hero-portrait {
+            position: relative;
+            width: 56px;
+            height: 56px;
+            border-radius: 50%;
+            background: radial-gradient(circle at 35% 35%, #38bdf8, #0369a1 70%, #0c4a6e);
+            border: 2px solid #7dd3fc;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+            box-shadow: 0 0 12px rgba(56, 189, 248, 0.4);
+            flex-shrink: 0;
+        }
+
+        .level-badge {
+            position: absolute;
+            bottom: -4px;
+            right: -4px;
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            background: #f59e0b;
+            color: #0f172a;
+            font-size: 12px;
+            font-weight: 900;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border: 2px solid #0b1016;
+        }
+
+        /* Barras de HP/Mana e Habilidades */
+        .center-cluster {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .abilities-row {
+            display: flex;
+            gap: 8px;
+        }
+
+        .ability-slot {
+            position: relative;
+            width: 52px;
+            height: 52px;
+            background: linear-gradient(145deg, #1e293b, #0f172a);
+            border: 2px solid #475569;
+            border-radius: 8px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: transform 0.1s, border-color 0.15s;
+            overflow: hidden;
+        }
+
+        .ability-slot:hover {
+            border-color: #38bdf8;
+            transform: translateY(-2px);
+        }
+
+        .ability-slot.ultimate {
+            border-color: #f59e0b;
+        }
+
+        .ability-slot .key-bind {
+            position: absolute;
+            top: 2px;
+            left: 4px;
+            font-size: 10px;
+            font-weight: 800;
+            color: #cbd5e1;
+            text-shadow: 0 1px 2px #000;
+        }
+
+        .ability-slot .mana-cost {
+            position: absolute;
+            bottom: 2px;
+            right: 4px;
+            font-size: 9px;
+            font-weight: 700;
+            color: #38bdf8;
+            text-shadow: 0 1px 2px #000;
+        }
+
+        .ability-slot .ability-icon {
+            font-size: 20px;
+        }
+
+        .cooldown-overlay {
+            position: absolute;
+            inset: 0;
+            background: rgba(2, 6, 23, 0.78);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            font-size: 16px;
+            font-weight: 800;
+            color: #f8fafc;
+        }
+
+        .bars-stack {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            width: 244px;
+        }
+
+        .bar-bg {
+            position: relative;
+            width: 100%;
+            height: 14px;
+            background: #0f172a;
+            border-radius: 4px;
+            overflow: hidden;
+            border: 1px solid #1e293b;
+        }
+
+        .bar-fill {
+            height: 100%;
+            width: 100%;
+            transition: width 0.1s linear;
+        }
+
+        .hp-fill { background: linear-gradient(90deg, #16a34a, #22c55e); }
+        .mana-fill { background: linear-gradient(90deg, #0284c7, #38bdf8); }
+        .xp-fill { background: linear-gradient(90deg, #b45309, #f59e0b); }
+
+        .bar-text {
+            position: absolute;
+            inset: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 10px;
+            font-weight: 800;
+            color: #ffffff;
+            text-shadow: 0 1px 2px rgba(0, 0, 0, 0.9);
+        }
+
+        /* Loja Rápida */
+        .shop-panel {
+            flex-direction: column;
+            align-items: stretch;
+            gap: 6px;
+            padding: 8px 10px;
+        }
+
+        .shop-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 11px;
+            font-weight: 700;
+            color: #94a3b8;
+        }
+
+        .shop-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 6px;
+        }
+
+        .shop-item {
+            position: relative;
+            width: 48px;
+            height: 48px;
+            background: #0f172a;
+            border: 1px solid #334155;
+            border-radius: 8px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: border-color 0.15s, background 0.15s;
+        }
+
+        .shop-item.affordable {
+            border-color: #facc15;
+            background: rgba(250, 204, 21, 0.1);
+        }
+
+        .shop-item:hover {
+            background: rgba(51, 65, 85, 0.8);
+        }
+
+        .shop-item .key-bind {
+            position: absolute;
+            top: 2px;
+            left: 4px;
+            font-size: 9px;
+            font-weight: 800;
+            color: #cbd5e1;
+        }
+
+        .shop-item .item-icon {
+            font-size: 18px;
+            line-height: 1;
+        }
+
+        .shop-item .item-cost {
+            font-size: 9px;
+            font-weight: 800;
+            color: #facc15;
+            margin-top: 2px;
+        }
+
+        .shop-item .item-lvl {
+            position: absolute;
+            top: 2px;
+            right: 4px;
+            font-size: 9px;
+            font-weight: 800;
+            color: #4ade80;
+        }
+
+        /* Minimapa */
+        #minimap-container {
+            position: absolute;
+            bottom: 12px;
+            right: 12px;
+            width: 190px;
+            height: 110px;
+            background: rgba(11, 16, 22, 0.9);
+            border: 2px solid #475569;
+            border-radius: 8px;
+            overflow: hidden;
+            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.6);
+            z-index: 10;
+        }
+
+        #minimap-canvas {
+            width: 100%;
+            height: 100%;
+            cursor: pointer;
+        }
+
+        /* Banner de anúncio */
+        #announcement-banner {
+            position: absolute;
+            top: 72px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 20px;
+            font-weight: 900;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            padding: 8px 24px;
+            border-radius: 8px;
+            background: rgba(11, 16, 22, 0.85);
+            border: 1px solid #facc15;
+            color: #fef08a;
+            text-shadow: 0 2px 6px #000;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.25s ease;
+            z-index: 15;
+        }
+
+        #announcement-banner.show {
+            opacity: 1;
+        }
+
+        /* Telas de Overlay (Início, Pausa, Fim) */
+        .overlay-screen {
+            position: absolute;
+            inset: 0;
+            background: radial-gradient(circle at center, rgba(15, 23, 42, 0.88), rgba(2, 6, 23, 0.96));
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 50;
+            padding: 20px;
+        }
+
+        .overlay-screen.hidden {
+            display: none;
+        }
+
+        .modal-card {
+            background: rgba(15, 23, 42, 0.95);
+            border: 1px solid #334155;
+            border-radius: 16px;
+            padding: 28px 34px;
+            max-width: 560px;
+            width: 100%;
+            text-align: center;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.7);
+        }
+
+        .modal-card h1 {
+            font-size: 32px;
+            font-weight: 900;
+            background: linear-gradient(90deg, #38bdf8, #a78bfa, #facc15);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 6px;
+        }
+
+        .modal-card .subtitle {
+            color: #94a3b8;
+            font-size: 14px;
+            margin-bottom: 20px;
+        }
+
+        .difficulty-group {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .diff-btn {
+            background: #1e293b;
+            border: 2px solid #334155;
+            color: #cbd5e1;
+            padding: 8px 18px;
+            border-radius: 8px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.15s;
+        }
+
+        .diff-btn.active {
+            border-color: #38bdf8;
+            background: rgba(56, 189, 248, 0.15);
+            color: #f8fafc;
+        }
+
+        .controls-box {
+            text-align: left;
+            background: rgba(2, 6, 23, 0.6);
+            border: 1px solid #1e293b;
+            border-radius: 10px;
+            padding: 12px 16px;
+            margin-bottom: 22px;
+            font-size: 13px;
+            line-height: 1.7;
+            color: #cbd5e1;
+        }
+
+        .controls-box strong {
+            color: #38bdf8;
+        }
+
+        .primary-btn {
+            background: linear-gradient(135deg, #0284c7, #2563eb);
+            border: none;
+            color: #ffffff;
+            font-size: 16px;
+            font-weight: 800;
+            padding: 12px 34px;
+            border-radius: 10px;
+            cursor: pointer;
+            box-shadow: 0 4px 16px rgba(37, 99, 235, 0.5);
+            transition: transform 0.12s, filter 0.15s;
+        }
+
+        .primary-btn:hover {
+            filter: brightness(1.1);
+            transform: translateY(-1px);
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+            margin: 18px 0 24px;
+        }
+
+        .stat-card {
+            background: #0f172a;
+            border: 1px solid #334155;
+            border-radius: 8px;
+            padding: 10px;
+        }
+
+        .stat-card .label {
+            font-size: 11px;
+            color: #94a3b8;
+        }
+
+        .stat-card .value {
+            font-size: 20px;
+            font-weight: 800;
+            color: #f8fafc;
+            margin-top: 2px;
+        }
+
+        @media (max-width: 780px) {
+            #bottom-hud {
+                transform: translateX(-50%) scale(0.82);
+                bottom: 2px;
+            }
+            #minimap-container {
+                width: 130px;
+                height: 75px;
+                bottom: 8px;
+                right: 8px;
+            }
+        }
+    </style>
+</head>
+<body>
+  <header class="topbar">
+    <a href="https://gabrielpereira.net.eu.org">Home</a>
+    <a href="https://gabrielpereira.net.eu.org/noticia">Notícias</a>
+    <a href="https://gabrielpereira.net.eu.org/mapa">Mapa</a>
+    <a href="https://gabrielpereira.net.eu.org/musica">Músicas</a>
+    <a href="https://gabrielpereira.net.eu.org/radio">Rádio</a>
+    <a href="https://gabrielpereira.net.eu.org/tempo">Tempo</a>
+    <a href="https://gabrielpereira.net.eu.org/jogos">Jogos</a>
+    <a href="https://gabrielpereira.net.eu.org/ferramentas">Ferramentas</a>
+    <a href="https://gabrielpereira.net.eu.org/sobre">Sobre</a>
+  </header>
+    <div id="game-container">
+        <canvas id="game-canvas"></canvas>
+
+        <!-- HUD Superior -->
+        <div id="top-hud">
+            <div class="hud-stat"><span class="muted-text">TEMPO</span> <span id="hud-time">00:00</span></div>
+            <div class="hud-stat"><span class="blue-text" id="hud-blue-kills">0</span> <span class="muted-text">vs</span> <span class="red-text" id="hud-red-kills">0</span></div>
+            <div class="hud-stat"><span class="muted-text">K/D</span> <span id="hud-kda">0/0</span></div>
+            <div class="hud-stat"><span class="muted-text">CS</span> <span id="hud-cs">0</span></div>
+            <div class="hud-stat"><span class="gold-text">🪙 <span id="hud-gold">150</span>g</span></div>
+        </div>
+
+        <div id="top-right-controls">
+            <button class="icon-btn" id="btn-mute" title="Ativar/Desativar Som">🔊 Som</button>
+            <button class="icon-btn" id="btn-pause" title="Pausar (P / Esc)">⏸ Pausa</button>
+        </div>
+
+        <!-- Anúncios -->
+        <div id="announcement-banner"></div>
+
+        <!-- HUD Inferior -->
+        <div id="bottom-hud">
+            <!-- Retrato e Habilidades -->
+            <div class="hud-panel">
+                <div class="hero-portrait">
+                    <span>🥷</span>
+                    <div class="level-badge" id="hud-level">1</div>
+                </div>
+                <div class="center-cluster">
+                    <div class="abilities-row">
+                        <div class="ability-slot" id="slot-q" title="Lança Fantasma (Q): Projétil que causa dano e invoca uma ilusão">
+                            <span class="key-bind">Q</span>
+                            <span class="ability-icon">🔱</span>
+                            <span class="mana-cost">35</span>
+                            <div class="cooldown-overlay" id="cd-q"></div>
+                        </div>
+                        <div class="ability-slot" id="slot-w" title="Doppelgänger (W): Dash invulnerável para o cursor criando 2 ilusões">
+                            <span class="key-bind">W</span>
+                            <span class="ability-icon">💨</span>
+                            <span class="mana-cost">45</span>
+                            <div class="cooldown-overlay" id="cd-w"></div>
+                        </div>
+                        <div class="ability-slot" id="slot-e" title="Foco Sombrio (E): Aceleração + ataques críticos temporários">
+                            <span class="key-bind">E</span>
+                            <span class="ability-icon">⚡</span>
+                            <span class="mana-cost">30</span>
+                            <div class="cooldown-overlay" id="cd-e"></div>
+                        </div>
+                        <div class="ability-slot ultimate" id="slot-r" title="Tempestade de Ilusões (R): Invoca 3 ilusões fortes e aumenta vel. de ataque">
+                            <span class="key-bind">R</span>
+                            <span class="ability-icon">🌀</span>
+                            <span class="mana-cost">80</span>
+                            <div class="cooldown-overlay" id="cd-r"></div>
+                        </div>
+                        <div class="ability-slot" id="slot-b" title="Recuar para a Base (B): Regenera vida e mana">
+                            <span class="key-bind">B</span>
+                            <span class="ability-icon">🏰</span>
+                            <div class="cooldown-overlay" id="cd-b"></div>
+                        </div>
+                    </div>
+                    <div class="bars-stack">
+                        <div class="bar-bg">
+                            <div class="bar-fill hp-fill" id="bar-hp"></div>
+                            <div class="bar-text" id="text-hp">620 / 620</div>
+                        </div>
+                        <div class="bar-bg">
+                            <div class="bar-fill mana-fill" id="bar-mana"></div>
+                            <div class="bar-text" id="text-mana">300 / 300</div>
+                        </div>
+                        <div class="bar-bg" style="height: 7px;">
+                            <div class="bar-fill xp-fill" id="bar-xp" style="width: 0%;"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Loja Rápida -->
+            <div class="hud-panel shop-panel">
+                <div class="shop-header">
+                    <span>LOJA RÁPIDA (1–4)</span>
+                    <span class="gold-text" id="shop-gold">150g</span>
+                </div>
+                <div class="shop-grid">
+                    <div class="shop-item" id="item-1" title="Botas de Agilidade: +22 Velocidade de Movimento">
+                        <span class="key-bind">1</span>
+                        <span class="item-lvl" id="item-lvl-1"></span>
+                        <span class="item-icon">👢</span>
+                        <span class="item-cost" id="item-cost-1">100g</span>
+                    </div>
+                    <div class="shop-item" id="item-2" title="Lâmina de Dano: +14 Ataque">
+                        <span class="key-bind">2</span>
+                        <span class="item-lvl" id="item-lvl-2"></span>
+                        <span class="item-icon">⚔️</span>
+                        <span class="item-cost" id="item-cost-2">120g</span>
+                    </div>
+                    <div class="shop-item" id="item-3" title="Vanguarda: +140 Vida Máx e Regeneração">
+                        <span class="key-bind">3</span>
+                        <span class="item-lvl" id="item-lvl-3"></span>
+                        <span class="item-icon">🛡️</span>
+                        <span class="item-cost" id="item-cost-3">130g</span>
+                    </div>
+                    <div class="shop-item" id="item-4" title="Orbe de Ilusão: +15% Dano/Vida das Ilusões e -10% Recarga">
+                        <span class="key-bind">4</span>
+                        <span class="item-lvl" id="item-lvl-4"></span>
+                        <span class="item-icon">🔮</span>
+                        <span class="item-cost" id="item-cost-4">160g</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Minimapa -->
+        <div id="minimap-container">
+            <canvas id="minimap-canvas" width="190" height="110"></canvas>
+        </div>
+
+        <!-- Tela Inicial -->
+        <div class="overlay-screen" id="start-screen">
+            <div class="modal-card">
+                <h1>Arena das Ilusões</h1>
+                <p class="subtitle">Mini-MOBA 2D • Rota Central 1v1 com IA, Tropas, Torres e Ilusões</p>
+
+                <div class="difficulty-group">
+                    <button class="diff-btn" data-diff="easy">Fácil</button>
+                    <button class="diff-btn active" data-diff="normal">Normal</button>
+                    <button class="diff-btn" data-diff="hard">Difícil</button>
+                </div>
+
+                <div class="controls-box">
+                    <div><strong>Clique Direito (ou Esquerdo):</strong> Mover e atacar inimigos</div>
+                    <div><strong>Q — Lança Fantasma:</strong> Projétil que causa dano e cria 1 ilusão</div>
+                    <div><strong>W — Doppelgänger:</strong> Dash invulnerável para o cursor + 2 ilusões</div>
+                    <div><strong>E — Foco Sombrio:</strong> Velocidade e ataques críticos por 4s</div>
+                    <div><strong>R — Tempestade de Ilusões:</strong> Invoca 3 ilusões + vel. de ataque</div>
+                    <div><strong>B — Recuar (Recall):</strong> Volta à base para curar</div>
+                    <div><strong>1 / 2 / 3 / 4:</strong> Comprar itens na Loja Rápida | <strong>P / Esc:</strong> Pausar</div>
+                </div>
+
+                <button class="primary-btn" id="btn-play">JOGAR</button>
+            </div>
+        </div>
+
+        <!-- Tela de Pausa -->
+        <div class="overlay-screen hidden" id="pause-screen">
+            <div class="modal-card">
+                <h1>Jogo Pausado</h1>
+                <p class="subtitle">Pressione P, Esc ou clique abaixo para continuar.</p>
+                <div style="display: flex; gap: 12px; justify-content: center;">
+                    <button class="primary-btn" id="btn-resume">Continuar</button>
+                    <button class="diff-btn" id="btn-restart-pause">Reiniciar</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tela de Fim de Jogo -->
+        <div class="overlay-screen hidden" id="end-screen">
+            <div class="modal-card">
+                <h1 id="end-title">Vitória!</h1>
+                <p class="subtitle" id="end-subtitle">Você destruiu o Ancestral inimigo.</p>
+                <div class="stats-grid">
+                    <div class="stat-card"><div class="label">Duração</div><div class="value" id="stat-time">00:00</div></div>
+                    <div class="stat-card"><div class="label">K / D</div><div class="value" id="stat-kda">0 / 0</div></div>
+                    <div class="stat-card"><div class="label">Tropas (CS)</div><div class="value" id="stat-cs">0</div></div>
+                    <div class="stat-card"><div class="label">Nível Final</div><div class="value" id="stat-level">1</div></div>
+                    <div class="stat-card"><div class="label">Ouro Total</div><div class="value" id="stat-gold">0g</div></div>
+                    <div class="stat-card"><div class="label">Torres</div><div class="value" id="stat-towers">0</div></div>
+                </div>
+                <button class="primary-btn" id="btn-restart-end">Jogar Novamente</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        (function () {
+            'use strict';
+
+            // =========================================================
+            // SINTETIZADOR DE ÁUDIO (Web Audio API - sem arquivos externos)
+            // =========================================================
+            let audioCtx = null;
+            let soundMuted = false;
+
+            function ensureAudio() {
+                if (!audioCtx) {
+                    const AudioContext = window.AudioContext || window.webkitAudioContext;
+                    if (AudioContext) audioCtx = new AudioContext();
+                }
+                if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+            }
+
+            function playSound(type) {
+                if (soundMuted || !audioCtx) return;
+                const now = audioCtx.currentTime;
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+
+                if (type === 'hit') {
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(190, now);
+                    osc.frequency.exponentialRampToValueAtTime(75, now + 0.08);
+                    gain.gain.setValueAtTime(0.08, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
+                    osc.start(now);
+                    osc.stop(now + 0.09);
+                } else if (type === 'crit') {
+                    osc.type = 'sawtooth';
+                    osc.frequency.setValueAtTime(420, now);
+                    osc.frequency.exponentialRampToValueAtTime(120, now + 0.14);
+                    gain.gain.setValueAtTime(0.11, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+                    osc.start(now);
+                    osc.stop(now + 0.15);
+                } else if (type === 'gold') {
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(880, now);
+                    osc.frequency.setValueAtTime(1320, now + 0.06);
+                    gain.gain.setValueAtTime(0.09, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
+                    osc.start(now);
+                    osc.stop(now + 0.21);
+                } else if (type === 'ability') {
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(320, now);
+                    osc.frequency.exponentialRampToValueAtTime(760, now + 0.18);
+                    gain.gain.setValueAtTime(0.1, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
+                    osc.start(now);
+                    osc.stop(now + 0.21);
+                } else if (type === 'tower') {
+                    osc.type = 'square';
+                    osc.frequency.setValueAtTime(150, now);
+                    osc.frequency.exponentialRampToValueAtTime(55, now + 0.16);
+                    gain.gain.setValueAtTime(0.07, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+                    osc.start(now);
+                    osc.stop(now + 0.17);
+                } else if (type === 'kill') {
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(440, now);
+                    osc.frequency.setValueAtTime(554, now + 0.09);
+                    osc.frequency.setValueAtTime(659, now + 0.18);
+                    gain.gain.setValueAtTime(0.12, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.42);
+                    osc.start(now);
+                    osc.stop(now + 0.44);
+                } else if (type === 'levelup') {
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(523, now);
+                    osc.frequency.setValueAtTime(659, now + 0.08);
+                    osc.frequency.setValueAtTime(784, now + 0.16);
+                    osc.frequency.setValueAtTime(1046, now + 0.24);
+                    gain.gain.setValueAtTime(0.11, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.48);
+                    osc.start(now);
+                    osc.stop(now + 0.5);
+                }
+            }
+
+            // =========================================================
+            // CONSTANTES DO MAPA E JOGO
+            // =========================================================
+            const WORLD_W = 2800;
+            const WORLD_H = 1200;
+            const LANE_Y = WORLD_H / 2;
+            const RIVER_X = WORLD_W / 2;
+            const BLUE_FOUNTAIN = { x: 180, y: LANE_Y };
+            const RED_FOUNTAIN = { x: WORLD_W - 180, y: LANE_Y };
+
+            const DIFFICULTIES = {
+                easy:   { aiDmgMult: 0.78, aiHpMult: 0.85, aiAggro: 0.55, reaction: 0.45 },
+                normal: { aiDmgMult: 0.95, aiHpMult: 1.00, aiAggro: 0.75, reaction: 0.25 },
+                hard:   { aiDmgMult: 1.15, aiHpMult: 1.18, aiAggro: 0.92, reaction: 0.12 }
+            };
+
+            const XP_TABLE = [0, 120, 260, 420, 620, 860, 1140, 1460, 1820, 2240];
+
+            // Elementos DOM
+            const canvas = document.getElementById('game-canvas');
+            const ctx = canvas.getContext('2d');
+            const miniCanvas = document.getElementById('minimap-canvas');
+            const miniCtx = miniCanvas.getContext('2d');
+
+            const startScreen = document.getElementById('start-screen');
+            const pauseScreen = document.getElementById('pause-screen');
+            const endScreen = document.getElementById('end-screen');
+            const bannerEl = document.getElementById('announcement-banner');
+
+            // Estado Global
+            let difficulty = 'normal';
+            let gameState = 'menu'; // 'menu' | 'playing' | 'paused' | 'ended'
+            let lastTime = 0;
+            let gameTime = 0;
+            let waveTimer = 2.0;
+            let bannerTimer = 0;
+            let camera = { x: BLUE_FOUNTAIN.x, y: LANE_Y };
+            let mouseScreen = { x: 0, y: 0 };
+            let mouseWorld = { x: 0, y: 0 };
+
+            let player = null;
+            let enemyHero = null;
+            let minions = [];
+            let illusions = [];
+            let structures = [];
+            let projectiles = [];
+            let particles = [];
+            let floatingTexts = [];
+            let moveIndicators = [];
+
+            let stats = {
+                blueKills: 0,
+                redKills: 0,
+                cs: 0,
+                totalGold: 150,
+                towersDestroyed: 0
+            };
+
+            // Itens da Loja
+            const shopItems = [
+                { id: 1, name: 'Botas de Agilidade', baseCost: 100, costStep: 70, level: 0, maxLevel: 5 },
+                { id: 2, name: 'Lâmina de Dano', baseCost: 120, costStep: 85, level: 0, maxLevel: 5 },
+                { id: 3, name: 'Vanguarda', baseCost: 130, costStep: 90, level: 0, maxLevel: 5 },
+                { id: 4, name: 'Orbe de Ilusão', baseCost: 160, costStep: 110, level: 0, maxLevel: 4 }
+            ];
+
+            // =========================================================
+            // FUNÇÕES AUXILIARES
+            // =========================================================
+            function dist(a, b) {
+                return Math.hypot(a.x - b.x, a.y - b.y);
+            }
+
+            function clamp(val, min, max) {
+                return Math.max(min, Math.min(max, val));
+            }
+
+            function formatTime(sec) {
+                const m = Math.floor(sec / 60);
+                const s = Math.floor(sec % 60);
+                return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+            }
+
+            function showBanner(text, duration = 2.8) {
+                bannerEl.textContent = text;
+                bannerEl.classList.add('show');
+                bannerTimer = duration;
+            }
+
+            function addFloatingText(x, y, text, color, size = 14) {
+                floatingTexts.push({
+                    x: x + (Math.random() - 0.5) * 18,
+                    y: y - 16,
+                    text,
+                    color,
+                    size,
+                    life: 0.9,
+                    maxLife: 0.9,
+                    vy: -42
+                });
+            }
+
+            function spawnParticles(x, y, color, count = 8, speed = 110) {
+                for (let i = 0; i < count; i++) {
+                    const angle = Math.random() * Math.PI * 2;
+                    const spd = (0.3 + Math.random() * 0.7) * speed;
+                    particles.push({
+                        x, y,
+                        vx: Math.cos(angle) * spd,
+                        vy: Math.sin(angle) * spd,
+                        radius: 2 + Math.random() * 3.5,
+                        color,
+                        life: 0.25 + Math.random() * 0.3,
+                        maxLife: 0.55
+                    });
+                }
+            }
+
+            function createHero(team, x, y) {
+                const cfg = team === 'red' ? DIFFICULTIES[difficulty] : { aiDmgMult: 1, aiHpMult: 1 };
+                return {
+                    id: team === 'blue' ? 'player' : 'enemy',
+                    kind: 'hero',
+                    team,
+                    x, y,
+                    radius: 21,
+                    hp: Math.round(620 * cfg.aiHpMult),
+                    maxHp: Math.round(620 * cfg.aiHpMult),
+                    mana: 300,
+                    maxMana: 300,
+                    damage: Math.round(52 * cfg.aiDmgMult),
+                    speed: 220,
+                    attackRange: 105,
+                    attackCooldown: 0,
+                    baseAttackInterval: 0.78,
+                    level: 1,
+                    xp: 0,
+                    gold: 150,
+                    alive: true,
+                    respawnTimer: 0,
+                    moveTarget: null,
+                    attackTarget: null,
+                    facing: team === 'blue' ? 0 : Math.PI,
+                    invulnTimer: 0,
+                    buffETimer: 0,
+                    buffRTimer: 0,
+                    recallTimer: 0,
+                    cdr: 0,
+                    illusionPower: 1,
+                    hitFlash: 0,
+                    cds: { q: 0, w: 0, e: 0, r: 0, b: 0 },
+                    aiDecisionTimer: 0
+                };
+            }
+
+            function initGame() {
+                gameTime = 0;
+                waveTimer = 1.5;
+                bannerTimer = 0;
+                minions = [];
+                illusions = [];
+                projectiles = [];
+                particles = [];
+                floatingTexts = [];
+                moveIndicators = [];
+
+                stats = {
+                    blueKills: 0,
+                    redKills: 0,
+                    cs: 0,
+                    totalGold: 150,
+                    towersDestroyed: 0
+                };
+
+                shopItems.forEach(item => item.level = 0);
+
+                player = createHero('blue', BLUE_FOUNTAIN.x + 120, LANE_Y);
+                enemyHero = createHero('red', RED_FOUNTAIN.x - 120, LANE_Y);
+
+                structures = [
+                    // Base Azul
+                    {
+                        id: 'blue_nexus', kind: 'nexus', team: 'blue',
+                        x: 290, y: LANE_Y, radius: 46, hp: 2200, maxHp: 2200,
+                        damage: 78, range: 260, attackCooldown: 0, currentTarget: null, alive: true
+                    },
+                    {
+                        id: 'blue_tower', kind: 'tower', team: 'blue',
+                        x: 780, y: LANE_Y, radius: 34, hp: 1350, maxHp: 1350,
+                        damage: 68, range: 250, attackCooldown: 0, currentTarget: null, alive: true
+                    },
+                    // Base Vermelha
+                    {
+                        id: 'red_tower', kind: 'tower', team: 'red',
+                        x: WORLD_W - 780, y: LANE_Y, radius: 34, hp: 1350, maxHp: 1350,
+                        damage: 68, range: 250, attackCooldown: 0, currentTarget: null, alive: true
+                    },
+                    {
+                        id: 'red_nexus', kind: 'nexus', team: 'red',
+                        x: WORLD_W - 290, y: LANE_Y, radius: 46, hp: 2200, maxHp: 2200,
+                        damage: 78, range: 260, attackCooldown: 0, currentTarget: null, alive: true
+                    }
+                ];
+
+                camera.x = player.x + 180;
+                camera.y = LANE_Y;
+
+                updateShopUI();
+                updateHUD();
+                showBanner('A batalha começou! Destrua o Ancestral inimigo!', 3.2);
+            }
+
+            // =========================================================
+            // ONDAS DE TROPAS (MINIONS)
+            // =========================================================
+            function spawnWave() {
+                const blueSpawnX = 460;
+                const redSpawnX = WORLD_W - 460;
+                const offsets = [-46, 0, 46];
+
+                offsets.forEach((off, idx) => {
+                    const isRanged = idx === 2;
+                    // Tropa Azul
+                    minions.push({
+                        kind: 'minion',
+                        team: 'blue',
+                        ranged: isRanged,
+                        x: blueSpawnX + (isRanged ? -38 : 0),
+                        y: LANE_Y + off,
+                        radius: isRanged ? 12 : 14,
+                        hp: isRanged ? 140 : 210,
+                        maxHp: isRanged ? 140 : 210,
+                        damage: isRanged ? 18 : 13,
+                        speed: 98,
+                        range: isRanged ? 175 : 42,
+                        attackCooldown: 0,
+                        attackInterval: isRanged ? 1.25 : 1.05,
+                        hitFlash: 0,
+                        alive: true
+                    });
+                    // Tropa Vermelha
+                    minions.push({
+                        kind: 'minion',
+                        team: 'red',
+                        ranged: isRanged,
+                        x: redSpawnX + (isRanged ? 38 : 0),
+                        y: LANE_Y + off,
+                        radius: isRanged ? 12 : 14,
+                        hp: isRanged ? 140 : 210,
+                        maxHp: isRanged ? 140 : 210,
+                        damage: isRanged ? 18 : 13,
+                        speed: 98,
+                        range: isRanged ? 175 : 42,
+                        attackCooldown: 0,
+                        attackInterval: isRanged ? 1.25 : 1.05,
+                        hitFlash: 0,
+                        alive: true
+                    });
+                });
+            }
+
+            // =========================================================
+            // SISTEMA DE EXPERIÊNCIA, NÍVEL E LOJA
+            // =========================================================
+            function grantXP(hero, amount) {
+                if (!hero.alive || hero.level >= 10) return;
+                hero.xp += amount;
+                while (hero.level < 10 && hero.xp >= XP_TABLE[hero.level]) {
+                    hero.level++;
+                    hero.maxHp += 75;
+                    hero.hp = Math.min(hero.maxHp, hero.hp + 95);
+                    hero.maxMana += 30;
+                    hero.mana = Math.min(hero.maxMana, hero.mana + 50);
+                    hero.damage += 7;
+                    if (hero.team === 'blue') {
+                        playSound('levelup');
+                        addFloatingText(hero.x, hero.y - 20, `NÍVEL ${hero.level}!`, '#facc15', 18);
+                        spawnParticles(hero.x, hero.y, '#facc15', 14, 140);
+                    }
+                }
+            }
+
+            function getItemCost(item) {
+                return item.baseCost + item.level * item.costStep;
+            }
+
+            function buyItem(index) {
+                if (gameState !== 'playing' || !player.alive) return;
+                const item = shopItems[index];
+                if (!item || item.level >= item.maxLevel) return;
+                const cost = getItemCost(item);
+                if (player.gold < cost) {
+                    addFloatingText(player.x, player.y - 10, 'Ouro insuficiente!', '#f87171', 13);
+                    return;
+                }
+
+                player.gold -= cost;
+                item.level++;
+                if (item.id === 1) {
+                    player.speed += 22;
+                } else if (item.id === 2) {
+                    player.damage += 14;
+                } else if (item.id === 3) {
+                    player.maxHp += 140;
+                    player.hp += 140;
+                } else if (item.id === 4) {
+                    player.illusionPower += 0.15;
+                    player.cdr = Math.min(0.45, player.cdr + 0.1);
+                }
+
+                playSound('gold');
+                spawnParticles(player.x, player.y, '#facc15', 10, 90);
+                addFloatingText(player.x, player.y - 14, `+ ${item.name}`, '#4ade80', 14);
+                updateShopUI();
+                updateHUD();
+            }
+
+            function updateShopUI() {
+                document.getElementById('shop-gold').textContent = `${Math.floor(player ? player.gold : 0)}g`;
+                shopItems.forEach((item, idx) => {
+                    const el = document.getElementById(`item-${idx + 1}`);
+                    const costEl = document.getElementById(`item-cost-${idx + 1}`);
+                    const lvlEl = document.getElementById(`item-lvl-${idx + 1}`);
+                    const cost = getItemCost(item);
+
+                    lvlEl.textContent = item.level > 0 ? `v${item.level}` : '';
+                    if (item.level >= item.maxLevel) {
+                        costEl.textContent = 'MAX';
+                        el.classList.remove('affordable');
+                    } else {
+                        costEl.textContent = `${cost}g`;
+                        if (player && player.gold >= cost) {
+                            el.classList.add('affordable');
+                        } else {
+                            el.classList.remove('affordable');
+                        }
+                    }
+                });
+            }
+
+            // =========================================================
+            // ILUSÕES E HABILIDADES
+            // =========================================================
+            function spawnIllusion(owner, x, y, life = 6.5, powerMult = 0.42) {
+                const dmg = Math.max(10, Math.round(owner.damage * powerMult * owner.illusionPower));
+                const hp = Math.max(120, Math.round(owner.maxHp * 0.42 * owner.illusionPower));
+                illusions.push({
+                    kind: 'illusion',
+                    team: owner.team,
+                    ownerId: owner.id,
+                    x: clamp(x, 80, WORLD_W - 80),
+                    y: clamp(y, 120, WORLD_H - 120),
+                    radius: 18,
+                    hp,
+                    maxHp: hp,
+                    damage: dmg,
+                    speed: owner.speed * 1.05,
+                    attackRange: 88,
+                    attackCooldown: 0.2,
+                    attackInterval: 0.82,
+                    life,
+                    maxLife: life,
+                    facing: owner.facing,
+                    hitFlash: 0,
+                    alive: true
+                });
+                spawnParticles(x, y, owner.team === 'blue' ? '#38bdf8' : '#f87171', 8, 90);
+            }
+
+            function castAbility(hero, key, targetX, targetY) {
+                if (!hero.alive || hero.cds[key] > 0) return false;
+                const cdrMult = 1 - hero.cdr;
+
+                if (key === 'q') {
+                    // Lança Fantasma
+                    if (hero.mana < 35) return false;
+                    hero.mana -= 35;
+                    hero.cds.q = 5.0 * cdrMult;
+                    hero.recallTimer = 0;
+
+                    const angle = Math.atan2(targetY - hero.y, targetX - hero.x);
+                    hero.facing = angle;
+                    projectiles.push({
+                        kind: 'spear',
+                        team: hero.team,
+                        owner: hero,
+                        x: hero.x + Math.cos(angle) * 20,
+                        y: hero.y + Math.sin(angle) * 20,
+                        vx: Math.cos(angle) * 680,
+                        vy: Math.sin(angle) * 680,
+                        damage: Math.round(hero.damage * 1.35 + 35),
+                        radius: 10,
+                        life: 0.95,
+                        color: hero.team === 'blue' ? '#38bdf8' : '#fb7185'
+                    });
+                    if (hero.team === 'blue') playSound('ability');
+                    return true;
+                }
+
+                if (key === 'w') {
+                    // Doppelgänger (Dash + 2 ilusões)
+                    if (hero.mana < 45) return false;
+                    hero.mana -= 45;
+                    hero.cds.w = 9.0 * cdrMult;
+                    hero.recallTimer = 0;
+
+                    const angle = Math.atan2(targetY - hero.y, targetX - hero.x);
+                    const d = Math.min(230, Math.hypot(targetX - hero.x, targetY - hero.y));
+                    const oldX = hero.x;
+                    const oldY = hero.y;
+                    hero.x = clamp(hero.x + Math.cos(angle) * d, 80, WORLD_W - 80);
+                    hero.y = clamp(hero.y + Math.sin(angle) * d, 120, WORLD_H - 120);
+                    hero.invulnTimer = 0.65;
+                    hero.facing = angle;
+                    hero.moveTarget = null;
+
+                    spawnParticles(oldX, oldY, '#7dd3fc', 12, 120);
+                    spawnParticles(hero.x, hero.y, '#e0f2fe', 12, 120);
+                    spawnIllusion(hero, hero.x + Math.cos(angle + 1.8) * 44, hero.y + Math.sin(angle + 1.8) * 44, 6.0, 0.4);
+                    spawnIllusion(hero, hero.x + Math.cos(angle - 1.8) * 44, hero.y + Math.sin(angle - 1.8) * 44, 6.0, 0.4);
+                    if (hero.team === 'blue') playSound('ability');
+                    return true;
+                }
+
+                if (key === 'e') {
+                    // Foco Sombrio
+                    if (hero.mana < 30) return false;
+                    hero.mana -= 30;
+                    hero.cds.e = 11.0 * cdrMult;
+                    hero.buffETimer = 4.0;
+                    spawnParticles(hero.x, hero.y, '#facc15', 14, 120);
+                    if (hero.team === 'blue') {
+                        playSound('ability');
+                        addFloatingText(hero.x, hero.y - 16, 'FOCO ATIVO!', '#facc15', 14);
+                    }
+                    return true;
+                }
+
+                if (key === 'r') {
+                    // Tempestade de Ilusões (Ultimate)
+                    if (hero.mana < 80) return false;
+                    hero.mana -= 80;
+                    hero.cds.r = 24.0 * cdrMult;
+                    hero.buffRTimer = 7.0;
+                    hero.recallTimer = 0;
+
+                    for (let i = 0; i < 3; i++) {
+                        const a = (Math.PI * 2 / 3) * i + Math.random() * 0.4;
+                        spawnIllusion(hero, hero.x + Math.cos(a) * 58, hero.y + Math.sin(a) * 58, 9.0, 0.52);
+                    }
+                    spawnParticles(hero.x, hero.y, '#a78bfa', 22, 160);
+                    if (hero.team === 'blue') {
+                        playSound('kill');
+                        addFloatingText(hero.x, hero.y - 24, 'TEMPESTADE DE ILUSÕES!', '#c4b5fd', 16);
+                    }
+                    return true;
+                }
+
+                if (key === 'b') {
+                    // Recall
+                    if (hero.recallTimer > 0) return false;
+                    hero.recallTimer = 2.6;
+                    hero.moveTarget = null;
+                    hero.attackTarget = null;
+                    hero.cds.b = 6.0;
+                    if (hero.team === 'blue') {
+                        playSound('ability');
+                        addFloatingText(hero.x, hero.y - 18, 'Recuando...', '#38bdf8', 13);
+                    }
+                    return true;
+                }
+
+                return false;
+            }
+
+            // =========================================================
+            // DANO, ABATES E RECOMPENSAS
+            // =========================================================
+            function applyDamage(target, amount, attacker, isCrit = false) {
+                if (!target || !target.alive) return;
+                if (target.kind === 'hero' && target.invulnTimer > 0) return;
+
+                target.hp -= amount;
+                target.hitFlash = 0.1;
+
+                // Se um herói atacar o herói inimigo, as torres inimigas próximas trocam o foco para ele
+                if (target.kind === 'hero' && attacker && (attacker.kind === 'hero' || attacker.kind === 'illusion')) {
+                    const realAttacker = attacker.kind === 'hero' ? attacker : (attacker.ownerId === 'player' ? player : enemyHero);
+                    structures.forEach(st => {
+                        if (st.alive && st.team === target.team && dist(st, realAttacker) <= st.range) {
+                            st.currentTarget = realAttacker;
+                        }
+                    });
+                }
+
+                if (target.kind === 'hero' || target.kind === 'structure' || target.kind === 'tower' || target.kind === 'nexus' || isCrit) {
+                    addFloatingText(
+                        target.x, target.y,
+                        isCrit ? `${amount}!` : `${amount}`,
+                        isCrit ? '#facc15' : (target.team === 'red' ? '#f8fafc' : '#fca5a5'),
+                        isCrit ? 17 : 13
+                    );
+                }
+
+                if (target.hp <= 0) {
+                    target.hp = 0;
+                    target.alive = false;
+                    handleDeath(target, attacker);
+                }
+            }
+
+            function handleDeath(victim, killer) {
+                spawnParticles(victim.x, victim.y, victim.team === 'blue' ? '#38bdf8' : '#f87171', victim.kind === 'hero' ? 24 : 12, 150);
+
+                if (victim.kind === 'minion') {
+                    const xpRadius = 420;
+                    if (victim.team === 'red' && player.alive && dist(player, victim) <= xpRadius) {
+                        grantXP(player, 42);
+                    } else if (victim.team === 'blue' && enemyHero.alive && dist(enemyHero, victim) <= xpRadius) {
+                        grantXP(enemyHero, 42);
+                    }
+
+                    // Último golpe (Last Hit)
+                    const isPlayerKill = killer && (killer.id === 'player' || killer.ownerId === 'player');
+                    const isEnemyKill = killer && (killer.id === 'enemy' || killer.ownerId === 'enemy');
+                    if (isPlayerKill) {
+                        player.gold += 25;
+                        stats.totalGold += 25;
+                        stats.cs++;
+                        playSound('gold');
+                        addFloatingText(victim.x, victim.y - 6, '+25g', '#facc15', 14);
+                        updateShopUI();
+                    } else if (isEnemyKill) {
+                        enemyHero.gold += 25;
+                    }
+                } else if (victim.kind === 'hero') {
+                    victim.respawnTimer = 6 + victim.level * 1.4;
+                    victim.moveTarget = null;
+                    victim.attackTarget = null;
+                    victim.recallTimer = 0;
+
+                    if (victim.team === 'red') {
+                        stats.blueKills++;
+                        player.gold += 220;
+                        stats.totalGold += 220;
+                        grantXP(player, 180);
+                        playSound('kill');
+                        addFloatingText(victim.x, victim.y - 24, '+220g', '#facc15', 18);
+                        showBanner('Você abateu o Herói inimigo!');
+                        updateShopUI();
+                    } else {
+                        stats.redKills++;
+                        enemyHero.gold += 220;
+                        grantXP(enemyHero, 180);
+                        showBanner('Você foi eliminado!');
+                    }
+                } else if (victim.kind === 'tower') {
+                    if (victim.team === 'red') {
+                        stats.towersDestroyed++;
+                        player.gold += 300;
+                        stats.totalGold += 300;
+                        grantXP(player, 220);
+                        playSound('kill');
+                        showBanner('Torre inimiga destruída! (+300g)');
+                        updateShopUI();
+                    } else {
+                        enemyHero.gold += 300;
+                        grantXP(enemyHero, 220);
+                        showBanner('Sua torre foi destruída!');
+                    }
+                } else if (victim.kind === 'nexus') {
+                    endGame(victim.team === 'red');
+                }
+            }
+
+            // =========================================================
+            // BUSCA DE ALVOS
+            // =========================================================
+            function findNearestEnemy(unit, maxRange) {
+                const enemyTeam = unit.team === 'blue' ? 'red' : 'blue';
+                let best = null;
+                let bestDist = maxRange;
+
+                for (const m of minions) {
+                    if (!m.alive || m.team !== enemyTeam) continue;
+                    const d = dist(unit, m);
+                    if (d < bestDist) { bestDist = d; best = m; }
+                }
+                for (const il of illusions) {
+                    if (!il.alive || il.team !== enemyTeam) continue;
+                    const d = dist(unit, il);
+                    if (d < bestDist) { bestDist = d; best = il; }
+                }
+                const eHero = enemyTeam === 'blue' ? player : enemyHero;
+                if (eHero && eHero.alive) {
+                    const d = dist(unit, eHero);
+                    if (d < bestDist) { bestDist = d; best = eHero; }
+                }
+                for (const st of structures) {
+                    if (!st.alive || st.team !== enemyTeam) continue;
+                    const d = dist(unit, st) - st.radius;
+                    if (d < bestDist) { bestDist = d; best = st; }
+                }
+                return best;
+            }
+
+            // =========================================================
+            // ATUALIZAÇÃO (GAME LOOP)
+            // =========================================================
+            function update(dt) {
+                if (gameState !== 'playing') return;
+
+                gameTime += dt;
+                waveTimer -= dt;
+                if (waveTimer <= 0) {
+                    spawnWave();
+                    waveTimer = 15.0;
+                }
+
+                if (bannerTimer > 0) {
+                    bannerTimer -= dt;
+                    if (bannerTimer <= 0) bannerEl.classList.remove('show');
+                }
+
+                // Renda passiva de ouro
+                if (player.alive) {
+                    player.gold += dt * 3.0;
+                    stats.totalGold += dt * 3.0;
+                }
+                if (enemyHero.alive) enemyHero.gold += dt * 3.0;
+
+                updateHero(player, dt, true);
+                updateHero(enemyHero, dt, false);
+                updateAI(dt);
+                updateMinions(dt);
+                updateIllusions(dt);
+                updateStructures(dt);
+                updateProjectiles(dt);
+                updateParticles(dt);
+
+                // Limpeza de entidades mortas
+                minions = minions.filter(m => m.alive);
+                illusions = illusions.filter(il => il.alive);
+                projectiles = projectiles.filter(p => p.life > 0);
+                particles = particles.filter(p => p.life > 0);
+                floatingTexts = floatingTexts.filter(t => t.life > 0);
+                moveIndicators = moveIndicators.filter(m => m.life > 0);
+
+                // Câmera segue o jogador suavemente
+                const targetCamX = clamp(player.x, canvas.width / 2, Math.max(canvas.width / 2, WORLD_W - canvas.width / 2));
+                const targetCamY = clamp(player.y, canvas.height / 2, Math.max(canvas.height / 2, WORLD_H - canvas.height / 2));
+                camera.x += (targetCamX - camera.x) * Math.min(1, dt * 7);
+                camera.y += (targetCamY - camera.y) * Math.min(1, dt * 7);
+
+                updateHUD();
+                updateShopUI();
+            }
+
+            function updateHero(hero, dt, isPlayer) {
+                if (!hero.alive) {
+                    hero.respawnTimer -= dt;
+                    if (hero.respawnTimer <= 0) {
+                        const spawn = hero.team === 'blue' ? BLUE_FOUNTAIN : RED_FOUNTAIN;
+                        hero.x = spawn.x + (hero.team === 'blue' ? 90 : -90);
+                        hero.y = spawn.y;
+                        hero.hp = hero.maxHp;
+                        hero.mana = hero.maxMana;
+                        hero.alive = true;
+                        spawnParticles(hero.x, hero.y, '#38bdf8', 16, 120);
+                        if (isPlayer) addFloatingText(hero.x, hero.y - 20, 'Renascido!', '#38bdf8', 16);
+                    }
+                    return;
+                }
+
+                // Cooldowns e timers
+                Object.keys(hero.cds).forEach(k => {
+                    if (hero.cds[k] > 0) hero.cds[k] = Math.max(0, hero.cds[k] - dt);
+                });
+                if (hero.invulnTimer > 0) hero.invulnTimer -= dt;
+                if (hero.buffETimer > 0) hero.buffETimer -= dt;
+                if (hero.buffRTimer > 0) hero.buffRTimer -= dt;
+                if (hero.hitFlash > 0) hero.hitFlash -= dt;
+                if (hero.attackCooldown > 0) hero.attackCooldown -= dt;
+
+                // Regeneração natural e fonte
+                const fountain = hero.team === 'blue' ? BLUE_FOUNTAIN : RED_FOUNTAIN;
+                const inFountain = dist(hero, fountain) < 165;
+                hero.hp = Math.min(hero.maxHp, hero.hp + (inFountain ? 140 : 4.5) * dt);
+                hero.mana = Math.min(hero.maxMana, hero.mana + (inFountain ? 110 : 9.0) * dt);
+
+                // Recall
+                if (hero.recallTimer > 0) {
+                    hero.recallTimer -= dt;
+                    if (hero.recallTimer <= 0) {
+                        hero.x = fountain.x;
+                        hero.y = fountain.y;
+                        hero.hp = hero.maxHp;
+                        hero.mana = hero.maxMana;
+                        spawnParticles(hero.x, hero.y, '#38bdf8', 18, 130);
+                        if (isPlayer) addFloatingText(hero.x, hero.y - 20, 'Base alcançada!', '#38bdf8', 14);
+                    }
+                    return;
+                }
+
+                const currentSpeed = hero.speed * (hero.buffETimer > 0 ? 1.32 : 1);
+                const attackInterval = hero.baseAttackInterval * (hero.buffRTimer > 0 ? 0.65 : 1);
+
+                // Ataque ao alvo
+                if (hero.attackTarget) {
+                    if (!hero.attackTarget.alive) {
+                        hero.attackTarget = null;
+                    } else {
+                        const targetRadius = hero.attackTarget.radius || 0;
+                        const d = dist(hero, hero.attackTarget);
+                        if (d <= hero.attackRange + targetRadius) {
+                            hero.facing = Math.atan2(hero.attackTarget.y - hero.y, hero.attackTarget.x - hero.x);
+                            if (hero.attackCooldown <= 0) {
+                                const isCrit = hero.buffETimer > 0 && Math.random() < 0.65;
+                                const dmg = Math.round(hero.damage * (isCrit ? 1.75 : 1));
+                                applyDamage(hero.attackTarget, dmg, hero, isCrit);
+                                hero.attackCooldown = attackInterval;
+                                if (isPlayer) playSound(isCrit ? 'crit' : 'hit');
+                            }
+                        } else {
+                            // Aproxima do alvo
+                            const ang = Math.atan2(hero.attackTarget.y - hero.y, hero.attackTarget.x - hero.x);
+                            hero.facing = ang;
+                            hero.x = clamp(hero.x + Math.cos(ang) * currentSpeed * dt, 60, WORLD_W - 60);
+                            hero.y = clamp(hero.y + Math.sin(ang) * currentSpeed * dt, 100, WORLD_H - 100);
+                        }
+                    }
+                } else if (hero.moveTarget) {
+                    const d = dist(hero, hero.moveTarget);
+                    if (d <= 6) {
+                        hero.moveTarget = null;
+                    } else {
+                        const ang = Math.atan2(hero.moveTarget.y - hero.y, hero.moveTarget.x - hero.x);
+                        hero.facing = ang;
+                        hero.x = clamp(hero.x + Math.cos(ang) * currentSpeed * dt, 60, WORLD_W - 60);
+                        hero.y = clamp(hero.y + Math.sin(ang) * currentSpeed * dt, 100, WORLD_H - 100);
+                    }
+                }
+            }
+
+            // =========================================================
+            // IA INIMIGA INTELIGENTE
+            // =========================================================
+            function updateAI(dt) {
+                if (!enemyHero.alive || enemyHero.recallTimer > 0) return;
+                const cfg = DIFFICULTIES[difficulty];
+                enemyHero.aiDecisionTimer -= dt;
+                if (enemyHero.aiDecisionTimer > 0) return;
+                enemyHero.aiDecisionTimer = cfg.reaction;
+
+                const hpRatio = enemyHero.hp / enemyHero.maxHp;
+
+                // Recuar se estiver com pouca vida
+                if (hpRatio < 0.28) {
+                    enemyHero.attackTarget = null;
+                    if (dist(enemyHero, RED_FOUNTAIN) > 220) {
+                        enemyHero.moveTarget = { x: RED_FOUNTAIN.x, y: RED_FOUNTAIN.y };
+                        if (enemyHero.cds.w <= 0 && enemyHero.mana >= 45 && dist(enemyHero, player) < 350) {
+                            castAbility(enemyHero, 'w', RED_FOUNTAIN.x, RED_FOUNTAIN.y);
+                        }
+                    }
+                    return;
+                }
+
+                // Tentar usar habilidades em combate
+                if (player.alive && dist(enemyHero, player) < 420 && Math.random() < cfg.aiAggro) {
+                    if (enemyHero.cds.q <= 0 && enemyHero.mana >= 35) {
+                        castAbility(enemyHero, 'q', player.x, player.y);
+                    } else if (enemyHero.cds.r <= 0 && enemyHero.mana >= 80 && dist(enemyHero, player) < 280) {
+                        castAbility(enemyHero, 'r', player.x, player.y);
+                    } else if (enemyHero.cds.e <= 0 && enemyHero.mana >= 30 && dist(enemyHero, player) < 180) {
+                        castAbility(enemyHero, 'e', player.x, player.y);
+                    }
+                }
+
+                // Evitar entrar em torre inimiga sem tropas aliadas por perto
+                const blueTower = structures.find(s => s.id === 'blue_tower' && s.alive);
+                if (blueTower && dist(enemyHero, blueTower) < blueTower.range + 40) {
+                    const allyMinionNear = minions.some(m => m.team === 'red' && dist(m, blueTower) < blueTower.range);
+                    if (!allyMinionNear) {
+                        enemyHero.attackTarget = null;
+                        enemyHero.moveTarget = { x: blueTower.x + blueTower.range + 90, y: LANE_Y };
+                        return;
+                    }
+                }
+
+                // Priorizar last hit em tropa azul com pouca vida
+                const lowMinion = minions.find(m => m.team === 'blue' && m.alive && m.hp < enemyHero.damage * 1.1 && dist(enemyHero, m) < 360);
+                if (lowMinion) {
+                    enemyHero.attackTarget = lowMinion;
+                    return;
+                }
+
+                // Alvo mais próximo
+                const target = findNearestEnemy(enemyHero, 420);
+                if (target) {
+                    enemyHero.attackTarget = target;
+                } else {
+                    enemyHero.attackTarget = null;
+                    enemyHero.moveTarget = { x: RIVER_X + 120, y: LANE_Y };
+                }
+            }
+
+            // =========================================================
+            // TROPAS, ILUSÕES, TORRES E PROJÉTEIS
+            // =========================================================
+            function updateMinions(dt) {
+                for (const m of minions) {
+                    if (!m.alive) continue;
+                    if (m.hitFlash > 0) m.hitFlash -= dt;
+                    if (m.attackCooldown > 0) m.attackCooldown -= dt;
+
+                    const target = findNearestEnemy(m, 260);
+                    if (target) {
+                        const d = dist(m, target) - (target.radius || 0);
+                        if (d <= m.range) {
+                            if (m.attackCooldown <= 0) {
+                                if (m.ranged) {
+                                    const ang = Math.atan2(target.y - m.y, target.x - m.x);
+                                    projectiles.push({
+                                        kind: 'bolt',
+                                        team: m.team,
+                                        owner: m,
+                                        x: m.x, y: m.y,
+                                        vx: Math.cos(ang) * 420,
+                                        vy: Math.sin(ang) * 420,
+                                        damage: m.damage,
+                                        radius: 4,
+                                        life: 0.7,
+                                        color: m.team === 'blue' ? '#7dd3fc' : '#fca5a5'
+                                    });
+                                } else {
+                                    applyDamage(target, m.damage, m);
+                                }
+                                m.attackCooldown = m.attackInterval;
+                            }
+                        } else {
+                            const ang = Math.atan2(target.y - m.y, target.x - m.x);
+                            m.x += Math.cos(ang) * m.speed * dt;
+                            m.y += Math.sin(ang) * m.speed * dt;
+                        }
+                    } else {
+                        // Marchar pela rota em direção ao Ancestral inimigo
+                        const destX = m.team === 'blue' ? WORLD_W - 290 : 290;
+                        const ang = Math.atan2(LANE_Y - m.y, destX - m.x);
+                        m.x += Math.cos(ang) * m.speed * dt;
+                        m.y += Math.sin(ang) * m.speed * dt;
+                    }
+                }
+            }
+
+            function updateIllusions(dt) {
+                for (const il of illusions) {
+                    if (!il.alive) continue;
+                    il.life -= dt;
+                    if (il.life <= 0) {
+                        il.alive = false;
+                        spawnParticles(il.x, il.y, '#7dd3fc', 6, 60);
+                        continue;
+                    }
+                    if (il.hitFlash > 0) il.hitFlash -= dt;
+                    if (il.attackCooldown > 0) il.attackCooldown -= dt;
+
+                    const target = findNearestEnemy(il, 360);
+                    if (target) {
+                        const d = dist(il, target) - (target.radius || 0);
+                        il.facing = Math.atan2(target.y - il.y, target.x - il.x);
+                        if (d <= il.attackRange) {
+                            if (il.attackCooldown <= 0) {
+                                applyDamage(target, il.damage, il);
+                                il.attackCooldown = il.attackInterval;
+                            }
+                        } else {
+                            il.x += Math.cos(il.facing) * il.speed * dt;
+                            il.y += Math.sin(il.facing) * il.speed * dt;
+                        }
+                    } else {
+                        const owner = il.ownerId === 'player' ? player : enemyHero;
+                        if (owner && owner.alive && dist(il, owner) > 65) {
+                            il.facing = Math.atan2(owner.y - il.y, owner.x - il.x);
+                            il.x += Math.cos(il.facing) * il.speed * dt;
+                            il.y += Math.sin(il.facing) * il.speed * dt;
+                        }
+                    }
+                }
+            }
+
+            function updateStructures(dt) {
+                for (const st of structures) {
+                    if (!st.alive) continue;
+                    if (st.attackCooldown > 0) st.attackCooldown -= dt;
+
+                    // Mantém o alvo atual se ainda estiver vivo e no alcance
+                    if (st.currentTarget && (!st.currentTarget.alive || dist(st, st.currentTarget) > st.range)) {
+                        st.currentTarget = null;
+                    }
+
+                    // Prioridade: Tropas > Ilusões > Herói
+                    if (!st.currentTarget) {
+                        const enemyTeam = st.team === 'blue' ? 'red' : 'blue';
+                        let target = minions.find(m => m.alive && m.team === enemyTeam && dist(st, m) <= st.range);
+                        if (!target) target = illusions.find(il => il.alive && il.team === enemyTeam && dist(st, il) <= st.range);
+                        if (!target) {
+                            const h = enemyTeam === 'blue' ? player : enemyHero;
+                            if (h && h.alive && dist(st, h) <= st.range) target = h;
+                        }
+                        st.currentTarget = target || null;
+                    }
+
+                    if (st.currentTarget && st.attackCooldown <= 0) {
+                        const ang = Math.atan2(st.currentTarget.y - st.y, st.currentTarget.x - st.x);
+                        projectiles.push({
+                            kind: 'tower_shot',
+                            team: st.team,
+                            owner: st,
+                            target: st.currentTarget,
+                            x: st.x,
+                            y: st.y - 16,
+                            vx: Math.cos(ang) * 460,
+                            vy: Math.sin(ang) * 460,
+                            damage: st.damage,
+                            radius: 7,
+                            life: 1.1,
+                            color: st.team === 'blue' ? '#38bdf8' : '#f87171'
+                        });
+                        st.attackCooldown = 1.15;
+                        if (dist(st, player) < 550) playSound('tower');
+                    }
+                }
+            }
+
+            function updateProjectiles(dt) {
+                for (const p of projectiles) {
+                    p.life -= dt;
+                    if (p.kind === 'tower_shot' && p.target && p.target.alive) {
+                        const ang = Math.atan2(p.target.y - p.y, p.target.x - p.x);
+                        p.vx = Math.cos(ang) * 480;
+                        p.vy = Math.sin(ang) * 480;
+                    }
+                    p.x += p.vx * dt;
+                    p.y += p.vy * dt;
+
+                    const enemyTeam = p.team === 'blue' ? 'red' : 'blue';
+                    const candidates = [
+                        ...minions.filter(m => m.alive && m.team === enemyTeam),
+                        ...illusions.filter(il => il.alive && il.team === enemyTeam),
+                        ...structures.filter(s => s.alive && s.team === enemyTeam)
+                    ];
+                    const eHero = enemyTeam === 'blue' ? player : enemyHero;
+                    if (eHero && eHero.alive) candidates.push(eHero);
+
+                    for (const c of candidates) {
+                        if (dist(p, c) <= p.radius + c.radius) {
+                            applyDamage(c, p.damage, p.owner);
+                            spawnParticles(p.x, p.y, p.color, 5, 70);
+                            if (p.kind === 'spear' && p.owner && p.owner.alive) {
+                                spawnIllusion(p.owner, c.x - 32, c.y + 18, 5.5, 0.38);
+                            }
+                            p.life = 0;
+                            break;
+                        }
+                    }
+                }
+            }
+
+            function updateParticles(dt) {
+                for (const p of particles) {
+                    p.life -= dt;
+                    p.x += p.vx * dt;
+                    p.y += p.vy * dt;
+                    p.vx *= 0.94;
+                    p.vy *= 0.94;
+                }
+                for (const t of floatingTexts) {
+                    t.life -= dt;
+                    t.y += t.vy * dt;
+                }
+                for (const m of moveIndicators) {
+                    m.life -= dt;
+                    m.radius += 42 * dt;
+                }
+            }
+
+            // =========================================================
+            // RENDERIZAÇÃO (CANVAS PRINCIPAL E MINIMAPA)
+            // =========================================================
+            function render() {
+                const w = canvas.width;
+                const h = canvas.height;
+                ctx.clearRect(0, 0, w, h);
+
+                const offsetX = w / 2 - camera.x;
+                const offsetY = h / 2 - camera.y;
+
+                ctx.save();
+                ctx.translate(offsetX, offsetY);
+
+                // Fundo de grama da arena
+                ctx.fillStyle = '#1b3b24';
+                ctx.fillRect(0, 0, WORLD_W, WORLD_H);
+
+                // Textura sutil de arbustos/bordas da selva
+                ctx.fillStyle = '#142d1b';
+                ctx.fillRect(0, 0, WORLD_W, 180);
+                ctx.fillRect(0, WORLD_H - 180, WORLD_W, 180);
+
+                // Rio central
+                const riverGrad = ctx.createLinearGradient(RIVER_X - 90, 0, RIVER_X + 90, 0);
+                riverGrad.addColorStop(0, '#0f3f5c');
+                riverGrad.addColorStop(0.5, '#17678f');
+                riverGrad.addColorStop(1, '#0f3f5c');
+                ctx.fillStyle = riverGrad;
+                ctx.fillRect(RIVER_X - 85, 0, 170, WORLD_H);
+
+                // Trilha / Rota central (Lane de pedra)
+                ctx.fillStyle = '#3b372e';
+                ctx.fillRect(140, LANE_Y - 125, WORLD_W - 280, 250);
+                ctx.fillStyle = '#4f493d';
+                ctx.fillRect(140, LANE_Y - 102, WORLD_W - 280, 204);
+
+                // Ponte no rio
+                ctx.fillStyle = '#5c5346';
+                ctx.fillRect(RIVER_X - 95, LANE_Y - 115, 190, 230);
+                ctx.strokeStyle = '#78716c';
+                ctx.lineWidth = 4;
+                ctx.strokeRect(RIVER_X - 95, LANE_Y - 115, 190, 230);
+
+                // Bases (Fontes de cura)
+                drawFountain(BLUE_FOUNTAIN.x, BLUE_FOUNTAIN.y, '#0ea5e9');
+                drawFountain(RED_FOUNTAIN.x, RED_FOUNTAIN.y, '#ef4444');
+
+                // Indicadores de clique
+                for (const m of moveIndicators) {
+                    ctx.strokeStyle = m.color;
+                    ctx.globalAlpha = Math.max(0, m.life / 0.45);
+                    ctx.lineWidth = 2;
+                    ctx.beginPath();
+                    ctx.arc(m.x, m.y, m.radius, 0, Math.PI * 2);
+                    ctx.stroke();
+                    ctx.globalAlpha = 1;
+                }
+
+                // Alcance sutil das torres
+                for (const st of structures) {
+                    if (!st.alive) continue;
+                    if (dist(player, st) < st.range + 160) {
+                        ctx.beginPath();
+                        ctx.arc(st.x, st.y, st.range, 0, Math.PI * 2);
+                        ctx.strokeStyle = st.team === 'blue' ? 'rgba(56, 189, 248, 0.25)' : 'rgba(248, 113, 113, 0.35)';
+                        ctx.lineWidth = 2;
+                        ctx.stroke();
+                    }
+                }
+
+                // Estruturas (Torres e Ancestrais)
+                structures.forEach(drawStructure);
+
+                // Tropas
+                minions.forEach(drawMinion);
+
+                // Ilusões
+                illusions.forEach(drawIllusion);
+
+                // Heróis
+                if (player && player.alive) drawHero(player);
+                if (enemyHero && enemyHero.alive) drawHero(enemyHero);
+
+                // Projéteis
+                for (const p of projectiles) {
+                    ctx.fillStyle = p.color;
+                    ctx.beginPath();
+                    ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+
+                // Partículas
+                for (const p of particles) {
+                    ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
+                    ctx.fillStyle = p.color;
+                    ctx.beginPath();
+                    ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+                ctx.globalAlpha = 1;
+
+                // Textos flutuantes
+                for (const t of floatingTexts) {
+                    ctx.globalAlpha = Math.max(0, t.life / t.maxLife);
+                    ctx.font = `800 ${t.size}px "Segoe UI", sans-serif`;
+                    ctx.textAlign = 'center';
+                    ctx.fillStyle = '#000';
+                    ctx.fillText(t.text, t.x + 1, t.y + 1);
+                    ctx.fillStyle = t.color;
+                    ctx.fillText(t.text, t.x, t.y);
+                }
+                ctx.globalAlpha = 1;
+
+                ctx.restore();
+
+                renderMinimap();
+            }
+
+            function drawFountain(x, y, color) {
+                const grad = ctx.createRadialGradient(x, y, 20, x, y, 165);
+                grad.addColorStop(0, color + '66');
+                grad.addColorStop(1, 'transparent');
+                ctx.fillStyle = grad;
+                ctx.beginPath();
+                ctx.arc(x, y, 165, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            function drawBar(x, y, w, h, ratio, color, bg = '#0f172a') {
+                ctx.fillStyle = bg;
+                ctx.fillRect(x - w / 2, y, w, h);
+                ctx.fillStyle = color;
+                ctx.fillRect(x - w / 2 + 1, y + 1, Math.max(0, (w - 2) * clamp(ratio, 0, 1)), h - 2);
+            }
+
+            function drawStructure(st) {
+                if (!st.alive) return;
+                const color = st.team === 'blue' ? '#38bdf8' : '#ef4444';
+                const dark = st.team === 'blue' ? '#0c4a6e' : '#7f1d1d';
+
+                ctx.fillStyle = 'rgba(0,0,0,0.4)';
+                ctx.beginPath();
+                ctx.arc(st.x, st.y + 8, st.radius, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.fillStyle = dark;
+                ctx.strokeStyle = '#94a3b8';
+                ctx.lineWidth = 4;
+                ctx.beginPath();
+                ctx.arc(st.x, st.y, st.radius, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.stroke();
+
+                // Cristal central
+                ctx.fillStyle = color;
+                ctx.beginPath();
+                const cr = st.kind === 'nexus' ? 22 : 14;
+                ctx.moveTo(st.x, st.y - cr);
+                ctx.lineTo(st.x + cr * 0.8, st.y);
+                ctx.lineTo(st.x, st.y + cr);
+                ctx.lineTo(st.x - cr * 0.8, st.y);
+                ctx.closePath();
+                ctx.fill();
+
+                drawBar(st.x, st.y - st.radius - 16, st.kind === 'nexus' ? 92 : 66, 9, st.hp / st.maxHp, color);
+            }
+
+            function drawMinion(m) {
+                ctx.fillStyle = m.hitFlash > 0 ? '#ffffff' : (m.team === 'blue' ? '#0284c7' : '#dc2626');
+                ctx.strokeStyle = '#0f172a';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.arc(m.x, m.y, m.radius, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.stroke();
+                drawBar(m.x, m.y - m.radius - 10, 28, 5, m.hp / m.maxHp, m.team === 'blue' ? '#38bdf8' : '#f87171');
+            }
+
+            function drawIllusion(il) {
+                ctx.save();
+                ctx.globalAlpha = 0.65;
+                ctx.fillStyle = il.team === 'blue' ? '#7dd3fc' : '#fca5a5';
+                ctx.strokeStyle = '#e0f2fe';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.arc(il.x, il.y, il.radius, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.stroke();
+                ctx.restore();
+                drawBar(il.x, il.y - il.radius - 10, 32, 4, il.hp / il.maxHp, '#38bdf8');
+            }
+
+            function drawHero(h) {
+                ctx.save();
+                // Sombra
+                ctx.fillStyle = 'rgba(0,0,0,0.42)';
+                ctx.beginPath();
+                ctx.arc(h.x, h.y + 7, h.radius, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Aura de buff (E ou R)
+                if (h.buffETimer > 0 || h.buffRTimer > 0) {
+                    ctx.strokeStyle = h.buffRTimer > 0 ? '#a78bfa' : '#facc15';
+                    ctx.lineWidth = 3;
+                    ctx.beginPath();
+                    ctx.arc(h.x, h.y, h.radius + 7, 0, Math.PI * 2);
+                    ctx.stroke();
+                }
+
+                // Corpo do Herói
+                ctx.fillStyle = h.hitFlash > 0 ? '#ffffff' : (h.team === 'blue' ? '#0ea5e9' : '#ef4444');
+                ctx.strokeStyle = h.invulnTimer > 0 ? '#facc15' : '#f8fafc';
+                ctx.lineWidth = 3;
+                ctx.beginPath();
+                ctx.arc(h.x, h.y, h.radius, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.stroke();
+
+                // Lâmina / direção
+                ctx.translate(h.x, h.y);
+                ctx.rotate(h.facing);
+                ctx.fillStyle = '#e2e8f0';
+                ctx.fillRect(10, -4, 18, 8);
+                ctx.restore();
+
+                // Barra de vida e nível
+                drawBar(h.x, h.y - h.radius - 16, 54, 7, h.hp / h.maxHp, h.team === 'blue' ? '#22c55e' : '#ef4444');
+                ctx.font = '800 10px "Segoe UI", sans-serif';
+                ctx.textAlign = 'center';
+                ctx.fillStyle = '#facc15';
+                ctx.fillText(`Nv ${h.level}`, h.x, h.y - h.radius - 20);
+            }
+
+            function renderMinimap() {
+                const mw = miniCanvas.width;
+                const mh = miniCanvas.height;
+                const sx = mw / WORLD_W;
+                const sy = mh / WORLD_H;
+
+                miniCtx.fillStyle = '#142d1b';
+                miniCtx.fillRect(0, 0, mw, mh);
+
+                // Rio
+                miniCtx.fillStyle = '#0e4f73';
+                miniCtx.fillRect(mw / 2 - 5, 0, 10, mh);
+
+                // Lane
+                miniCtx.fillStyle = '#474238';
+                miniCtx.fillRect(8, mh / 2 - 10, mw - 16, 20);
+
+                // Estruturas
+                for (const st of structures) {
+                    if (!st.alive) continue;
+                    miniCtx.fillStyle = st.team === 'blue' ? '#38bdf8' : '#ef4444';
+                    miniCtx.beginPath();
+                    miniCtx.arc(st.x * sx, st.y * sy, st.kind === 'nexus' ? 5 : 3.5, 0, Math.PI * 2);
+                    miniCtx.fill();
+                }
+
+                // Tropas
+                for (const m of minions) {
+                    miniCtx.fillStyle = m.team === 'blue' ? '#7dd3fc' : '#fca5a5';
+                    miniCtx.fillRect(m.x * sx - 1.5, m.y * sy - 1.5, 3, 3);
+                }
+
+                // Heróis
+                if (player && player.alive) {
+                    miniCtx.fillStyle = '#22c55e';
+                    miniCtx.beginPath();
+                    miniCtx.arc(player.x * sx, player.y * sy, 4, 0, Math.PI * 2);
+                    miniCtx.fill();
+                }
+                if (enemyHero && enemyHero.alive) {
+                    miniCtx.fillStyle = '#f97316';
+                    miniCtx.beginPath();
+                    miniCtx.arc(enemyHero.x * sx, enemyHero.y * sy, 4, 0, Math.PI * 2);
+                    miniCtx.fill();
+                }
+            }
+
+            // =========================================================
+            // ATUALIZAÇÃO DO HUD
+            // =========================================================
+            function updateHUD() {
+                if (!player) return;
+                document.getElementById('hud-time').textContent = formatTime(gameTime);
+                document.getElementById('hud-blue-kills').textContent = stats.blueKills;
+                document.getElementById('hud-red-kills').textContent = stats.redKills;
+                document.getElementById('hud-kda').textContent = `${stats.blueKills}/${stats.redKills}`;
+                document.getElementById('hud-cs').textContent = stats.cs;
+                document.getElementById('hud-gold').textContent = Math.floor(player.gold);
+                document.getElementById('hud-level').textContent = player.level;
+
+                document.getElementById('bar-hp').style.width = `${clamp((player.hp / player.maxHp) * 100, 0, 100)}%`;
+                document.getElementById('text-hp').textContent = player.alive
+                    ? `${Math.ceil(player.hp)} / ${player.maxHp}`
+                    : `Renascendo em ${Math.ceil(player.respawnTimer)}s`;
+
+                document.getElementById('bar-mana').style.width = `${clamp((player.mana / player.maxMana) * 100, 0, 100)}%`;
+                document.getElementById('text-mana').textContent = `${Math.floor(player.mana)} / ${player.maxMana}`;
+
+                const prevXp = XP_TABLE[player.level - 1] || 0;
+                const nextXp = XP_TABLE[player.level] || prevXp + 1;
+                const xpPct = player.level >= 10 ? 100 : ((player.xp - prevXp) / (nextXp - prevXp)) * 100;
+                document.getElementById('bar-xp').style.width = `${clamp(xpPct, 0, 100)}%`;
+
+                ['q', 'w', 'e', 'r', 'b'].forEach(k => {
+                    const el = document.getElementById(`cd-${k}`);
+                    if (player.cds[k] > 0) {
+                        el.style.display = 'flex';
+                        el.textContent = player.cds[k].toFixed(1);
+                    } else {
+                        el.style.display = 'none';
+                    }
+                });
+            }
+
+            function endGame(victory) {
+                gameState = 'ended';
+                document.getElementById('end-title').textContent = victory ? 'VITÓRIA!' : 'DERROTA!';
+                document.getElementById('end-subtitle').textContent = victory
+                    ? 'Você destruiu o Ancestral inimigo!'
+                    : 'Seu Ancestral foi destruído.';
+                document.getElementById('stat-time').textContent = formatTime(gameTime);
+                document.getElementById('stat-kda').textContent = `${stats.blueKills} / ${stats.redKills}`;
+                document.getElementById('stat-cs').textContent = stats.cs;
+                document.getElementById('stat-level').textContent = player.level;
+                document.getElementById('stat-gold').textContent = `${Math.floor(stats.totalGold)}g`;
+                document.getElementById('stat-towers').textContent = stats.towersDestroyed;
+                endScreen.classList.remove('hidden');
+            }
+
+            // =========================================================
+            // CONTROLES E EVENTOS
+            // =========================================================
+            function handleCanvasClick(e) {
+                if (gameState !== 'playing' || !player.alive) return;
+                ensureAudio();
+
+                const rect = canvas.getBoundingClientRect();
+                const sx = e.clientX - rect.left;
+                const sy = e.clientY - rect.top;
+                const wx = sx - canvas.width / 2 + camera.x;
+                const wy = sy - canvas.height / 2 + camera.y;
+
+                // Verifica se clicou em um inimigo
+                let clickedEnemy = null;
+                const targets = [
+                    ...(enemyHero.alive ? [enemyHero] : []),
+                    ...minions.filter(m => m.alive && m.team === 'red'),
+                    ...illusions.filter(il => il.alive && il.team === 'red'),
+                    ...structures.filter(s => s.alive && s.team === 'red')
+                ];
+                for (const t of targets) {
+                    if (Math.hypot(wx - t.x, wy - t.y) <= t.radius + 12) {
+                        clickedEnemy = t;
+                        break;
+                    }
+                }
+
+                player.recallTimer = 0;
+                if (clickedEnemy) {
+                    player.attackTarget = clickedEnemy;
+                    player.moveTarget = null;
+                    moveIndicators.push({ x: clickedEnemy.x, y: clickedEnemy.y, radius: 10, color: '#ef4444', life: 0.45 });
+                } else {
+                    player.attackTarget = null;
+                    player.moveTarget = { x: clamp(wx, 60, WORLD_W - 60), y: clamp(wy, 100, WORLD_H - 100) };
+                    moveIndicators.push({ x: wx, y: wy, radius: 6, color: '#22c55e', life: 0.45 });
+                }
+            }
+
+            canvas.addEventListener('contextmenu', (e) => {
+                e.preventDefault();
+                handleCanvasClick(e);
+            });
+            canvas.addEventListener('mousedown', (e) => {
+                if (e.button === 0) handleCanvasClick(e);
+            });
+            canvas.addEventListener('mousemove', (e) => {
+                const rect = canvas.getBoundingClientRect();
+                mouseScreen.x = e.clientX - rect.left;
+                mouseScreen.y = e.clientY - rect.top;
+                mouseWorld.x = mouseScreen.x - canvas.width / 2 + camera.x;
+                mouseWorld.y = mouseScreen.y - canvas.height / 2 + camera.y;
+            });
+
+            window.addEventListener('keydown', (e) => {
+                const key = e.key.toLowerCase();
+                if (key === 'p' || key === 'escape') {
+                    togglePause();
+                    return;
+                }
+                if (gameState !== 'playing') return;
+                ensureAudio();
+
+                if (['q', 'w', 'e', 'r', 'b'].includes(key)) {
+                    castAbility(player, key, mouseWorld.x, mouseWorld.y);
+                } else if (['1', '2', '3', '4'].includes(key)) {
+                    buyItem(parseInt(key, 10) - 1);
+                }
+            });
+
+            ['q', 'w', 'e', 'r', 'b'].forEach(k => {
+                document.getElementById(`slot-${k}`).addEventListener('click', () => {
+                    if (gameState === 'playing') {
+                        ensureAudio();
+                        castAbility(player, k, player.x + Math.cos(player.facing) * 200, player.y + Math.sin(player.facing) * 200);
+                    }
+                });
+            });
+
+            [0, 1, 2, 3].forEach(idx => {
+                document.getElementById(`item-${idx + 1}`).addEventListener('click', () => {
+                    ensureAudio();
+                    buyItem(idx);
+                });
+            });
+
+            function togglePause() {
+                if (gameState === 'playing') {
+                    gameState = 'paused';
+                    pauseScreen.classList.remove('hidden');
+                } else if (gameState === 'paused') {
+                    gameState = 'playing';
+                    pauseScreen.classList.add('hidden');
+                    lastTime = performance.now();
+                }
+            }
+
+            document.querySelectorAll('.diff-btn[data-diff]').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    document.querySelectorAll('.diff-btn[data-diff]').forEach(b => b.classList.remove('active'));
+                    btn.classList.add('active');
+                    difficulty = btn.dataset.diff;
+                });
+            });
+
+            document.getElementById('btn-play').addEventListener('click', () => {
+                ensureAudio();
+                startScreen.classList.add('hidden');
+                initGame();
+                gameState = 'playing';
+                lastTime = performance.now();
+            });
+
+            document.getElementById('btn-pause').addEventListener('click', togglePause);
+            document.getElementById('btn-resume').addEventListener('click', togglePause);
+            document.getElementById('btn-restart-pause').addEventListener('click', () => {
+                pauseScreen.classList.add('hidden');
+                initGame();
+                gameState = 'playing';
+                lastTime = performance.now();
+            });
+            document.getElementById('btn-restart-end').addEventListener('click', () => {
+                endScreen.classList.add('hidden');
+                initGame();
+                gameState = 'playing';
+                lastTime = performance.now();
+            });
+
+            document.getElementById('btn-mute').addEventListener('click', (e) => {
+                soundMuted = !soundMuted;
+                e.target.textContent = soundMuted ? '🔇 Mudo' : '🔊 Som';
+            });
+
+            // O canvas usa o tamanho do CONTAINER do jogo (abaixo da nav do
+            // site), não da janela inteira — senão ele passaria da tela.
+            function resize() {
+                const container = document.getElementById('game-container');
+                canvas.width = container.clientWidth;
+                canvas.height = container.clientHeight;
+            }
+            window.addEventListener('resize', resize);
+            resize();
+
+            function loop(now) {
+                const dt = Math.min(0.05, (now - lastTime) / 1000);
+                lastTime = now;
+                update(dt);
+                render();
+                requestAnimationFrame(loop);
+            }
+
+            initGame();
+            lastTime = performance.now();
+            requestAnimationFrame(loop);
+        })();
+    </script>
+    <script src="/tema.js?v=22" defer></script>
+</body>
+</html>
