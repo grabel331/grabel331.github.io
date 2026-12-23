@@ -1,4 +1,4 @@
-const CACHE_NAME = 'gabriel-site-v1';
+const CACHE_NAME = 'gabriel-site-v2';
 
 const APP_SHELL = [
   '/',
@@ -29,14 +29,18 @@ self.addEventListener('activate', (event) => {
   );
 });
 
+// Rede primeiro, cache como reserva: quando tem internet, busca a versão
+// nova no servidor e atualiza o cache; sem internet, usa o que está salvo.
+// (Antes era cache primeiro, e a página velha ficava servida para sempre.)
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
   if (new URL(event.request.url).origin !== self.location.origin) return;
 
   event.respondWith(
-    caches.match(event.request).then((cached) => {
-      if (cached) return cached;
-      return fetch(event.request);
-    })
+    fetch(event.request).then((response) => {
+      const copy = response.clone();
+      caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
+      return response;
+    }).catch(() => caches.match(event.request))
   );
 });
