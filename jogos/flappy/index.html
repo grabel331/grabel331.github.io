@@ -89,6 +89,14 @@
     }
     #again:active { transform: translateX(-50%) translateY(2px); box-shadow: 0 2px 0 rgba(0,0,0,0.35); }
     p.dica { margin: 0.7rem 0 0; color: #555; font-size: 0.9rem; }
+    #birds { display: flex; flex-wrap: wrap; gap: 0.4rem; justify-content: center; max-width: 420px; margin: 0 auto 0.7rem; }
+    #birds button {
+      font-family: 'Segoe UI', Arial, sans-serif;
+      font-size: 0.95rem; font-weight: 600; color: #0b2545;
+      background: #fff; border: 2px solid #0b2545; border-radius: 10px;
+      padding: 0.35rem 0.6rem; cursor: pointer;
+    }
+    #birds button.sel { background: #ffd93b; }
   </style>
 </head>
 <body>
@@ -106,6 +114,7 @@
   <main>
     <h1>🐤 Flappy Bird</h1>
     <p class="sub">Voe entre os canos sem bater!</p>
+    <div id="birds"></div>
     <div id="wrap">
       <canvas id="game" width="400" height="600"></canvas>
       <button id="again" type="button">Jogar de novo</button>
@@ -130,6 +139,20 @@
     var PIPE_W = 64;
     var SPAWN_DIST = 190; // distância horizontal entre canos (mais juntos)
     var BIRD_X = 90, BIRD_R = 14;
+
+    // Bichinhos que voam: cada um com cor, tamanho e voo próprios.
+    var BIRDS = [
+      { name: 'Pardal',     emoji: '🐤', body: '#ffd93b', wing: '#f5b301', beak: '#ff7b00', r: 14, grav: 1.0,  flap: 1.0 },
+      { name: 'Águia',      emoji: '🦅', body: '#8d6e63', wing: '#6d4c41', beak: '#ffb300', r: 16, grav: 1.15, flap: 1.1 },
+      { name: 'Coruja',     emoji: '🦉', body: '#a1887f', wing: '#8d6e63', beak: '#ff8f00', r: 15, grav: 0.9,  flap: 0.95 },
+      { name: 'Beija-flor', emoji: '🐦', body: '#43a047', wing: '#2e7d32', beak: '#e53935', r: 11, grav: 0.8,  flap: 0.85 },
+      { name: 'Pato',       emoji: '🦆', body: '#fafafa', wing: '#e0e0e0', beak: '#ff8f00', r: 15, grav: 0.95, flap: 1.0 },
+      { name: 'Pombo',      emoji: '🕊️', body: '#90a4ae', wing: '#78909c', beak: '#ff8f00', r: 14, grav: 1.0,  flap: 1.0 }
+    ];
+    var BIRD_KEY = 'flappy-bird';
+    var sel = 0;
+    try { sel = parseInt(localStorage.getItem(BIRD_KEY), 10); if (isNaN(sel) || sel < 0 || sel >= BIRDS.length) sel = 0; } catch (e) { sel = 0; }
+    var cur = BIRDS[sel]; // o bichinho escolhido
 
     var BEST_KEY = 'flappy-recorde';
 
@@ -163,7 +186,7 @@
     }
 
     function flap() {
-      bird.vy = FLAP;
+      bird.vy = FLAP * cur.flap;
     }
 
     function start() {
@@ -192,10 +215,11 @@
     }
 
     function hitPipe(p) {
+      var r = cur.r - 1;
       var top = { x: p.x, y: 0, w: PIPE_W, h: p.topH };
       var bot = { x: p.x, y: p.topH + GAP, w: PIPE_W, h: H - GROUND_H - (p.topH + GAP) };
-      return circleRect(bird.x, bird.y, BIRD_R - 1, top.x, top.y, top.w, top.h) ||
-             circleRect(bird.x, bird.y, BIRD_R - 1, bot.x, bot.y, bot.w, bot.h);
+      return circleRect(bird.x, bird.y, r, top.x, top.y, top.w, top.h) ||
+             circleRect(bird.x, bird.y, r, bot.x, bot.y, bot.w, bot.h);
     }
 
     function step() {
@@ -211,7 +235,7 @@
       }
       if (state !== 'jogando') return;
 
-      bird.vy = Math.min(bird.vy + GRAV, MAX_FALL);
+      bird.vy = Math.min(bird.vy + GRAV * cur.grav, MAX_FALL);
       bird.y += bird.vy;
       bird.rot = Math.max(-0.4, Math.min(1.2, bird.vy / 9));
 
@@ -223,7 +247,7 @@
       for (var j = pipes.length - 1; j >= 0; j--) {
         var p = pipes[j];
         p.x -= SPEED;
-        if (!p.passed && p.x + PIPE_W < bird.x - BIRD_R) {
+        if (!p.passed && p.x + PIPE_W < bird.x - cur.r) {
           p.passed = true;
           score++;
         }
@@ -231,8 +255,8 @@
       }
 
       // Chão e teto
-      if (bird.y + BIRD_R >= H - GROUND_H) { bird.y = H - GROUND_H - BIRD_R; gameOver(); return; }
-      if (bird.y - BIRD_R <= 0) { bird.y = BIRD_R; gameOver(); return; }
+      if (bird.y + cur.r >= H - GROUND_H) { bird.y = H - GROUND_H - cur.r; gameOver(); return; }
+      if (bird.y - cur.r <= 0) { bird.y = cur.r; gameOver(); return; }
 
       for (var k = 0; k < pipes.length; k++) {
         if (hitPipe(pipes[k])) { gameOver(); return; }
@@ -268,19 +292,20 @@
     }
 
     function drawBird() {
+      var R = cur.r;
       ctx.save();
       ctx.translate(bird.x, bird.y);
       ctx.rotate(bird.rot);
       // corpo
-      ctx.fillStyle = '#ffd93b';
+      ctx.fillStyle = cur.body;
       ctx.beginPath();
-      ctx.arc(0, 0, BIRD_R, 0, Math.PI * 2);
+      ctx.arc(0, 0, R, 0, Math.PI * 2);
       ctx.fill();
-      ctx.strokeStyle = '#d9a400';
+      ctx.strokeStyle = 'rgba(0,0,0,0.35)';
       ctx.lineWidth = 2;
       ctx.stroke();
       // asa
-      ctx.fillStyle = '#f5b301';
+      ctx.fillStyle = cur.wing;
       ctx.beginPath();
       ctx.ellipse(-4, 3, 8, 5, -0.4, 0, Math.PI * 2);
       ctx.fill();
@@ -294,11 +319,11 @@
       ctx.arc(7, -5, 2.5, 0, Math.PI * 2);
       ctx.fill();
       // bico
-      ctx.fillStyle = '#ff7b00';
+      ctx.fillStyle = cur.beak;
       ctx.beginPath();
-      ctx.moveTo(BIRD_R - 2, -2);
-      ctx.lineTo(BIRD_R + 11, 2);
-      ctx.lineTo(BIRD_R - 2, 6);
+      ctx.moveTo(R - 2, -2);
+      ctx.lineTo(R + 11, 2);
+      ctx.lineTo(R - 2, 6);
       ctx.closePath();
       ctx.fill();
       ctx.restore();
@@ -364,7 +389,7 @@
       if (state === 'inicio') {
         drawText('Flappy Bird', 150, 40, '#fff', true);
         drawText('Toque para voar', 300, 26, '#fff', true);
-        drawText('Recorde: ' + best, 340, 20, '#fff', true);
+        drawText(cur.emoji + ' ' + cur.name + '  •  Recorde: ' + best, 340, 20, '#fff', true);
       }
 
       if (state === 'fim') {
@@ -403,6 +428,23 @@
       start();
     });
 
+    // Seletor de bichinho: botões acima do jogo; a escolha fica salva.
+    var birdsDiv = document.getElementById('birds');
+    BIRDS.forEach(function (b, i) {
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.textContent = b.emoji + ' ' + b.name;
+      if (i === sel) btn.className = 'sel';
+      btn.addEventListener('click', function () {
+        sel = i;
+        cur = BIRDS[sel];
+        try { localStorage.setItem(BIRD_KEY, String(sel)); } catch (e) {}
+        var btns = birdsDiv.querySelectorAll('button');
+        for (var k = 0; k < btns.length; k++) btns[k].className = (k === sel) ? 'sel' : '';
+      });
+      birdsDiv.appendChild(btn);
+    });
+
     reset();
     loop();
 
@@ -413,6 +455,9 @@
       get best() { return best; },
       get bird() { return bird; },
       get pipes() { return pipes; },
+      get birds() { return BIRDS; },
+      get cur() { return cur; },
+      selectBird: function (i) { sel = i; cur = BIRDS[i]; },
       start: start, flap: flap, step: step, reset: reset,
       hitPipe: hitPipe, gameOver: gameOver
     };
