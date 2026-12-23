@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Flappy Bird</title>
+  <style>
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; }
+    body {
+      font-family: 'Segoe UI', Arial, sans-serif;
+      background: #f4f7fa;
+      color: #111;
+      text-align: center;
+      min-height: 100vh;
+    }
+    nav {
+      width: 100vw;
+      margin-left: calc(50% - 50vw);
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background: #fff;
+      padding: 0.5rem 0;
+      border-bottom: 2px solid #0b2545;
+      display: flex;
+      justify-content: flex-start;
+      justify-content: safe center;
+      overflow-x: auto;
+      white-space: nowrap;
+      scrollbar-width: none;
+      -ms-overflow-style: none;
+    }
+    nav::-webkit-scrollbar { display: none; }
+    nav a {
+      margin: 0 10px;
+      color: #0b2545;
+      text-decoration: none;
+      font-family: 'Segoe UI', Arial, sans-serif;
+      font-size: 16px;
+      font-weight: 600;
+      line-height: 24px;
+      white-space: nowrap;
+      flex-shrink: 0;
+      padding: 4px 6px;
+      border-radius: 3px;
+    }
+    nav a:hover { background-color: #e8eef5; }
+    @media (max-width: 640px) {
+      nav a { font-size: 13px; padding: 3px 5px; margin: 0 6px; }
+    }
+    main { padding: 0.8rem 0.5rem 1.5rem; }
+    h1 { font-size: 1.4rem; margin: 0.4rem 0 0.2rem; color: #0b2545; }
+    p.sub { margin: 0 0 0.8rem; color: #555; font-size: 0.95rem; }
+    #wrap {
+      position: relative;
+      width: 100%;
+      max-width: 420px;
+      margin: 0 auto;
+    }
+    #game {
+      display: block;
+      width: 100%;
+      height: auto;
+      border: 3px solid #0b2545;
+      border-radius: 12px;
+      background: #70c5ce;
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+      cursor: pointer;
+    }
+    #again {
+      display: none;
+      position: absolute;
+      left: 50%;
+      bottom: 22%;
+      transform: translateX(-50%);
+      font-family: 'Segoe UI', Arial, sans-serif;
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: #fff;
+      background: #e8590c;
+      border: 3px solid #fff;
+      border-radius: 10px;
+      padding: 0.7rem 1.4rem;
+      cursor: pointer;
+      box-shadow: 0 4px 0 rgba(0,0,0,0.35);
+    }
+    #again:active { transform: translateX(-50%) translateY(2px); box-shadow: 0 2px 0 rgba(0,0,0,0.35); }
+    p.dica { margin: 0.7rem 0 0; color: #555; font-size: 0.9rem; }
+  </style>
+</head>
+<body>
+  <nav>
+    <a href="https://gabrielpereira.net.eu.org/">Home</a>
+    <a href="https://gabrielpereira.net.eu.org/noticia">Notícias</a>
+    <a href="https://gabrielpereira.net.eu.org/mapa">Mapa</a>
+    <a href="https://gabrielpereira.net.eu.org/musica">Músicas</a>
+    <a href="https://gabrielpereira.net.eu.org/radio">Rádio</a>
+    <a href="https://gabrielpereira.net.eu.org/tempo">Tempo</a>
+    <a href="https://gabrielpereira.net.eu.org/jogos">Jogos</a>
+    <a href="https://gabrielpereira.net.eu.org/ferramentas">Ferramentas</a>
+    <a href="https://gabrielpereira.net.eu.org/sobre">Sobre</a>
+  </nav>
+  <main>
+    <h1>🐤 Flappy Bird</h1>
+    <p class="sub">Voe entre os canos sem bater!</p>
+    <div id="wrap">
+      <canvas id="game" width="400" height="600"></canvas>
+      <button id="again" type="button">Jogar de novo</button>
+    </div>
+    <p class="dica">Toque, clique ou aperte a barra de espaço para voar.</p>
+  </main>
+
+  <script>
+  (function () {
+    'use strict';
+
+    var canvas = document.getElementById('game');
+    var ctx = canvas.getContext('2d');
+    var againBtn = document.getElementById('again');
+
+    var W = 400, H = 600, GROUND_H = 70;
+    var GRAV = 0.45;      // gravidade por quadro
+    var FLAP = -7.6;      // impulso do voo
+    var MAX_FALL = 11;    // velocidade máxima de queda
+    var SPEED = 2.2;      // velocidade dos canos (constante)
+    var GAP = 150;        // abertura entre cano de cima e de baixo
+    var PIPE_W = 64;
+    var SPAWN_DIST = 215; // distância horizontal entre canos
+    var BIRD_X = 90, BIRD_R = 14;
+
+    var BEST_KEY = 'flappy-recorde';
+
+    var state = 'inicio'; // inicio | jogando | fim
+    var bird, pipes, score, best, frame, deadAt, groundX;
+    var clouds = [
+      { x: 40,  y: 80,  s: 1.0, v: 0.3 },
+      { x: 220, y: 150, s: 0.7, v: 0.2 },
+      { x: 330, y: 60,  s: 0.85, v: 0.25 },
+      { x: 140, y: 210, s: 0.6, v: 0.35 }
+    ];
+
+    try { best = parseInt(localStorage.getItem(BEST_KEY), 10) || 0; }
+    catch (e) { best = 0; }
+
+    function reset() {
+      bird = { x: BIRD_X, y: H / 2 - 40, vy: 0, rot: 0 };
+      pipes = [];
+      score = 0;
+      frame = 0;
+      groundX = 0;
+      againBtn.style.display = 'none';
+    }
+
+    function spawnPipe() {
+      var margin = 60;
+      var minTop = margin;
+      var maxTop = H - GROUND_H - GAP - margin;
+      var topH = minTop + Math.random() * (maxTop - minTop);
+      pipes.push({ x: W + 10, topH: topH, passed: false });
+    }
+
+    function flap() {
+      bird.vy = FLAP;
+    }
+
+    function start() {
+      reset();
+      state = 'jogando';
+      spawnPipe();
+      flap();
+    }
+
+    function gameOver() {
+      state = 'fim';
+      deadAt = Date.now();
+      if (score > best) {
+        best = score;
+        try { localStorage.setItem(BEST_KEY, String(best)); } catch (e) {}
+      }
+      againBtn.style.display = 'block';
+    }
+
+    // Colisão círculo (passarinho) x retângulo (cano)
+    function circleRect(cx, cy, r, rx, ry, rw, rh) {
+      var nx = Math.max(rx, Math.min(cx, rx + rw));
+      var ny = Math.max(ry, Math.min(cy, ry + rh));
+      var dx = cx - nx, dy = cy - ny;
+      return dx * dx + dy * dy < r * r;
+    }
+
+    function hitPipe(p) {
+      var top = { x: p.x, y: 0, w: PIPE_W, h: p.topH };
+      var bot = { x: p.x, y: p.topH + GAP, w: PIPE_W, h: H - GROUND_H - (p.topH + GAP) };
+      return circleRect(bird.x, bird.y, BIRD_R - 1, top.x, top.y, top.w, top.h) ||
+             circleRect(bird.x, bird.y, BIRD_R - 1, bot.x, bot.y, bot.w, bot.h);
+    }
+
+    function step() {
+      frame++;
+      for (var i = 0; i < clouds.length; i++) {
+        clouds[i].x -= clouds[i].v;
+        if (clouds[i].x < -70) { clouds[i].x = W + 60; clouds[i].y = 40 + Math.random() * 200; }
+      }
+      if (state === 'inicio') {
+        bird.y = H / 2 - 40 + Math.sin(frame / 12) * 8;
+        groundX = (groundX + 1) % 24;
+        return;
+      }
+      if (state !== 'jogando') return;
+
+      bird.vy = Math.min(bird.vy + GRAV, MAX_FALL);
+      bird.y += bird.vy;
+      bird.rot = Math.max(-0.4, Math.min(1.2, bird.vy / 9));
+
+      groundX = (groundX + SPEED) % 24;
+
+      var last = pipes[pipes.length - 1];
+      if (!last || last.x < W - SPAWN_DIST) spawnPipe();
+
+      for (var j = pipes.length - 1; j >= 0; j--) {
+        var p = pipes[j];
+        p.x -= SPEED;
+        if (!p.passed && p.x + PIPE_W < bird.x - BIRD_R) {
+          p.passed = true;
+          score++;
+        }
+        if (p.x + PIPE_W < -10) pipes.splice(j, 1);
+      }
+
+      // Chão e teto
+      if (bird.y + BIRD_R >= H - GROUND_H) { bird.y = H - GROUND_H - BIRD_R; gameOver(); return; }
+      if (bird.y - BIRD_R <= 0) { bird.y = BIRD_R; gameOver(); return; }
+
+      for (var k = 0; k < pipes.length; k++) {
+        if (hitPipe(pipes[k])) { gameOver(); return; }
+      }
+    }
+
+    function drawCloud(c) {
+      ctx.fillStyle = 'rgba(255,255,255,0.9)';
+      ctx.beginPath();
+      ctx.arc(c.x, c.y, 18 * c.s, 0, Math.PI * 2);
+      ctx.arc(c.x + 20 * c.s, c.y - 6 * c.s, 14 * c.s, 0, Math.PI * 2);
+      ctx.arc(c.x + 40 * c.s, c.y, 16 * c.s, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    function drawPipe(x, y, w, h, isTop) {
+      if (h <= 0) return;
+      var lipH = 26;
+      var bodyY = isTop ? y : y + lipH;
+      var bodyH = h - lipH;
+      var lipY = isTop ? y + h - lipH : y;
+      ctx.fillStyle = '#5aa832';
+      ctx.fillRect(x + 3, bodyY, w - 6, bodyH);
+      ctx.fillStyle = '#74bf2e';
+      ctx.fillRect(x + 3, lipY, w - 6, lipH);
+      ctx.fillStyle = '#8ed94a';
+      ctx.fillRect(x + 8, bodyY, 10, bodyH);
+      ctx.fillRect(x + 8, lipY, 10, lipH);
+      ctx.strokeStyle = '#2d5a12';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(x + 3, bodyY, w - 6, bodyH);
+      ctx.strokeRect(x + 3, lipY, w - 6, lipH);
+    }
+
+    function drawBird() {
+      ctx.save();
+      ctx.translate(bird.x, bird.y);
+      ctx.rotate(bird.rot);
+      // corpo
+      ctx.fillStyle = '#ffd93b';
+      ctx.beginPath();
+      ctx.arc(0, 0, BIRD_R, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#d9a400';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      // asa
+      ctx.fillStyle = '#f5b301';
+      ctx.beginPath();
+      ctx.ellipse(-4, 3, 8, 5, -0.4, 0, Math.PI * 2);
+      ctx.fill();
+      // olho
+      ctx.fillStyle = '#fff';
+      ctx.beginPath();
+      ctx.arc(5, -5, 5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#111';
+      ctx.beginPath();
+      ctx.arc(7, -5, 2.5, 0, Math.PI * 2);
+      ctx.fill();
+      // bico
+      ctx.fillStyle = '#ff7b00';
+      ctx.beginPath();
+      ctx.moveTo(BIRD_R - 2, -2);
+      ctx.lineTo(BIRD_R + 11, 2);
+      ctx.lineTo(BIRD_R - 2, 6);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
+
+    function drawGround() {
+      ctx.fillStyle = '#ded895';
+      ctx.fillRect(0, H - GROUND_H, W, GROUND_H);
+      ctx.fillStyle = '#9ee65a';
+      ctx.fillRect(0, H - GROUND_H, W, 12);
+      ctx.strokeStyle = '#7a9e2e';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(0, H - GROUND_H + 12);
+      ctx.lineTo(W, H - GROUND_H + 12);
+      ctx.stroke();
+      ctx.strokeStyle = '#c9bd6d';
+      ctx.lineWidth = 3;
+      for (var x = -groundX; x < W; x += 24) {
+        ctx.beginPath();
+        ctx.moveTo(x, H - GROUND_H + 22);
+        ctx.lineTo(x + 12, H - 6);
+        ctx.stroke();
+      }
+    }
+
+    function drawText(text, y, size, color, stroke) {
+      ctx.font = 'bold ' + size + 'px "Segoe UI", Arial, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      if (stroke) {
+        ctx.lineWidth = 6;
+        ctx.strokeStyle = 'rgba(0,0,0,0.45)';
+        ctx.strokeText(text, W / 2, y);
+      }
+      ctx.fillStyle = color;
+      ctx.fillText(text, W / 2, y);
+    }
+
+    function draw() {
+      // céu
+      var sky = ctx.createLinearGradient(0, 0, 0, H);
+      sky.addColorStop(0, '#4fb3d9');
+      sky.addColorStop(1, '#a8e0ee');
+      ctx.fillStyle = sky;
+      ctx.fillRect(0, 0, W, H);
+
+      for (var i = 0; i < clouds.length; i++) drawCloud(clouds[i]);
+
+      for (var j = 0; j < pipes.length; j++) {
+        var p = pipes[j];
+        drawPipe(p.x, 0, PIPE_W, p.topH, true);
+        drawPipe(p.x, p.topH + GAP, PIPE_W, H - GROUND_H - (p.topH + GAP), false);
+      }
+
+      drawGround();
+      drawBird();
+
+      if (state === 'jogando' || state === 'fim') {
+        drawText(String(score), 70, 52, '#fff', true);
+      }
+
+      if (state === 'inicio') {
+        drawText('Flappy Bird', 150, 40, '#fff', true);
+        drawText('Toque para voar', 300, 26, '#fff', true);
+        drawText('Recorde: ' + best, 340, 20, '#fff', true);
+      }
+
+      if (state === 'fim') {
+        ctx.fillStyle = 'rgba(0,0,0,0.35)';
+        ctx.fillRect(0, 0, W, H);
+        drawText('Fim de jogo!', 190, 38, '#fff', true);
+        drawText('Pontos: ' + score, 250, 26, '#fff', true);
+        drawText('Recorde: ' + best, 285, 22, '#fff', true);
+      }
+    }
+
+    function loop() {
+      step();
+      draw();
+      requestAnimationFrame(loop);
+    }
+
+    function onPress(e) {
+      if (e) e.preventDefault();
+      if (state === 'inicio') { start(); return; }
+      if (state === 'jogando') { flap(); return; }
+      if (state === 'fim' && Date.now() - deadAt > 600) start();
+    }
+
+    canvas.addEventListener('pointerdown', onPress);
+    canvas.addEventListener('touchstart', function (e) { e.preventDefault(); }, { passive: false });
+    document.addEventListener('keydown', function (e) {
+      if (e.code === 'Space' || e.code === 'ArrowUp') {
+        e.preventDefault();
+        if (state === 'fim' && Date.now() - deadAt <= 600) return;
+        onPress();
+      }
+    });
+    againBtn.addEventListener('click', function (e) {
+      e.stopPropagation();
+      start();
+    });
+
+    reset();
+    loop();
+
+    // Exposto só para testes automatizados
+    window.Flappy = {
+      get state() { return state; },
+      get score() { return score; },
+      get best() { return best; },
+      get bird() { return bird; },
+      get pipes() { return pipes; },
+      start: start, flap: flap, step: step, reset: reset,
+      hitPipe: hitPipe, gameOver: gameOver
+    };
+  })();
+  </script>
+  <script src="/tema.js?v=22" defer></script>
+</body>
+</html>

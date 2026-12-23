@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Contador de Caracteres e Palavras</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: 'Segoe UI', Arial, sans-serif; background: #fff; color: #0b2545; }
+
+  /* Nav padrão do site */
+  nav {
+    display: flex;
+    align-items: center;
+    height: 50px;
+    background: #fff;
+    border-bottom: 2px solid #0b2545;
+    overflow-x: auto;
+    white-space: nowrap;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+  nav::-webkit-scrollbar { display: none; }
+  nav a {
+    flex-shrink: 0;
+    font-family: 'Segoe UI', Arial, sans-serif;
+    font-size: 16px;
+    font-weight: 600;
+    color: #0b2545;
+    text-decoration: none;
+    padding: 4px 6px;
+    margin: 0 10px;
+    border-radius: 3px;
+    white-space: nowrap;
+  }
+  nav a:hover { background: #e8eef5; }
+  @media (max-width: 640px) {
+    nav { height: 48px; }
+    nav a { font-size: 13px; padding: 3px 5px; margin: 0 6px; }
+  }
+
+  main { max-width: 720px; margin: 0 auto; padding: 24px 16px 40px; }
+  h1 { font-size: 24px; margin-bottom: 6px; }
+  p.sub { font-size: 14px; color: #444; margin-bottom: 20px; }
+
+  /* Cartões de estatísticas */
+  .stats {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+    margin-bottom: 20px;
+  }
+  .card {
+    background: #f2f5f8;
+    border: 1px solid #dbe7f3;
+    border-radius: 12px;
+    padding: 14px 10px;
+    text-align: center;
+  }
+  .card .num {
+    display: block;
+    font-size: 28px;
+    font-weight: 700;
+    color: #0b2545;
+    line-height: 1.2;
+    word-break: break-word;
+  }
+  .card .rotulo {
+    display: block;
+    font-size: 13px;
+    font-weight: 600;
+    color: #44566e;
+    margin-top: 4px;
+  }
+  .card.destaque {
+    background: #0b2545;
+    border-color: #0b2545;
+    grid-column: span 3;
+    padding: 18px 10px;
+  }
+  .card.destaque .num { font-size: 44px; color: #fff; }
+  .card.destaque .rotulo { color: #c9d8ea; font-size: 14px; }
+  @media (max-width: 480px) {
+    .stats { grid-template-columns: repeat(2, 1fr); }
+    .card.destaque { grid-column: span 2; }
+    .card .num { font-size: 24px; }
+    .card.destaque .num { font-size: 38px; }
+  }
+
+  /* Área de texto */
+  label { display: block; font-size: 14px; font-weight: 600; margin-bottom: 6px; }
+  textarea {
+    width: 100%;
+    min-height: 220px;
+    font-family: 'Segoe UI', Arial, sans-serif;
+    font-size: 16px;
+    line-height: 1.6;
+    color: #0b2545;
+    padding: 14px;
+    border: 2px solid #0b2545;
+    border-radius: 12px;
+    background: #fff;
+    outline: none;
+    resize: vertical;
+  }
+  textarea:focus { box-shadow: 0 0 0 3px #dbe7f3; }
+  textarea::placeholder { color: #8a9bb0; }
+
+  /* Botões */
+  .botoes { display: flex; gap: 10px; margin-top: 14px; flex-wrap: wrap; }
+  button {
+    font-family: 'Segoe UI', Arial, sans-serif;
+    font-size: 15px;
+    font-weight: 600;
+    padding: 11px 20px;
+    border-radius: 8px;
+    cursor: pointer;
+  }
+  #copiar {
+    background: #0b2545;
+    color: #fff;
+    border: 2px solid #0b2545;
+  }
+  #copiar:hover { background: #143a6b; }
+  #limpar {
+    background: #fff;
+    color: #0b2545;
+    border: 2px solid #0b2545;
+  }
+  #limpar:hover { background: #e8eef5; }
+  #aviso {
+    font-size: 14px;
+    font-weight: 600;
+    color: #0b2545;
+    align-self: center;
+    min-height: 20px;
+  }
+</style>
+</head>
+<body>
+  <nav>
+    <a href="https://gabrielpereira.net.eu.org/">Home</a>
+    <a href="https://gabrielpereira.net.eu.org/noticia">Notícias</a>
+    <a href="https://gabrielpereira.net.eu.org/mapa">Mapa</a>
+    <a href="https://gabrielpereira.net.eu.org/musica">Músicas</a>
+    <a href="https://gabrielpereira.net.eu.org/radio">Rádio</a>
+    <a href="https://gabrielpereira.net.eu.org/tempo">Tempo</a>
+    <a href="https://gabrielpereira.net.eu.org/jogos">Jogos</a>
+    <a href="https://gabrielpereira.net.eu.org/ferramentas">Ferramentas</a>
+    <a href="https://gabrielpereira.net.eu.org/sobre">Sobre</a>
+  </nav>
+
+  <main>
+    <h1>Contador de Caracteres e Palavras</h1>
+    <p class="sub">Digite ou cole seu texto abaixo e veja a contagem ao vivo, a cada tecla.</p>
+
+    <div class="stats">
+      <div class="card destaque">
+        <span class="num" id="num-palavras">0</span>
+        <span class="rotulo">Palavras</span>
+      </div>
+      <div class="card">
+        <span class="num" id="num-com-espacos">0</span>
+        <span class="rotulo">Caracteres (com espaços)</span>
+      </div>
+      <div class="card">
+        <span class="num" id="num-sem-espacos">0</span>
+        <span class="rotulo">Caracteres (sem espaços)</span>
+      </div>
+      <div class="card">
+        <span class="num" id="num-linhas">0</span>
+        <span class="rotulo">Linhas</span>
+      </div>
+      <div class="card">
+        <span class="num" id="num-paragrafos">0</span>
+        <span class="rotulo">Parágrafos</span>
+      </div>
+      <div class="card">
+        <span class="num" id="num-leitura">0 s</span>
+        <span class="rotulo">Tempo de leitura</span>
+      </div>
+      <div class="card">
+        <span class="num" id="num-frases">0</span>
+        <span class="rotulo">Frases</span>
+      </div>
+    </div>
+
+    <label for="texto">Seu texto</label>
+    <textarea id="texto" placeholder="Digite ou cole seu texto aqui..." autofocus></textarea>
+
+    <div class="botoes">
+      <button type="button" id="copiar">Copiar texto</button>
+      <button type="button" id="limpar">Limpar</button>
+      <span id="aviso" aria-live="polite"></span>
+    </div>
+  </main>
+
+  <script>
+    // --- Funções puras de contagem (testáveis) ---
+    function contarTexto(texto) {
+      var comEspacos = texto.length;
+      var semEspacos = texto.replace(/\s/g, '').length;
+      var semEspacosNasPontas = texto.trim();
+      var palavras = semEspacosNasPontas === '' ? 0 : semEspacosNasPontas.split(/\s+/).length;
+      var linhas = texto === '' ? 0 : texto.split('\n').length;
+      var paragrafos = semEspacosNasPontas === '' ? 0 : semEspacosNasPontas.split(/\n\s*\n/).length;
+      var frases = 0;
+      if (semEspacosNasPontas !== '') {
+        frases = semEspacosNasPontas.split(/[.!?…]+/).filter(function (f) { return f.trim() !== ''; }).length;
+      }
+      return {
+        comEspacos: comEspacos,
+        semEspacos: semEspacos,
+        palavras: palavras,
+        linhas: linhas,
+        paragrafos: paragrafos,
+        frases: frases
+      };
+    }
+
+    // ~200 palavras por minuto -> segundos = palavras / 200 * 60
+    function formatarTempoLeitura(palavras) {
+      var segundos = Math.round(palavras / 200 * 60);
+      if (segundos < 60) return segundos + ' s';
+      var min = Math.floor(segundos / 60);
+      var seg = segundos % 60;
+      return min + ' min ' + seg + ' s';
+    }
+
+    // --- Ligação com a página ---
+    var area = document.getElementById('texto');
+    var elPalavras = document.getElementById('num-palavras');
+    var elComEspacos = document.getElementById('num-com-espacos');
+    var elSemEspacos = document.getElementById('num-sem-espacos');
+    var elLinhas = document.getElementById('num-linhas');
+    var elParagrafos = document.getElementById('num-paragrafos');
+    var elLeitura = document.getElementById('num-leitura');
+    var elFrases = document.getElementById('num-frases');
+    var elAviso = document.getElementById('aviso');
+
+    function formatarNumero(n) {
+      return n.toLocaleString('pt-BR');
+    }
+
+    function atualizar() {
+      var r = contarTexto(area.value);
+      elPalavras.textContent = formatarNumero(r.palavras);
+      elComEspacos.textContent = formatarNumero(r.comEspacos);
+      elSemEspacos.textContent = formatarNumero(r.semEspacos);
+      elLinhas.textContent = formatarNumero(r.linhas);
+      elParagrafos.textContent = formatarNumero(r.paragrafos);
+      elFrases.textContent = formatarNumero(r.frases);
+      elLeitura.textContent = formatarTempoLeitura(r.palavras);
+    }
+
+    area.addEventListener('input', atualizar);
+
+    document.getElementById('copiar').addEventListener('click', function () {
+      var texto = area.value;
+      if (texto === '') {
+        elAviso.textContent = 'Nada para copiar.';
+        return;
+      }
+      function ok() { elAviso.textContent = 'Texto copiado!'; }
+      function erro() { elAviso.textContent = 'Não foi possível copiar.'; }
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(texto).then(ok, erro);
+      } else {
+        area.select();
+        try {
+          if (document.execCommand('copy')) ok(); else erro();
+        } catch (e) { erro(); }
+      }
+    });
+
+    document.getElementById('limpar').addEventListener('click', function () {
+      area.value = '';
+      elAviso.textContent = '';
+      atualizar();
+      area.focus();
+    });
+
+    atualizar();
+  </script>
+  <script src="/tema.js?v=22" defer></script>
+</body>
+</html>

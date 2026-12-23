@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Bloco de Notas</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      font-family: 'Segoe UI', Arial, sans-serif;
+      padding: 0 1rem 2rem;
+      max-width: 800px;
+      margin: 0 auto;
+      background: #f4f6f9;
+      color: #0b2545;
+    }
+    nav {
+      margin-bottom: 1.5rem;
+      width: 100vw;
+      margin-left: calc(50% - 50vw);
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background: #fff;
+      padding: 0.5rem 0;
+      border-bottom: 2px solid #0b2545;
+      display: flex;
+      justify-content: flex-start;
+      justify-content: safe center;
+      overflow-x: auto;
+      white-space: nowrap;
+      scrollbar-width: none;
+    }
+    nav::-webkit-scrollbar { display: none; }
+    nav a {
+      margin: 0 10px;
+      color: #0b2545;
+      text-decoration: none;
+      font-family: 'Segoe UI', Arial, sans-serif;
+      font-size: 16px;
+      font-weight: 600;
+      line-height: 24px;
+      white-space: nowrap;
+      flex-shrink: 0;
+      padding: 4px 6px;
+      border-radius: 3px;
+    }
+    nav a:hover { background-color: #e8eef5; }
+
+    h1 {
+      text-align: center;
+      font-size: 26px;
+      margin: 0.5rem 0 0.25rem;
+    }
+    .subtitle {
+      text-align: center;
+      color: #5a6b80;
+      font-size: 14px;
+      margin: 0 0 1.25rem;
+    }
+
+    .card {
+      background: #fff;
+      border-radius: 14px;
+      box-shadow: 0 4px 18px rgba(11, 37, 69, 0.12);
+      padding: 18px;
+    }
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+    .btn {
+      font-family: 'Segoe UI', Arial, sans-serif;
+      font-size: 15px;
+      font-weight: 600;
+      padding: 10px 18px;
+      border-radius: 8px;
+      border: none;
+      cursor: pointer;
+      transition: background 0.15s, transform 0.05s;
+    }
+    .btn:active { transform: scale(0.97); }
+    .btn-primary {
+      background: #0b2545;
+      color: #fff;
+    }
+    .btn-primary:hover { background: #143a66; }
+    .btn-outline {
+      background: #fff;
+      color: #0b2545;
+      border: 2px solid #0b2545;
+    }
+    .btn-outline:hover { background: #e8eef5; }
+    .status {
+      margin-left: auto;
+      font-size: 13px;
+      color: #5a6b80;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+    }
+    .status .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #2e9e5b;
+      display: inline-block;
+    }
+    .status.saving .dot { background: #e8a13a; }
+
+    textarea {
+      width: 100%;
+      min-height: 55vh;
+      resize: vertical;
+      border: 1px solid #d8dee8;
+      border-radius: 10px;
+      padding: 14px 18px;
+      font-family: 'Segoe UI', Arial, sans-serif;
+      font-size: 17px;
+      line-height: 32px;
+      color: #1c2b3a;
+      background-color: #fffdf0;
+      background-image: repeating-linear-gradient(
+        transparent,
+        transparent 31px,
+        #c9d6e8 31px,
+        #c9d6e8 32px
+      );
+      background-attachment: local;
+      outline: none;
+    }
+    textarea:focus {
+      border-color: #0b2545;
+      box-shadow: 0 0 0 3px rgba(11, 37, 69, 0.12);
+    }
+    .footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 10px;
+      font-size: 13px;
+      color: #5a6b80;
+    }
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: 24px;
+      transform: translateX(-50%) translateY(20px);
+      background: #0b2545;
+      color: #fff;
+      padding: 10px 20px;
+      border-radius: 8px;
+      font-size: 14px;
+      font-weight: 600;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s, transform 0.2s;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25);
+      z-index: 200;
+    }
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+    @media (max-width: 600px) {
+      h1 { font-size: 22px; }
+      .card { padding: 14px; }
+      textarea { font-size: 16px; min-height: 60vh; }
+      .status { margin-left: 0; }
+    }
+  </style>
+</head>
+<body>
+  <nav>
+    <a href="https://gabrielpereira.net.eu.org/">Home</a>
+    <a href="https://gabrielpereira.net.eu.org/noticia">Notícias</a>
+    <a href="https://gabrielpereira.net.eu.org/mapa">Mapa</a>
+    <a href="https://gabrielpereira.net.eu.org/musica">Músicas</a>
+    <a href="https://gabrielpereira.net.eu.org/radio">Rádio</a>
+    <a href="https://gabrielpereira.net.eu.org/tempo">Tempo</a>
+    <a href="https://gabrielpereira.net.eu.org/jogos">Jogos</a>
+    <a href="https://gabrielpereira.net.eu.org/ferramentas">Ferramentas</a>
+    <a href="https://gabrielpereira.net.eu.org/sobre">Sobre</a>
+  </nav>
+
+  <h1>📝 Bloco de Notas</h1>
+  <p class="subtitle">Escreva à vontade — tudo é salvo automaticamente neste navegador.</p>
+
+  <div class="card">
+    <div class="toolbar">
+      <button class="btn btn-outline" id="btnNova" type="button">Nova nota</button>
+      <button class="btn btn-primary" id="btnCopiar" type="button">Copiar</button>
+      <span class="status" id="status"><span class="dot"></span><span id="statusText">Salvo ✓</span></span>
+    </div>
+
+    <textarea id="nota" placeholder="Comece a escrever aqui..." aria-label="Bloco de notas"></textarea>
+
+    <div class="footer">
+      <span id="contador">0 caracteres</span>
+      <span>Salvo automaticamente no seu navegador</span>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status"></div>
+
+  <script>
+    (function () {
+      var CHAVE = 'bloco-de-notas';
+      var DEBOUNCE_MS = 300;
+
+      var nota = document.getElementById('nota');
+      var statusEl = document.getElementById('status');
+      var statusText = document.getElementById('statusText');
+      var contador = document.getElementById('contador');
+      var btnNova = document.getElementById('btnNova');
+      var btnCopiar = document.getElementById('btnCopiar');
+      var toast = document.getElementById('toast');
+      var timerSalvar = null;
+      var timerToast = null;
+
+      function mostrarToast(msg) {
+        toast.textContent = msg;
+        toast.classList.add('show');
+        clearTimeout(timerToast);
+        timerToast = setTimeout(function () { toast.classList.remove('show'); }, 2000);
+      }
+
+      function atualizarContador() {
+        var n = nota.value.length;
+        contador.textContent = n + (n === 1 ? ' caractere' : ' caracteres');
+      }
+
+      function marcarSalvando() {
+        statusEl.classList.add('saving');
+        statusText.textContent = 'Salvando...';
+      }
+
+      function marcarSalvo() {
+        statusEl.classList.remove('saving');
+        statusText.textContent = 'Salvo ✓';
+      }
+
+      function salvar() {
+        try {
+          localStorage.setItem(CHAVE, nota.value);
+          marcarSalvo();
+        } catch (e) {
+          statusText.textContent = 'Não foi possível salvar';
+        }
+      }
+
+      function agendarSalvar() {
+        marcarSalvando();
+        clearTimeout(timerSalvar);
+        timerSalvar = setTimeout(salvar, DEBOUNCE_MS);
+      }
+
+      // Carrega a nota salva ao abrir a página
+      try {
+        var salvo = localStorage.getItem(CHAVE);
+        if (salvo) { nota.value = salvo; }
+      } catch (e) { /* localStorage indisponível: segue com nota vazia */ }
+      atualizarContador();
+      marcarSalvo();
+
+      nota.addEventListener('input', function () {
+        atualizarContador();
+        agendarSalvar();
+      });
+
+      btnNova.addEventListener('click', function () {
+        if (nota.value && !confirm('Apagar a nota atual e começar uma nova?')) { return; }
+        nota.value = '';
+        atualizarContador();
+        salvar();
+        nota.focus();
+      });
+
+      btnCopiar.addEventListener('click', function () {
+        if (!nota.value) { mostrarToast('Nada para copiar'); return; }
+        function ok() { mostrarToast('Copiado!'); }
+        function falha() { mostrarToast('Não foi possível copiar'); }
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(nota.value).then(ok, function () {
+            nota.select();
+            try { document.execCommand('copy'); ok(); } catch (e) { falha(); }
+          });
+        } else {
+          nota.select();
+          try { document.execCommand('copy'); ok(); } catch (e) { falha(); }
+        }
+      });
+    })();
+  </script>
+  <script src="/tema.js?v=22" defer></script>
+</body>
+</html>

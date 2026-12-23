@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tangram</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: 'Segoe UI', Arial, sans-serif; background: #f4f6f8; color: #0b2545; }
+  nav { background: #fff; border-bottom: 2px solid #0b2545; display: flex; flex-wrap: nowrap; overflow-x: auto; white-space: nowrap; height: 50px; align-items: center; scrollbar-width: none; -ms-overflow-style: none; }
+  nav::-webkit-scrollbar { display: none; }
+  nav a { font-family: 'Segoe UI', Arial, sans-serif; font-size: 16px; font-weight: 600; color: #0b2545; text-decoration: none; padding: 0 14px; line-height: 50px; flex-shrink: 0; }
+  nav a:hover { background: #e8eef5; }
+  main { max-width: 560px; margin: 0 auto; padding: 16px 12px 32px; text-align: center; }
+  h1 { font-size: 24px; margin: 8px 0 4px; }
+  .intro { font-size: 14px; color: #33475e; margin-bottom: 12px; }
+  .figs { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-bottom: 12px; }
+  .figs button { font-family: 'Segoe UI', Arial, sans-serif; font-size: 15px; font-weight: 600; color: #0b2545; background: #fff; border: 2px solid #dfe4ea; border-radius: 8px; padding: 8px 14px; cursor: pointer; }
+  .figs button.ativo { background: #0b2545; color: #fff; border-color: #0b2545; }
+  .placar { display: flex; gap: 8px; justify-content: center; align-items: center; flex-wrap: wrap; margin-bottom: 10px; }
+  .barra-wrap { width: 200px; height: 14px; background: #dfe4ea; border-radius: 7px; overflow: hidden; }
+  .barra { height: 100%; background: #2ecc71; width: 0%; transition: width .2s; }
+  #cobertura { font-size: 14px; font-weight: 700; }
+  .botoes { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin-bottom: 12px; }
+  .botoes button { font-family: 'Segoe UI', Arial, sans-serif; font-size: 15px; font-weight: 600; color: #fff; background: #0b2545; border: none; border-radius: 8px; padding: 10px 16px; cursor: pointer; }
+  .botoes button.sec { background: #fff; color: #0b2545; border: 2px solid #0b2545; }
+  .botoes button:disabled { opacity: .45; cursor: default; }
+  #area { background: #fff; border: 2px solid #dfe4ea; border-radius: 12px; overflow: hidden; touch-action: none; }
+  #area svg { display: block; width: 100%; height: auto; }
+  .peca { cursor: grab; }
+  .peca.selecionada polygon { stroke: #0b2545; stroke-width: 3; }
+  .peca polygon { stroke: #fff; stroke-width: 1.5; }
+  #msg { font-size: 18px; font-weight: 700; color: #1e8e3e; min-height: 26px; margin-top: 10px; }
+  .dica { font-size: 13px; color: #5a6b7d; margin-top: 8px; }
+  @media (max-width: 640px) {
+    nav { height: 48px; }
+    nav a { font-size: 13px; line-height: 48px; padding: 0 10px; }
+    h1 { font-size: 20px; }
+  }
+</style>
+</head>
+<body>
+<nav>
+  <a href="https://gabrielpereira.net.eu.org/">Home</a>
+  <a href="https://gabrielpereira.net.eu.org/noticia">Notícias</a>
+  <a href="https://gabrielpereira.net.eu.org/mapa">Mapa</a>
+  <a href="https://gabrielpereira.net.eu.org/musica">Músicas</a>
+  <a href="https://gabrielpereira.net.eu.org/radio">Rádio</a>
+  <a href="https://gabrielpereira.net.eu.org/tempo">Tempo</a>
+  <a href="https://gabrielpereira.net.eu.org/jogos">Jogos</a>
+  <a href="https://gabrielpereira.net.eu.org/ferramentas">Ferramentas</a>
+  <a href="https://gabrielpereira.net.eu.org/sobre">Sobre</a>
+</nav>
+
+<main>
+  <h1>🔺 Tangram</h1>
+  <p class="intro">Arraste as 7 peças para preencher a silhueta. Toque numa peça para selecionar e use Girar (e Virar, no paralelogramo).</p>
+  <div class="figs" id="figs"></div>
+  <div class="placar">
+    <div class="barra-wrap"><div class="barra" id="barra"></div></div>
+    <span id="cobertura">Cobertura: 0%</span>
+  </div>
+  <div class="botoes">
+    <button id="btn-girar">↻ Girar peça</button>
+    <button id="btn-virar" disabled>⇄ Virar peça</button>
+    <button id="btn-solucao" class="sec">Ver solução</button>
+    <button id="btn-reiniciar" class="sec">Reiniciar</button>
+  </div>
+  <div id="area"><svg id="svg" viewBox="0 0 360 480"></svg></div>
+  <div id="msg"></div>
+  <p class="dica">Você vence quando a cobertura passar de 90% sem sair muito da silhueta.</p>
+</main>
+
+<script src="/tema.js?v=22" defer></script>
+<script>
+(function () {
+  var SQ2 = Math.SQRT2;
+  var PECAS = {
+    LT1: { nome: 'Triângulo grande', cor: '#e74c3c', pts: [[0,0],[2*SQ2,0],[0,2*SQ2]] },
+    LT2: { nome: 'Triângulo grande', cor: '#e67e22', pts: [[0,0],[2*SQ2,0],[0,2*SQ2]] },
+    MT:  { nome: 'Triângulo médio', cor: '#f1c40f', pts: [[0,0],[2,0],[0,2]] },
+    SQ:  { nome: 'Quadrado', cor: '#2ecc71', pts: [[0,0],[SQ2,0],[SQ2,SQ2],[0,SQ2]] },
+    PG:  { nome: 'Paralelogramo', cor: '#3498db', pts: [[0,0],[2,0],[3,1],[1,1]], flip: [[0,0],[2,0],[1,1],[-1,1]] },
+    ST1: { nome: 'Triângulo pequeno', cor: '#9b59b6', pts: [[0,0],[SQ2,0],[0,SQ2]] },
+    ST2: { nome: 'Triângulo pequeno', cor: '#1abc9c', pts: [[0,0],[SQ2,0],[0,SQ2]] },
+  };
+  var ORDEM = ['LT1','LT2','MT','SQ','PG','ST1','ST2'];
+  // Figuras: silhueta (poligonos em unidades) + solucao verificada por programa.
+  var FIGURAS = {
+    casa: {
+      titulo: 'Casa',
+      sil: [[[0,2],[2,0],[4,2],[4,5],[0,5]]],
+      sol: { LT1:[0,0,2], LT2:[180,4,5], SQ:[225,2,2], MT:[135,4,2.172], PG:[135,2.586,3.586,false], ST1:[45,1,1], ST2:[180,2.586,3.586] }
+    },
+    quadrado: {
+      titulo: 'Quadrado',
+      sil: [[[0,0],[4,0],[4,4],[0,4]]],
+      sol: { LT1:[0,0,0], LT2:[180,4,4], PG:[90,2.828,0,false], MT:[180,1.828,3], SQ:[0,2.828,0], ST1:[225,1.172,4], ST2:[45,0.172,3] }
+    },
+    retangulo: {
+      titulo: 'Retângulo',
+      sil: [[[0,0],[8,0],[8,2],[0,2]]],
+      sol: { LT1:[45,2,0], LT2:[45,6,0], SQ:[135,5,1], PG:[135,2,0,false], MT:[90,8,0], ST1:[225,5,1], ST2:[225,3,1] }
+    },
+    losango: {
+      titulo: 'Losango',
+      sil: [[[2.828,0],[5.657,2.828],[2.828,5.657],[0,2.828]]],
+      sol: { LT1:[135,4.828,2], LT2:[90,2.828,2.828], SQ:[0,1.414,1.414], MT:[0,3.657,2.828], PG:[90,3.828,3,false], ST1:[180,2.828,1.414], ST2:[180,1.414,2.828] }
+    }
+  };
+  var svg = document.getElementById('svg');
+  var barra = document.getElementById('barra');
+  var coberturaEl = document.getElementById('cobertura');
+  var msgEl = document.getElementById('msg');
+  var btnGirar = document.getElementById('btn-girar');
+  var btnVirar = document.getElementById('btn-virar');
+  var figAtual = 'casa';
+  var U = 40, OX = 20, OY = 10, ALTURA = 480;
+  var estado = {}; // id -> {x, y, deg, flip}
+  var selecionada = null;
+  var venceu = false;
+
+  function rotPts(pts, deg) {
+    var r = deg * Math.PI / 180, c = Math.cos(r), s = Math.sin(r);
+    return pts.map(function (p) { return [p[0] * c - p[1] * s, p[0] * s + p[1] * c]; });
+  }
+  function pecaPts(id) {
+    var p = PECAS[id], e = estado[id];
+    var base = (e.flip && p.flip) ? p.flip : p.pts;
+    return rotPts(base, e.deg).map(function (pt) { return [pt[0] + e.x, pt[1] + e.y]; });
+  }
+  function ptsStr(pts) {
+    return pts.map(function (p) { return (p[0] * U).toFixed(1) + ',' + (p[1] * U).toFixed(1); }).join(' ');
+  }
+  function bboxFig() {
+    var minX = 1e9, minY = 1e9, maxX = -1e9, maxY = -1e9;
+    FIGURAS[figAtual].sil.forEach(function (poly) {
+      poly.forEach(function (p) { minX = Math.min(minX, p[0]); minY = Math.min(minY, p[1]); maxX = Math.max(maxX, p[0]); maxY = Math.max(maxY, p[1]); });
+    });
+    return [minX, minY, maxX, maxY];
+  }
+  function emPoligono(px, py, poly) {
+    var dentro = false;
+    for (var i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+      var xi = poly[i][0], yi = poly[i][1], xj = poly[j][0], yj = poly[j][1];
+      if (((yi > py) !== (yj > py)) && (px < (xj - xi) * (py - yi) / (yj - yi) + xi)) dentro = !dentro;
+    }
+    return dentro;
+  }
+  function medir() {
+    var bb = bboxFig(), passo = 0.12, total = 0, coberto = 0, fora = 0;
+    var cache = {};
+    for (var y = bb[1] + passo / 2; y < bb[3]; y += passo) {
+      for (var x = bb[0] + passo / 2; x < bb[2]; x += passo) {
+        var naSil = FIGURAS[figAtual].sil.some(function (poly) { return emPoligono(x, y, poly); });
+        if (!naSil) continue;
+        total++;
+        var emPeca = false;
+        for (var k = 0; k < ORDEM.length; k++) {
+          var id = ORDEM[k];
+          if (!cache[id]) cache[id] = pecaPts(id);
+          if (emPoligono(x, y, cache[id])) { emPeca = true; break; }
+        }
+        if (emPeca) coberto++;
+      }
+    }
+    // fora da silhueta: amostra dentro das pecas
+    var foraTot = 0;
+    for (var m = 0; m < ORDEM.length; m++) {
+      var pts = cache[ORDEM[m]] || pecaPts(ORDEM[m]);
+      var pMinX = 1e9, pMinY = 1e9, pMaxX = -1e9, pMaxY = -1e9;
+      pts.forEach(function (p) { pMinX = Math.min(pMinX, p[0]); pMinY = Math.min(pMinY, p[1]); pMaxX = Math.max(pMaxX, p[0]); pMaxY = Math.max(pMaxY, p[1]); });
+      for (var yy = pMinY + passo / 2; yy < pMaxY; yy += passo) {
+        for (var xx = pMinX + passo / 2; xx < pMaxX; xx += passo) {
+          if (!emPoligono(xx, yy, pts)) continue;
+          var naSil2 = FIGURAS[figAtual].sil.some(function (poly) { return emPoligono(xx, yy, poly); });
+          if (!naSil2) foraTot++;
+        }
+      }
+    }
+    fora = total ? (foraTot / total) * 100 : 0;
+    return { cob: total ? (coberto / total) * 100 : 0, fora: fora };
+  }
+  function desenhar(fazerMedir) {
+    var bb = bboxFig();
+    var larg = bb[2] - bb[0], alt = bb[3] - bb[1];
+    U = Math.min(200 / Math.max(larg, alt), 44);
+    OX = (360 - larg * U) / 2 - bb[0] * U;
+    OY = 10 - bb[1] * U;
+    var bandejaY = alt * U + 30;
+    ALTURA = Math.ceil(bandejaY + 150);
+    svg.setAttribute('viewBox', '0 0 360 ' + ALTURA);
+    var html = '';
+    FIGURAS[figAtual].sil.forEach(function (poly) {
+      html += '<polygon points="' + ptsStr(poly.map(function (p) { return [p[0] + OX / U, p[1] + OY / U]; })) + '" fill="#dfe4ea" stroke="#b9c4d0" stroke-width="1"/>';
+    });
+    ORDEM.forEach(function (id) {
+      var pts = pecaPts(id).map(function (p) { return [p[0] + OX / U, p[1] + OY / U]; });
+      html += '<g class="peca' + (selecionada === id ? ' selecionada' : '') + '" data-id="' + id + '"><polygon points="' + ptsStr(pts) + '" fill="' + PECAS[id].cor + '"/></g>';
+    });
+    svg.innerHTML = html;
+    // arrastar
+    svg.querySelectorAll('.peca').forEach(function (g) {
+      g.addEventListener('pointerdown', function (ev) { iniciarArraste(ev, g.getAttribute('data-id')); });
+    });
+    if (fazerMedir !== false) atualizarPlacar();
+  }
+  function atualizarPlacar() {
+    var m = medir();
+    barra.style.width = Math.min(100, m.cob).toFixed(0) + '%';
+    coberturaEl.textContent = 'Cobertura: ' + m.cob.toFixed(0) + '%';
+    if (!venceu && m.cob >= 90 && m.fora <= 6) {
+      venceu = true;
+      msgEl.textContent = '🎉 Parabéns! Você montou ' + (FIGURAS[figAtual].titulo === 'Losango' ? 'o' : 'a') + ' ' + FIGURAS[figAtual].titulo + '!';
+    } else if (!venceu) {
+      msgEl.textContent = '';
+    }
+  }
+  function selecionar(id) {
+    selecionada = id;
+    btnVirar.disabled = !(id === 'PG');
+    desenhar();
+  }
+  function iniciarArraste(ev, id) {
+    ev.preventDefault();
+    selecionar(id);
+    var svgRect = svg.getBoundingClientRect();
+    var escala = 360 / svgRect.width;
+    var x0 = (ev.clientX - svgRect.left) * escala, y0 = (ev.clientY - svgRect.top) * escala;
+    var e = estado[id];
+    var px0 = (e.x + OX / U) * U, py0 = (e.y + OY / U) * U;
+    function mover(ev2) {
+      var x = (ev2.clientX - svgRect.left) * escala, y = (ev2.clientY - svgRect.top) * escala;
+      var dx = (x - x0) / U, dy = (y - y0) / U;
+      e.x = (px0 / U - OX / U) + dx;
+      e.y = (py0 / U - OY / U) + dy;
+      desenhar(false);
+      // mantem a peca selecionada durante o arraste sem recriar listeners no meio
+      var g = svg.querySelector('.peca[data-id="' + id + '"]');
+      if (g) g.addEventListener('pointerdown', function (ev3) { iniciarArraste(ev3, id); });
+    }
+    function fim() {
+      window.removeEventListener('pointermove', mover);
+      window.removeEventListener('pointerup', fim);
+      atualizarPlacar();
+    }
+    window.addEventListener('pointermove', mover);
+    window.addEventListener('pointerup', fim);
+  }
+  function espalhar() {
+    var bb = bboxFig();
+    var baseY = bb[3] + 0.6;
+    var xs = [0.2, 2.2, 4.6, 0.2, 2.6, 5.0, 0.2];
+    var ys = [baseY, baseY, baseY, baseY + 2.2, baseY + 2.2, baseY + 2.2, baseY + 4.4];
+    ORDEM.forEach(function (id, i) {
+      estado[id] = { x: xs[i], y: ys[i], deg: 0, flip: false };
+    });
+    venceu = false;
+    msgEl.textContent = '';
+    selecionada = null;
+    btnVirar.disabled = true;
+    desenhar();
+  }
+  function mostrarSolucao() {
+    var sol = FIGURAS[figAtual].sol;
+    ORDEM.forEach(function (id) {
+      var s = sol[id];
+      estado[id] = { x: s[1], y: s[2], deg: s[0], flip: s.length > 3 ? !!s[3] : false };
+    });
+    venceu = false;
+    desenhar();
+  }
+  btnGirar.addEventListener('click', function () {
+    if (!selecionada) return;
+    var e = estado[selecionada];
+    e.deg = (e.deg + 45) % 360;
+    desenhar();
+  });
+  btnVirar.addEventListener('click', function () {
+    if (selecionada !== 'PG') return;
+    estado.PG.flip = !estado.PG.flip;
+    desenhar();
+  });
+  document.getElementById('btn-solucao').addEventListener('click', mostrarSolucao);
+  document.getElementById('btn-reiniciar').addEventListener('click', espalhar);
+  var figsEl = document.getElementById('figs');
+  Object.keys(FIGURAS).forEach(function (key) {
+    var b = document.createElement('button');
+    b.textContent = FIGURAS[key].titulo;
+    if (key === figAtual) b.className = 'ativo';
+    b.addEventListener('click', function () {
+      figAtual = key;
+      figsEl.querySelectorAll('button').forEach(function (x) { x.className = ''; });
+      b.className = 'ativo';
+      espalhar();
+    });
+    figsEl.appendChild(b);
+  });
+  espalhar();
+})();
+</script>
+</body>
+</html>

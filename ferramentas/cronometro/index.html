@@ -1,0 +1,534 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Cronômetro e Timer</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      font-family: 'Segoe UI', Arial, sans-serif;
+      padding: 0 1rem 2rem;
+      max-width: 720px;
+      margin: 0 auto;
+      text-align: center;
+      background: #f4f7fb;
+      color: #111;
+    }
+    nav {
+      margin-bottom: 1.5rem;
+      width: 100vw;
+      margin-left: calc(50% - 50vw);
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background: #fff;
+      padding: 0.5rem 0;
+      border-bottom: 2px solid #0b2545;
+      display: flex;
+      justify-content: flex-start;
+      justify-content: safe center;
+      overflow-x: auto;
+      white-space: nowrap;
+      scrollbar-width: none;
+    }
+    nav::-webkit-scrollbar { display: none; }
+    nav a {
+      margin: 0 10px;
+      color: #0b2545;
+      text-decoration: none;
+      font-family: 'Segoe UI', Arial, sans-serif;
+      font-size: 16px;
+      font-weight: 600;
+      line-height: 24px;
+      white-space: nowrap;
+      flex-shrink: 0;
+      padding: 4px 6px;
+      border-radius: 3px;
+    }
+    nav a:hover { background-color: #e8eef5; }
+
+    h1 { color: #0b2545; font-size: 1.5rem; margin: 0.4rem 0 1rem; }
+
+    /* Abas */
+    .tabs { display: flex; gap: 0.6rem; justify-content: center; margin-bottom: 1.2rem; }
+    .tab {
+      flex: 1;
+      max-width: 220px;
+      padding: 0.7rem 0.5rem;
+      font-size: 1.05rem;
+      font-weight: 700;
+      font-family: 'Segoe UI', Arial, sans-serif;
+      color: #0b2545;
+      background: #fff;
+      border: 2px solid #0b2545;
+      border-radius: 12px;
+      cursor: pointer;
+    }
+    .tab.active { background: #0b2545; color: #fff; }
+    .panel { display: none; }
+    .panel.active { display: block; }
+
+    /* Cartão */
+    .card {
+      background: #fff;
+      border-radius: 16px;
+      box-shadow: 0 4px 18px rgba(11, 37, 69, 0.12);
+      padding: 1.6rem 1.2rem 1.4rem;
+      margin-bottom: 1rem;
+    }
+    .display {
+      font-family: 'Consolas', 'Courier New', monospace;
+      font-variant-numeric: tabular-nums;
+      font-size: clamp(2.4rem, 11vw, 4rem);
+      font-weight: 700;
+      color: #0b2545;
+      letter-spacing: 0.02em;
+      line-height: 1.1;
+      margin: 0.4rem 0 1.2rem;
+    }
+    .display .cs { font-size: 0.55em; color: #5a6b80; }
+    .display.finished { color: #d61f2c; }
+
+    /* Botões */
+    .buttons { display: flex; flex-wrap: wrap; gap: 0.7rem; justify-content: center; }
+    .btn {
+      min-width: 96px;
+      padding: 0.75rem 1.3rem;
+      font-size: 1rem;
+      font-weight: 700;
+      font-family: 'Segoe UI', Arial, sans-serif;
+      border: none;
+      border-radius: 999px;
+      cursor: pointer;
+      color: #fff;
+      box-shadow: 0 3px 8px rgba(11, 37, 69, 0.18);
+      transition: transform 0.08s ease, filter 0.15s ease;
+    }
+    .btn:active { transform: scale(0.96); }
+    .btn:disabled { filter: grayscale(0.7); opacity: 0.55; cursor: default; }
+    .btn-start { background: #1faa59; }
+    .btn-pause { background: #f0a020; }
+    .btn-reset { background: #6c7a89; }
+    .btn-lap { background: #0b2545; }
+    .hint { font-size: 0.85rem; color: #5a6b80; margin-top: 1rem; }
+
+    /* Voltas */
+    .laps { list-style: none; padding: 0; margin: 0; text-align: left; }
+    .laps li {
+      display: flex;
+      justify-content: space-between;
+      gap: 0.5rem;
+      padding: 0.6rem 0.8rem;
+      border-bottom: 1px solid #e3e9f0;
+      font-family: 'Consolas', 'Courier New', monospace;
+      font-size: 1rem;
+    }
+    .laps li:last-child { border-bottom: none; }
+    .laps li.best { background: #eaf6ee; }
+    .laps li .lap-num { color: #0b2545; font-weight: 700; }
+    .laps-empty { color: #5a6b80; font-size: 0.95rem; padding: 0.8rem 0; }
+
+    /* Timer: entradas */
+    .time-inputs { display: flex; gap: 0.6rem; justify-content: center; align-items: center; margin-bottom: 1rem; flex-wrap: wrap; }
+    .time-inputs label { font-weight: 700; color: #0b2545; font-size: 0.95rem; }
+    .time-inputs input {
+      width: 84px;
+      padding: 0.6rem 0.4rem;
+      font-size: 1.3rem;
+      font-family: 'Consolas', 'Courier New', monospace;
+      text-align: center;
+      border: 2px solid #c9d4e0;
+      border-radius: 10px;
+      color: #0b2545;
+    }
+    .time-inputs input:focus { outline: none; border-color: #0b2545; }
+    .time-inputs .sep { font-size: 1.5rem; font-weight: 700; color: #0b2545; }
+    .quick { display: flex; flex-wrap: wrap; gap: 0.5rem; justify-content: center; margin-bottom: 1.2rem; }
+    .quick button {
+      padding: 0.45rem 0.9rem;
+      font-size: 0.95rem;
+      font-weight: 700;
+      font-family: 'Segoe UI', Arial, sans-serif;
+      color: #0b2545;
+      background: #e8eef5;
+      border: 2px solid #c9d4e0;
+      border-radius: 999px;
+      cursor: pointer;
+    }
+    .quick button:hover { border-color: #0b2545; }
+
+    /* Aviso de fim */
+    .finished-msg {
+      display: none;
+      font-size: 1.4rem;
+      font-weight: 800;
+      color: #d61f2c;
+      margin: 0.6rem 0 0;
+    }
+    .finished-msg.show { display: block; }
+    .card.alarm { animation: alarmflash 0.8s ease-in-out infinite; }
+    @keyframes alarmflash {
+      0%, 100% { background: #fff; box-shadow: 0 4px 18px rgba(11, 37, 69, 0.12); }
+      50% { background: #ffe3e3; box-shadow: 0 0 0 4px #d61f2c, 0 4px 18px rgba(214, 31, 44, 0.4); }
+    }
+    @media (max-width: 480px) {
+      .btn { min-width: 84px; padding: 0.7rem 1rem; }
+    }
+  </style>
+</head>
+<body>
+  <nav>
+    <a href="https://gabrielpereira.net.eu.org/">Home</a>
+    <a href="https://gabrielpereira.net.eu.org/noticia">Notícias</a>
+    <a href="https://gabrielpereira.net.eu.org/mapa">Mapa</a>
+    <a href="https://gabrielpereira.net.eu.org/musica">Músicas</a>
+    <a href="https://gabrielpereira.net.eu.org/radio">Rádio</a>
+    <a href="https://gabrielpereira.net.eu.org/tempo">Tempo</a>
+    <a href="https://gabrielpereira.net.eu.org/jogos">Jogos</a>
+    <a href="https://gabrielpereira.net.eu.org/ferramentas">Ferramentas</a>
+    <a href="https://gabrielpereira.net.eu.org/sobre">Sobre</a>
+  </nav>
+
+  <h1>⏱️ Cronômetro e Timer</h1>
+
+  <div class="tabs">
+    <button class="tab active" id="tabStopwatch" type="button">Cronômetro</button>
+    <button class="tab" id="tabTimer" type="button">Timer</button>
+  </div>
+
+  <!-- CRONÔMETRO -->
+  <section class="panel active" id="panelStopwatch">
+    <div class="card">
+      <div class="display" id="swDisplay">00:00:00<span class="cs">.00</span></div>
+      <div class="buttons">
+        <button class="btn btn-start" id="swStart" type="button">Iniciar</button>
+        <button class="btn btn-pause" id="swPause" type="button" disabled>Pausar</button>
+        <button class="btn btn-lap" id="swLap" type="button" disabled>Volta</button>
+        <button class="btn btn-reset" id="swReset" type="button">Zerar</button>
+      </div>
+      <p class="hint">Dica: pressione a tecla Espaço para iniciar ou pausar.</p>
+    </div>
+    <div class="card">
+      <h2 style="color:#0b2545; font-size:1.1rem; margin:0 0 0.6rem;">Voltas</h2>
+      <ul class="laps" id="swLaps"></ul>
+      <p class="laps-empty" id="swLapsEmpty">Nenhuma volta registrada ainda.</p>
+    </div>
+  </section>
+
+  <!-- TIMER -->
+  <section class="panel" id="panelTimer">
+    <div class="card" id="timerCard">
+      <div class="display" id="tmDisplay">05:00</div>
+      <p class="finished-msg" id="tmFinished">⏰ Tempo esgotado!</p>
+      <div class="time-inputs">
+        <label for="tmMinutes">Minutos</label>
+        <input type="number" id="tmMinutes" min="0" max="599" value="5" inputmode="numeric">
+        <span class="sep">:</span>
+        <label for="tmSeconds">Segundos</label>
+        <input type="number" id="tmSeconds" min="0" max="59" value="0" inputmode="numeric">
+      </div>
+      <div class="quick">
+        <button type="button" data-min="1">1 min</button>
+        <button type="button" data-min="5">5 min</button>
+        <button type="button" data-min="10">10 min</button>
+        <button type="button" data-min="15">15 min</button>
+        <button type="button" data-min="30">30 min</button>
+      </div>
+      <div class="buttons">
+        <button class="btn btn-start" id="tmStart" type="button">Iniciar</button>
+        <button class="btn btn-pause" id="tmPause" type="button" disabled>Pausar</button>
+        <button class="btn btn-reset" id="tmReset" type="button">Zerar</button>
+      </div>
+    </div>
+  </section>
+
+  <script>
+    'use strict';
+
+    /* ---------- Funções puras (formatação) ---------- */
+    function pad(n) { return String(n).padStart(2, '0'); }
+
+    // ms -> "HH:MM:SS.cs" (centésimos)
+    function formatStopwatch(ms) {
+      ms = Math.max(0, Math.floor(ms));
+      var cs = Math.floor(ms / 10) % 100;
+      var s = Math.floor(ms / 1000) % 60;
+      var m = Math.floor(ms / 60000) % 60;
+      var h = Math.floor(ms / 3600000);
+      return pad(h) + ':' + pad(m) + ':' + pad(s) + '.' + pad(cs);
+    }
+
+    // ms -> "MM:SS" ou "HH:MM:SS" quando passa de 1 hora
+    function formatTimer(ms) {
+      ms = Math.max(0, Math.ceil(ms / 1000) * 1000);
+      var s = Math.floor(ms / 1000) % 60;
+      var m = Math.floor(ms / 60000) % 60;
+      var h = Math.floor(ms / 3600000);
+      if (h > 0) return pad(h) + ':' + pad(m) + ':' + pad(s);
+      return pad(m) + ':' + pad(s);
+    }
+
+    function now() { return (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now(); }
+
+    /* ---------- Abas ---------- */
+    var tabStopwatch = document.getElementById('tabStopwatch');
+    var tabTimer = document.getElementById('tabTimer');
+    var panelStopwatch = document.getElementById('panelStopwatch');
+    var panelTimer = document.getElementById('panelTimer');
+
+    function showPanel(which) {
+      var sw = which === 'sw';
+      tabStopwatch.classList.toggle('active', sw);
+      tabTimer.classList.toggle('active', !sw);
+      panelStopwatch.classList.toggle('active', sw);
+      panelTimer.classList.toggle('active', !sw);
+    }
+    tabStopwatch.addEventListener('click', function () { showPanel('sw'); });
+    tabTimer.addEventListener('click', function () { showPanel('tm'); });
+
+    /* ---------- Cronômetro ---------- */
+    var swDisplay = document.getElementById('swDisplay');
+    var swStartBtn = document.getElementById('swStart');
+    var swPauseBtn = document.getElementById('swPause');
+    var swLapBtn = document.getElementById('swLap');
+    var swResetBtn = document.getElementById('swReset');
+    var swLapsEl = document.getElementById('swLaps');
+    var swLapsEmpty = document.getElementById('swLapsEmpty');
+
+    var swRunning = false;
+    var swElapsed = 0;      // ms acumulados (parado)
+    var swStartedAt = 0;    // instante em que (re)começou
+    var swRaf = null;
+    var swLaps = [];        // { n, total, lap }
+    var swLastLapTotal = 0;
+
+    function swCurrent() {
+      return swRunning ? swElapsed + (now() - swStartedAt) : swElapsed;
+    }
+
+    function swRender() {
+      var parts = formatStopwatch(swCurrent()).split('.');
+      swDisplay.innerHTML = parts[0] + '<span class="cs">.' + parts[1] + '</span>';
+    }
+
+    function swTick() {
+      swRender();
+      if (swRunning) swRaf = requestAnimationFrame(swTick);
+    }
+
+    function swStart() {
+      if (swRunning) return;
+      swRunning = true;
+      swStartedAt = now();
+      swStartBtn.disabled = true;
+      swPauseBtn.disabled = false;
+      swLapBtn.disabled = false;
+      swTick();
+    }
+
+    function swPause() {
+      if (!swRunning) return;
+      swElapsed = swCurrent();
+      swRunning = false;
+      if (swRaf) cancelAnimationFrame(swRaf);
+      swRender();
+      swStartBtn.disabled = false;
+      swStartBtn.textContent = 'Continuar';
+      swPauseBtn.disabled = true;
+    }
+
+    function swReset() {
+      swRunning = false;
+      if (swRaf) cancelAnimationFrame(swRaf);
+      swElapsed = 0;
+      swLaps = [];
+      swLastLapTotal = 0;
+      swLapsEl.innerHTML = '';
+      swLapsEmpty.style.display = '';
+      swStartBtn.disabled = false;
+      swStartBtn.textContent = 'Iniciar';
+      swPauseBtn.disabled = true;
+      swLapBtn.disabled = true;
+      swRender();
+    }
+
+    function swLap() {
+      if (!swRunning) return;
+      var total = swCurrent();
+      var lapTime = total - swLastLapTotal;
+      swLastLapTotal = total;
+      swLaps.push({ n: swLaps.length + 1, total: total, lap: lapTime });
+      var li = document.createElement('li');
+      var best = swLaps.length > 1 && lapTime === Math.min.apply(null, swLaps.map(function (l) { return l.lap; }));
+      if (best) li.className = 'best';
+      li.innerHTML = '<span class="lap-num">Volta ' + swLaps.length + '</span>' +
+        '<span>volta: ' + formatStopwatch(lapTime) + '</span>' +
+        '<span>total: ' + formatStopwatch(total) + '</span>';
+      swLapsEl.insertBefore(li, swLapsEl.firstChild);
+      swLapsEmpty.style.display = 'none';
+    }
+
+    swStartBtn.addEventListener('click', swStart);
+    swPauseBtn.addEventListener('click', swPause);
+    swLapBtn.addEventListener('click', swLap);
+    swResetBtn.addEventListener('click', swReset);
+
+    document.addEventListener('keydown', function (e) {
+      if (e.code === 'Space' || e.key === ' ') {
+        var tag = document.activeElement && document.activeElement.tagName;
+        if (tag === 'INPUT' || tag === 'BUTTON' || tag === 'TEXTAREA') return;
+        if (!panelStopwatch.classList.contains('active')) return;
+        e.preventDefault();
+        if (swRunning) swPause(); else swStart();
+      }
+    });
+
+    swRender();
+
+    /* ---------- Timer ---------- */
+    var tmDisplay = document.getElementById('tmDisplay');
+    var tmCard = document.getElementById('timerCard');
+    var tmFinished = document.getElementById('tmFinished');
+    var tmMinInput = document.getElementById('tmMinutes');
+    var tmSecInput = document.getElementById('tmSeconds');
+    var tmStartBtn = document.getElementById('tmStart');
+    var tmPauseBtn = document.getElementById('tmPause');
+    var tmResetBtn = document.getElementById('tmReset');
+
+    var tmRunning = false;
+    var tmRemaining = 5 * 60 * 1000; // ms restantes
+    var tmEndAt = 0;
+    var tmInterval = null;
+    var tmFinishedState = false;
+
+    function tmReadInputs() {
+      var m = parseInt(tmMinInput.value, 10);
+      var s = parseInt(tmSecInput.value, 10);
+      if (isNaN(m) || m < 0) m = 0;
+      if (isNaN(s) || s < 0) s = 0;
+      if (s > 59) { m += Math.floor(s / 60); s = s % 60; }
+      return (m * 60 + s) * 1000;
+    }
+
+    function tmRender() {
+      tmDisplay.textContent = formatTimer(tmRunning ? tmEndAt - now() : tmRemaining);
+    }
+
+    function tmClearAlarm() {
+      tmFinishedState = false;
+      tmCard.classList.remove('alarm');
+      tmDisplay.classList.remove('finished');
+      tmFinished.classList.remove('show');
+    }
+
+    function tmFinish() {
+      tmRunning = false;
+      tmRemaining = 0;
+      if (tmInterval) { clearInterval(tmInterval); tmInterval = null; }
+      tmRender();
+      tmFinishedState = true;
+      tmCard.classList.add('alarm');
+      tmDisplay.classList.add('finished');
+      tmFinished.classList.add('show');
+      tmStartBtn.disabled = false;
+      tmStartBtn.textContent = 'Iniciar';
+      tmPauseBtn.disabled = true;
+      beepAlarm();
+    }
+
+    function tmTick() {
+      var left = tmEndAt - now();
+      if (left <= 0) { tmFinish(); return; }
+      tmRemaining = left;
+      tmRender();
+    }
+
+    function tmStart() {
+      if (tmRunning) return;
+      tmClearAlarm();
+      if (tmRemaining <= 0) tmRemaining = tmReadInputs();
+      if (tmRemaining <= 0) return; // nada definido
+      tmRunning = true;
+      tmEndAt = now() + tmRemaining;
+      tmInterval = setInterval(tmTick, 100);
+      tmStartBtn.disabled = true;
+      tmStartBtn.textContent = 'Iniciar';
+      tmPauseBtn.disabled = false;
+      tmRender();
+    }
+
+    function tmPause() {
+      if (!tmRunning) return;
+      tmRemaining = Math.max(0, tmEndAt - now());
+      tmRunning = false;
+      if (tmInterval) { clearInterval(tmInterval); tmInterval = null; }
+      tmRender();
+      tmStartBtn.disabled = false;
+      tmStartBtn.textContent = 'Continuar';
+      tmPauseBtn.disabled = true;
+    }
+
+    function tmReset() {
+      tmRunning = false;
+      if (tmInterval) { clearInterval(tmInterval); tmInterval = null; }
+      tmClearAlarm();
+      tmRemaining = tmReadInputs();
+      tmRender();
+      tmStartBtn.disabled = false;
+      tmStartBtn.textContent = 'Iniciar';
+      tmPauseBtn.disabled = true;
+    }
+
+    tmStartBtn.addEventListener('click', tmStart);
+    tmPauseBtn.addEventListener('click', tmPause);
+    tmResetBtn.addEventListener('click', tmReset);
+
+    document.querySelectorAll('.quick button').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        tmClearAlarm();
+        if (tmRunning) { tmRunning = false; if (tmInterval) { clearInterval(tmInterval); tmInterval = null; } }
+        tmMinInput.value = btn.getAttribute('data-min');
+        tmSecInput.value = 0;
+        tmRemaining = parseInt(btn.getAttribute('data-min'), 10) * 60 * 1000;
+        tmStartBtn.disabled = false;
+        tmStartBtn.textContent = 'Iniciar';
+        tmPauseBtn.disabled = true;
+        tmRender();
+      });
+    });
+
+    [tmMinInput, tmSecInput].forEach(function (input) {
+      input.addEventListener('input', function () {
+        if (!tmRunning) { tmClearAlarm(); tmRemaining = tmReadInputs(); tmRender(); }
+      });
+    });
+
+    tmRender();
+
+    /* ---------- Alarme (WebAudio, sem arquivo) ---------- */
+    function beepAlarm() {
+      try {
+        var AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return;
+        var ctx = new AC();
+        var times = [0, 0.35, 0.7];
+        times.forEach(function (t) {
+          var osc = ctx.createOscillator();
+          var gain = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.value = 880;
+          gain.gain.setValueAtTime(0.0001, ctx.currentTime + t);
+          gain.gain.exponentialRampToValueAtTime(0.5, ctx.currentTime + t + 0.03);
+          gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + t + 0.3);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(ctx.currentTime + t);
+          osc.stop(ctx.currentTime + t + 0.32);
+        });
+      } catch (e) { /* sem áudio disponível: só o aviso visual */ }
+    }
+  </script>
+  <script src="/tema.js?v=22" defer></script>
+</body>
+</html>

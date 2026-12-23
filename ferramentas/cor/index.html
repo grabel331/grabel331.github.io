@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Conversor de Cor</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: 'Segoe UI', Arial, sans-serif; background: #f4f7fb; color: #0b2545; }
+
+  /* Nav padrão do site */
+  nav {
+    display: flex;
+    align-items: center;
+    height: 50px;
+    background: #fff;
+    border-bottom: 2px solid #0b2545;
+    overflow-x: auto;
+    white-space: nowrap;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+  nav::-webkit-scrollbar { display: none; }
+  nav a {
+    flex-shrink: 0;
+    font-family: 'Segoe UI', Arial, sans-serif;
+    font-size: 16px;
+    font-weight: 600;
+    color: #0b2545;
+    text-decoration: none;
+    padding: 4px 6px;
+    margin: 0 10px;
+    border-radius: 3px;
+    white-space: nowrap;
+  }
+  nav a:hover { background: #e8eef5; }
+  @media (max-width: 640px) {
+    nav { height: 48px; }
+    nav a { font-size: 13px; padding: 3px 5px; margin: 0 6px; }
+  }
+
+  main { max-width: 560px; margin: 0 auto; padding: 24px 16px 48px; }
+  h1 { font-size: 26px; margin-bottom: 6px; }
+  p.sub { font-size: 15px; color: #3d5a80; margin-bottom: 20px; }
+
+  /* Amostra grande da cor */
+  .preview {
+    border-radius: 18px;
+    padding: 28px 22px;
+    min-height: 170px;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    gap: 4px;
+    box-shadow: 0 6px 20px rgba(11, 37, 69, .18);
+    transition: background-color .15s ease;
+    margin-bottom: 20px;
+  }
+  .preview .hex-big { font-size: 34px; font-weight: 700; letter-spacing: 1px; }
+  .preview .name { font-size: 17px; font-weight: 600; opacity: .85; }
+
+  /* Seletor de cor */
+  .picker-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    background: #fff;
+    border: 1px solid #dbe4ef;
+    border-radius: 14px;
+    padding: 14px 16px;
+    margin-bottom: 16px;
+    box-shadow: 0 2px 8px rgba(11, 37, 69, .06);
+  }
+  .picker-row label { font-weight: 600; font-size: 15px; flex: 1; }
+  input[type="color"] {
+    width: 64px;
+    height: 44px;
+    padding: 2px;
+    border: 2px solid #0b2545;
+    border-radius: 10px;
+    background: #fff;
+    cursor: pointer;
+  }
+
+  /* Cartões de formato */
+  .card {
+    background: #fff;
+    border: 1px solid #dbe4ef;
+    border-radius: 14px;
+    padding: 16px;
+    margin-bottom: 14px;
+    box-shadow: 0 2px 8px rgba(11, 37, 69, .06);
+  }
+  .card label {
+    display: block;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    color: #3d5a80;
+    margin-bottom: 8px;
+  }
+  .row { display: flex; gap: 10px; }
+  .row input[type="text"] {
+    flex: 1;
+    min-width: 0;
+    font-family: 'Segoe UI', Arial, sans-serif;
+    font-size: 17px;
+    font-weight: 600;
+    color: #0b2545;
+    border: 2px solid #dbe4ef;
+    border-radius: 10px;
+    padding: 10px 12px;
+    outline: none;
+    background: #fbfdff;
+  }
+  .row input[type="text"]:focus { border-color: #0b2545; }
+  .row input[type="text"].invalid { border-color: #d64545; background: #fff5f5; }
+  .copy-btn {
+    flex-shrink: 0;
+    font-family: 'Segoe UI', Arial, sans-serif;
+    font-size: 15px;
+    font-weight: 700;
+    color: #fff;
+    background: #0b2545;
+    border: none;
+    border-radius: 10px;
+    padding: 10px 18px;
+    cursor: pointer;
+    transition: background .15s ease, transform .05s ease;
+  }
+  .copy-btn:hover { background: #133a6b; }
+  .copy-btn:active { transform: scale(.97); }
+  .copy-btn.done { background: #1e8e4f; }
+  .hint { font-size: 13px; color: #6b8299; margin-top: 8px; }
+
+  .back { display: inline-block; margin-top: 8px; font-size: 15px; font-weight: 600; color: #0b2545; text-decoration: none; }
+  .back:hover { text-decoration: underline; }
+</style>
+</head>
+<body>
+
+  <nav>
+    <a href="https://gabrielpereira.net.eu.org/">Home</a>
+    <a href="https://gabrielpereira.net.eu.org/noticia">Notícias</a>
+    <a href="https://gabrielpereira.net.eu.org/mapa">Mapa</a>
+    <a href="https://gabrielpereira.net.eu.org/musica">Músicas</a>
+    <a href="https://gabrielpereira.net.eu.org/radio">Rádio</a>
+    <a href="https://gabrielpereira.net.eu.org/tempo">Tempo</a>
+    <a href="https://gabrielpereira.net.eu.org/jogos">Jogos</a>
+    <a href="https://gabrielpereira.net.eu.org/ferramentas">Ferramentas</a>
+    <a href="https://gabrielpereira.net.eu.org/sobre">Sobre</a>
+  </nav>
+
+  <main>
+    <h1>Conversor de Cor</h1>
+    <p class="sub">Digite em HEX, RGB ou HSL — os outros formatos atualizam na hora.</p>
+
+    <div class="preview" id="preview">
+      <div class="hex-big" id="previewHex">#0B2545</div>
+      <div class="name" id="previewName">Azul escuro</div>
+    </div>
+
+    <div class="picker-row">
+      <label for="picker">Escolher cor</label>
+      <input type="color" id="picker" value="#0b2545">
+    </div>
+
+    <div class="card">
+      <label for="hexInput">HEX</label>
+      <div class="row">
+        <input type="text" id="hexInput" value="#0B2545" spellcheck="false" autocomplete="off">
+        <button class="copy-btn" data-copy="hex">Copiar</button>
+      </div>
+      <p class="hint">Ex.: #FF0000 ou #F00</p>
+    </div>
+
+    <div class="card">
+      <label for="rgbInput">RGB</label>
+      <div class="row">
+        <input type="text" id="rgbInput" value="rgb(11, 37, 69)" spellcheck="false" autocomplete="off">
+        <button class="copy-btn" data-copy="rgb">Copiar</button>
+      </div>
+      <p class="hint">Ex.: rgb(255, 0, 0) ou 255, 0, 0</p>
+    </div>
+
+    <div class="card">
+      <label for="hslInput">HSL</label>
+      <div class="row">
+        <input type="text" id="hslInput" value="hsl(213, 72%, 16%)" spellcheck="false" autocomplete="off">
+        <button class="copy-btn" data-copy="hsl">Copiar</button>
+      </div>
+      <p class="hint">Ex.: hsl(0, 100%, 50%) ou 0, 100%, 50%</p>
+    </div>
+
+    <a class="back" href="https://gabrielpereira.net.eu.org/ferramentas">&larr; Voltar para Ferramentas</a>
+  </main>
+
+<script>
+(function () {
+  'use strict';
+
+  var hexInput = document.getElementById('hexInput');
+  var rgbInput = document.getElementById('rgbInput');
+  var hslInput = document.getElementById('hslInput');
+  var picker = document.getElementById('picker');
+  var preview = document.getElementById('preview');
+  var previewHex = document.getElementById('previewHex');
+  var previewName = document.getElementById('previewName');
+
+  function clamp(n, min, max) { return Math.min(max, Math.max(min, n)); }
+
+  function rgbToHex(r, g, b) {
+    function h(n) { return clamp(Math.round(n), 0, 255).toString(16).padStart(2, '0').toUpperCase(); }
+    return '#' + h(r) + h(g) + h(b);
+  }
+
+  function rgbToHsl(r, g, b) {
+    r /= 255; g /= 255; b /= 255;
+    var max = Math.max(r, g, b), min = Math.min(r, g, b);
+    var h = 0, s = 0, l = (max + min) / 2;
+    if (max !== min) {
+      var d = max - min;
+      s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+      if (max === r) h = (g - b) / d + (g < b ? 6 : 0);
+      else if (max === g) h = (b - r) / d + 2;
+      else h = (r - g) / d + 4;
+      h *= 60;
+    }
+    return { h: Math.round(h), s: Math.round(s * 100), l: Math.round(l * 100) };
+  }
+
+  function hslToRgb(h, s, l) {
+    h = ((h % 360) + 360) % 360;
+    s = clamp(s, 0, 100) / 100;
+    l = clamp(l, 0, 100) / 100;
+    var c = (1 - Math.abs(2 * l - 1)) * s;
+    var x = c * (1 - Math.abs(((h / 60) % 2) - 1));
+    var m = l - c / 2;
+    var r = 0, g = 0, b = 0;
+    if (h < 60) { r = c; g = x; }
+    else if (h < 120) { r = x; g = c; }
+    else if (h < 180) { g = c; b = x; }
+    else if (h < 240) { g = x; b = c; }
+    else if (h < 300) { r = x; b = c; }
+    else { r = c; b = x; }
+    return {
+      r: Math.round((r + m) * 255),
+      g: Math.round((g + m) * 255),
+      b: Math.round((b + m) * 255)
+    };
+  }
+
+  function parseHex(str) {
+    var m = str.trim().replace(/^#/, '');
+    if (/^[0-9a-fA-F]{3}$/.test(m)) {
+      m = m.split('').map(function (c) { return c + c; }).join('');
+    }
+    if (!/^[0-9a-fA-F]{6}$/.test(m)) return null;
+    return {
+      r: parseInt(m.slice(0, 2), 16),
+      g: parseInt(m.slice(2, 4), 16),
+      b: parseInt(m.slice(4, 6), 16)
+    };
+  }
+
+  function parseRgb(str) {
+    var m = str.trim().match(/^rgba?\s*\(\s*(\d{1,3})\s*,\s*(\d{1,3})\s*,\s*(\d{1,3})\s*(?:,\s*[\d.]+\s*)?\)$/i)
+      || str.trim().match(/^(\d{1,3})\s*,\s*(\d{1,3})\s*,\s*(\d{1,3})$/);
+    if (!m) return null;
+    var r = +m[1], g = +m[2], b = +m[3];
+    if (r > 255 || g > 255 || b > 255) return null;
+    return { r: r, g: g, b: b };
+  }
+
+  function parseHsl(str) {
+    var m = str.trim().match(/^hsla?\s*\(\s*(\d{1,3}(?:\.\d+)?)\s*,\s*(\d{1,3}(?:\.\d+)?)\s*%?\s*,\s*(\d{1,3}(?:\.\d+)?)\s*%?\s*(?:,\s*[\d.]+\s*)?\)$/i)
+      || str.trim().match(/^(\d{1,3}(?:\.\d+)?)\s*,\s*(\d{1,3}(?:\.\d+)?)\s*%?\s*,\s*(\d{1,3}(?:\.\d+)?)\s*%?$/);
+    if (!m) return null;
+    var h = +m[1], s = +m[2], l = +m[3];
+    if (h > 360 || s > 100 || l > 100) return null;
+    return hslToRgb(h, s, l);
+  }
+
+  // Nome aproximado da cor, pelo matiz (e casos de cinza/branco/preto).
+  function colorName(r, g, b) {
+    var hsl = rgbToHsl(r, g, b);
+    if (hsl.l >= 96) return 'Branco';
+    if (hsl.l <= 4) return 'Preto';
+    if (hsl.s <= 8) return hsl.l > 60 ? 'Cinza claro' : hsl.l < 30 ? 'Cinza escuro' : 'Cinza';
+    var h = hsl.h;
+    var base =
+      h < 12 || h >= 345 ? 'Vermelho' :
+      h < 38 ? 'Laranja' :
+      h < 65 ? 'Amarelo' :
+      h < 155 ? 'Verde' :
+      h < 195 ? 'Ciano' :
+      h < 250 ? 'Azul' :
+      h < 285 ? 'Roxo' :
+      h < 330 ? 'Magenta' : 'Rosa';
+    if (hsl.l >= 80) return base + ' claro';
+    if (hsl.l <= 22) return base + ' escuro';
+    return base;
+  }
+
+  // Cor do texto sobre a amostra: clara ou escura, pelo brilho.
+  function textColorFor(r, g, b) {
+    var lum = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+    return lum > 0.6 ? '#0b2545' : '#ffffff';
+  }
+
+  // Atualiza tudo a partir de um RGB válido. source = campo que o usuário está editando.
+  function setColor(rgb, source) {
+    var hex = rgbToHex(rgb.r, rgb.g, rgb.b);
+    var hsl = rgbToHsl(rgb.r, rgb.g, rgb.b);
+    if (source !== 'hex') hexInput.value = hex;
+    if (source !== 'rgb') rgbInput.value = 'rgb(' + rgb.r + ', ' + rgb.g + ', ' + rgb.b + ')';
+    if (source !== 'hsl') hslInput.value = 'hsl(' + hsl.h + ', ' + hsl.s + '%, ' + hsl.l + '%)';
+    picker.value = hex.toLowerCase();
+    preview.style.backgroundColor = hex;
+    preview.style.color = textColorFor(rgb.r, rgb.g, rgb.b);
+    previewHex.textContent = hex;
+    previewName.textContent = colorName(rgb.r, rgb.g, rgb.b);
+    [hexInput, rgbInput, hslInput].forEach(function (el) { el.classList.remove('invalid'); });
+  }
+
+  hexInput.addEventListener('input', function () {
+    var rgb = parseHex(hexInput.value);
+    if (rgb) setColor(rgb, 'hex');
+    else hexInput.classList.add('invalid');
+  });
+  rgbInput.addEventListener('input', function () {
+    var rgb = parseRgb(rgbInput.value);
+    if (rgb) setColor(rgb, 'rgb');
+    else rgbInput.classList.add('invalid');
+  });
+  hslInput.addEventListener('input', function () {
+    var rgb = parseHsl(hslInput.value);
+    if (rgb) setColor(rgb, 'hsl');
+    else hslInput.classList.add('invalid');
+  });
+  picker.addEventListener('input', function () {
+    var rgb = parseHex(picker.value);
+    if (rgb) setColor(rgb, 'picker');
+  });
+
+  // Botões Copiar
+  document.querySelectorAll('.copy-btn').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var field = btn.getAttribute('data-copy');
+      var text = field === 'hex' ? hexInput.value : field === 'rgb' ? rgbInput.value : hslInput.value;
+      function done() {
+        btn.textContent = 'Copiado!';
+        btn.classList.add('done');
+        setTimeout(function () {
+          btn.textContent = 'Copiar';
+          btn.classList.remove('done');
+        }, 1500);
+      }
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(done, function () { fallbackCopy(text); done(); });
+      } else {
+        fallbackCopy(text);
+        done();
+      }
+    });
+  });
+
+  function fallbackCopy(text) {
+    var ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    try { document.execCommand('copy'); } catch (e) { /* sem suporte */ }
+    document.body.removeChild(ta);
+  }
+
+  // Estado inicial
+  setColor({ r: 11, g: 37, b: 69 }, 'picker');
+})();
+</script>
+
+<script src="/tema.js?v=22" defer></script>
+</body>
+</html>

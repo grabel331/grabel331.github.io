@@ -4,6 +4,7 @@
 
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="manifest" href="/manifest.json">
  
  <title>Gabriel Pereira</title>
   
@@ -135,6 +136,8 @@
 
 <h4>Em construção.</h4>
 
+<p><a href="https://gabrielpereira.net.eu.org/meus-links">Meus links</a></p>
+
 <!-- Novidades desativado - para reativar, remova este comentario
 NOTA (para depois): quando um post for um site/link, embutir num iframe com o mesmo tamanho de um vídeo (16:9, igual ao .post-video), em vez de só um link clicável.
   <section id="novidades">
@@ -184,5 +187,8 @@ NOTA (para depois): quando um post for um site/link, embutir num iframe com o me
 
 
   <script src="/tema.js?v=22" defer></script>
+<script>
+if ('serviceWorker' in navigator) { navigator.serviceWorker.register('/sw.js'); }
+</script>
 </body>
 </html>

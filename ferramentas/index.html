@@ -4,6 +4,7 @@
 
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="manifest" href="/manifest.json">
  
  <title>Ferramentas</title>
   
@@ -168,6 +169,50 @@
         <h3><span class="icon">📍</span> Onde Estou</h3>
         <p>Mostra sua localização exata neste momento.</p>
       </a>
+      <a class="card" href="https://gabrielpereira.net.eu.org/ferramentas/conversor">
+        <h3><span class="icon">🔢</span> Conversor de Unidades</h3>
+        <p>Comprimento, peso, temperatura, volume, área e velocidade.</p>
+      </a>
+      <a class="card" href="https://gabrielpereira.net.eu.org/ferramentas/regua">
+        <h3><span class="icon">📏</span> Régua</h3>
+        <p>Uma régua na tela, em centímetros e polegadas.</p>
+      </a>
+      <a class="card" href="https://gabrielpereira.net.eu.org/ferramentas/cameras">
+        <h3><span class="icon">🎥</span> Câmeras de São Sebastião</h3>
+        <p>Câmeras ao vivo do Centro, da Praia Preta e das balsas.</p>
+      </a>
+      <a class="card" href="https://gabrielpereira.net.eu.org/ferramentas/cronometro">
+        <h3><span class="icon">⏱️</span> Cronômetro e Timer</h3>
+        <p>Cronômetro com voltas e timer com alarme.</p>
+      </a>
+      <a class="card" href="https://gabrielpereira.net.eu.org/ferramentas/contador">
+        <h3><span class="icon">🔤</span> Contador de Caracteres</h3>
+        <p>Caracteres, palavras, linhas e tempo de leitura.</p>
+      </a>
+      <a class="card" href="https://gabrielpereira.net.eu.org/ferramentas/notas">
+        <h3><span class="icon">📝</span> Bloco de Notas</h3>
+        <p>Anote e salve automaticamente no navegador.</p>
+      </a>
+      <a class="card" href="https://gabrielpereira.net.eu.org/ferramentas/cor">
+        <h3><span class="icon">🎨</span> Conversor de Cor</h3>
+        <p>Converta HEX, RGB e HSL com um clique.</p>
+      </a>
+      <a class="card" href="https://gabrielpereira.net.eu.org/ferramentas/binario">
+        <h3><span class="icon">💻</span> Texto ↔ Binário</h3>
+        <p>Converta texto para binário e de volta.</p>
+      </a>
+      <a class="card" href="https://gabrielpereira.net.eu.org/ferramentas/calendario">
+        <h3><span class="icon">📅</span> Calendário</h3>
+        <p>Agenda do mês: escreva em cada dia e salve.</p>
+      </a>
+      <a class="card" href="https://gabrielpereira.net.eu.org/ferramentas/decibeis">
+        <h3><span class="icon">🔊</span> Medidor de Decibéis</h3>
+        <p>Meça o nível de som com o microfone.</p>
+      </a>
+      <a class="card" href="https://gabrielpereira.net.eu.org/meus-links">
+        <h3><span class="icon">🔗</span> Meus Links</h3>
+        <p>Seus links favoritos num painel só.</p>
+      </a>
     </div>
   </main>
 
@@ -175,5 +220,8 @@
 
 
   <script src="/tema.js?v=22" defer></script>
+<script>
+if ('serviceWorker' in navigator) { navigator.serviceWorker.register('/sw.js'); }
+</script>
 </body>
 </html>

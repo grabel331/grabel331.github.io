@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Conversor de Unidades</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: 'Segoe UI', Arial, sans-serif; background: #fff; color: #0b2545; }
+
+  /* Nav padrão do site */
+  nav {
+    display: flex;
+    align-items: center;
+    height: 50px;
+    background: #fff;
+    border-bottom: 2px solid #0b2545;
+    overflow-x: auto;
+    white-space: nowrap;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+  nav::-webkit-scrollbar { display: none; }
+  nav a {
+    flex-shrink: 0;
+    font-family: 'Segoe UI', Arial, sans-serif;
+    font-size: 16px;
+    font-weight: 600;
+    color: #0b2545;
+    text-decoration: none;
+    padding: 4px 6px;
+    margin: 0 10px;
+    border-radius: 3px;
+    white-space: nowrap;
+  }
+  nav a:hover { background: #e8eef5; }
+  @media (max-width: 640px) {
+    nav { height: 48px; }
+    nav a { font-size: 13px; padding: 3px 5px; margin: 0 6px; }
+  }
+
+  main { max-width: 520px; margin: 0 auto; padding: 24px 16px 40px; }
+  h1 { font-size: 24px; margin-bottom: 6px; }
+  p.sub { font-size: 14px; color: #444; margin-bottom: 20px; }
+
+  label { display: block; font-size: 14px; font-weight: 600; margin: 16px 0 6px; }
+  select, input {
+    width: 100%;
+    font-family: 'Segoe UI', Arial, sans-serif;
+    font-size: 16px;
+    color: #0b2545;
+    padding: 10px 12px;
+    border: 1px solid #0b2545;
+    border-radius: 8px;
+    background: #fff;
+    outline: none;
+  }
+  select:focus, input:focus { border-color: #0b2545; box-shadow: 0 0 0 2px #dbe7f3; }
+  input[readonly] { background: #f2f5f8; }
+
+  .linha { display: flex; gap: 10px; align-items: flex-end; }
+  .linha .campo { flex: 1; min-width: 0; }
+  .linha .campo select { width: 100%; }
+
+  #inverter {
+    flex-shrink: 0;
+    width: 44px; height: 44px;
+    font-size: 20px;
+    background: #0b2545;
+    color: #fff;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+  }
+  #inverter:hover { background: #143a6b; }
+
+  .resultado { margin-top: 20px; }
+  .resultado input { font-weight: 600; font-size: 18px; }
+</style>
+</head>
+<body>
+  <nav>
+    <a href="https://gabrielpereira.net.eu.org/">Home</a>
+    <a href="https://gabrielpereira.net.eu.org/noticia">Notícias</a>
+    <a href="https://gabrielpereira.net.eu.org/mapa">Mapa</a>
+    <a href="https://gabrielpereira.net.eu.org/musica">Músicas</a>
+    <a href="https://gabrielpereira.net.eu.org/radio">Rádio</a>
+    <a href="https://gabrielpereira.net.eu.org/tempo">Tempo</a>
+    <a href="https://gabrielpereira.net.eu.org/jogos">Jogos</a>
+    <a href="https://gabrielpereira.net.eu.org/ferramentas">Ferramentas</a>
+    <a href="https://gabrielpereira.net.eu.org/sobre">Sobre</a>
+  </nav>
+
+  <main>
+    <h1>Conversor de Unidades</h1>
+    <p class="sub">Escolha a categoria, digite o valor e veja o resultado na hora.</p>
+
+    <label for="categoria">Categoria</label>
+    <select id="categoria">
+      <option value="comprimento">Comprimento</option>
+      <option value="peso">Peso</option>
+      <option value="temperatura">Temperatura</option>
+      <option value="volume">Volume</option>
+      <option value="area">Área</option>
+      <option value="velocidade">Velocidade</option>
+    </select>
+
+    <label for="valor">Valor</label>
+    <input type="text" id="valor" inputmode="decimal" placeholder="Digite o valor" value="1" autocomplete="off">
+
+    <div class="linha">
+      <div class="campo">
+        <label for="de">De</label>
+        <select id="de"></select>
+      </div>
+      <button type="button" id="inverter" title="Inverter unidades" aria-label="Inverter unidades">&#8646;</button>
+      <div class="campo">
+        <label for="para">Para</label>
+        <select id="para"></select>
+      </div>
+    </div>
+
+    <div class="resultado">
+      <label for="resultado">Resultado</label>
+      <input type="text" id="resultado" readonly>
+    </div>
+  </main>
+
+  <script>
+    // Fatores de conversão para a unidade base de cada categoria
+    var CATEGORIAS = {
+      comprimento: {
+        nome: 'Comprimento',
+        base: 'metro',
+        unidades: [
+          ['metro', 'Metro (m)', 1],
+          ['quilometro', 'Quilômetro (km)', 1000],
+          ['centimetro', 'Centímetro (cm)', 0.01],
+          ['milimetro', 'Milímetro (mm)', 0.001],
+          ['milha', 'Milha (mi)', 1609.344],
+          ['jarda', 'Jarda (yd)', 0.9144],
+          ['pe', 'Pé (ft)', 0.3048],
+          ['polegada', 'Polegada (in)', 0.0254]
+        ]
+      },
+      peso: {
+        nome: 'Peso',
+        base: 'quilograma',
+        unidades: [
+          ['quilograma', 'Quilograma (kg)', 1],
+          ['grama', 'Grama (g)', 0.001],
+          ['libra', 'Libra (lb)', 0.45359237],
+          ['onca', 'Onça (oz)', 0.028349523125]
+        ]
+      },
+      temperatura: {
+        nome: 'Temperatura',
+        unidades: [
+          ['celsius', 'Graus Celsius (°C)'],
+          ['fahrenheit', 'Graus Fahrenheit (°F)'],
+          ['kelvin', 'Kelvin (K)']
+        ]
+      },
+      volume: {
+        nome: 'Volume',
+        base: 'litro',
+        unidades: [
+          ['litro', 'Litro (L)', 1],
+          ['mililitro', 'Mililitro (mL)', 0.001],
+          ['galao', 'Galão (gal)', 3.78541],
+          ['xicara', 'Xícara', 0.24]
+        ]
+      },
+      area: {
+        nome: 'Área',
+        base: 'm2',
+        unidades: [
+          ['m2', 'Metro quadrado (m²)', 1],
+          ['km2', 'Quilômetro quadrado (km²)', 1000000],
+          ['hectare', 'Hectare (ha)', 10000],
+          ['acre', 'Acre', 4046.8564224],
+          ['pe2', 'Pé quadrado (ft²)', 0.09290304]
+        ]
+      },
+      velocidade: {
+        nome: 'Velocidade',
+        base: 'kmh',
+        unidades: [
+          ['kmh', 'Quilômetro por hora (km/h)', 1],
+          ['ms', 'Metro por segundo (m/s)', 3.6],
+          ['mph', 'Milha por hora (mph)', 1.609344],
+          ['no', 'Nó (kn)', 1.852]
+        ]
+      }
+    };
+
+    var selCategoria = document.getElementById('categoria');
+    var selDe = document.getElementById('de');
+    var selPara = document.getElementById('para');
+    var inputValor = document.getElementById('valor');
+    var inputResultado = document.getElementById('resultado');
+
+    function preencherUnidades() {
+      var cat = CATEGORIAS[selCategoria.value];
+      selDe.innerHTML = '';
+      selPara.innerHTML = '';
+      cat.unidades.forEach(function (u, i) {
+        var op1 = document.createElement('option');
+        op1.value = u[0];
+        op1.textContent = u[1];
+        selDe.appendChild(op1);
+        var op2 = document.createElement('option');
+        op2.value = u[0];
+        op2.textContent = u[1];
+        selPara.appendChild(op2);
+        if (i === 1) op2.selected = true; // "para" começa na 2ª unidade
+      });
+    }
+
+    function formatar(n) {
+      if (!isFinite(n)) return '';
+      if (n === 0) return '0';
+      if (Math.abs(n) < 0.0001) {
+        // número muito pequeno: notação científica curta, sem zeros à toa
+        return parseFloat(n.toExponential(4)).toString();
+      }
+      return parseFloat(n.toFixed(4)).toString();
+    }
+
+    function converterTemperatura(valor, de, para) {
+      var celsius;
+      if (de === 'celsius') celsius = valor;
+      else if (de === 'fahrenheit') celsius = (valor - 32) * 5 / 9;
+      else celsius = valor - 273.15; // kelvin
+      if (para === 'celsius') return celsius;
+      if (para === 'fahrenheit') return celsius * 9 / 5 + 32;
+      return celsius + 273.15; // kelvin
+    }
+
+    function converter() {
+      var texto = inputValor.value.trim().replace(',', '.');
+      var valor = parseFloat(texto);
+      if (texto === '' || isNaN(valor)) {
+        inputResultado.value = '';
+        return;
+      }
+      var cat = CATEGORIAS[selCategoria.value];
+      var de = selDe.value;
+      var para = selPara.value;
+      var resultado;
+      if (selCategoria.value === 'temperatura') {
+        resultado = converterTemperatura(valor, de, para);
+      } else {
+        var fatorDe, fatorPara;
+        cat.unidades.forEach(function (u) {
+          if (u[0] === de) fatorDe = u[2];
+          if (u[0] === para) fatorPara = u[2];
+        });
+        resultado = valor * fatorDe / fatorPara;
+      }
+      inputResultado.value = formatar(resultado);
+    }
+
+    selCategoria.addEventListener('change', function () {
+      preencherUnidades();
+      converter();
+    });
+    selDe.addEventListener('change', converter);
+    selPara.addEventListener('change', converter);
+    inputValor.addEventListener('input', converter);
+    document.getElementById('inverter').addEventListener('click', function () {
+      var tmp = selDe.value;
+      selDe.value = selPara.value;
+      selPara.value = tmp;
+      converter();
+    });
+
+    preencherUnidades();
+    converter();
+  </script>
+  <script src="/tema.js?v=22" defer></script>
+</body>
+</html>

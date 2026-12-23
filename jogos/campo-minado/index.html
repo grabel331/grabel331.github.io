@@ -1,0 +1,447 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Campo Minado</title>
+  <style>
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; }
+    body {
+      font-family: sans-serif;
+      background: #f7f7f2;
+      color: #111;
+      text-align: center;
+      overflow-x: hidden;
+    }
+    nav {
+      display: flex; align-items: center; justify-content: flex-start;
+      justify-content: safe center; flex-wrap: nowrap;
+      gap: 0; padding: 8px 0; background: #fff;
+      border-bottom: 2px solid #0b2545;
+      position: sticky; top: 0; z-index: 100;
+      overflow-x: auto; white-space: nowrap;
+    }
+    nav a {
+      color: #0b2545; text-decoration: none; font-family: 'Segoe UI', Arial, sans-serif; font-weight: 600;
+      line-height: 24px; font-size: 16px;
+      white-space: nowrap; flex-shrink: 0; margin: 0 10px;
+      padding: 4px 6px; border-radius: 3px;
+    }
+    nav a:hover { background-color: #e8eef5; }
+    nav { scrollbar-width: none; -ms-overflow-style: none; }
+    nav::-webkit-scrollbar { display: none; }
+    @media (max-width: 640px) {
+      nav a { font-size: 13px; padding: 3px 5px; margin: 0 6px; }
+    }
+    h1 { font-size: 1.15rem; margin: 0.6rem 0 0.3rem; }
+    .wrap { max-width: 700px; margin: 0 auto; padding: 0 0.5rem 1rem; }
+
+    /* painel: minas restantes, carinha, tempo */
+    .panel {
+      display: flex; align-items: center; justify-content: center;
+      gap: 0.75rem; margin: 0.2rem auto 0.5rem;
+      font-size: 1rem; line-height: 1.4;
+    }
+    .counter {
+      min-width: 3.2rem; padding: 0.15rem 0.5rem;
+      background: #111; color: #ff3b30; font-weight: bold;
+      font-family: 'Courier New', monospace; font-size: 1.15rem;
+      border-radius: 4px;
+    }
+    #face {
+      font-size: 1.7rem; line-height: 1; padding: 0.1rem 0.4rem;
+      background: #fff; border: 2px solid #0b2545; border-radius: 8px;
+      cursor: pointer; user-select: none; -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+    #face:active { background: #e8eef7; }
+
+    /* seletor de nível + novo jogo */
+    .toolbar {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: center;
+      gap: 0.25rem 0.65rem; margin: 0.2rem 0 0.5rem;
+      font-size: 0.85rem; color: #333; line-height: 1.4;
+    }
+    .toolbar select, .toolbar button {
+      font: inherit; font-size: 0.85rem; padding: 0.25rem 0.5rem;
+      border-radius: 6px; border: 1px solid #0b2545;
+      background: #fff; color: #0b2545; cursor: pointer;
+    }
+    .toolbar button { font-weight: bold; }
+    .toolbar button:hover, .toolbar select:hover { background: #e8eef7; }
+    .toolbar .seg { display: inline-flex; gap: 0.25rem; }
+    .toolbar .seg button.on { background: #0b2545; color: #fff; }
+
+    #status {
+      font-size: 0.9rem; min-height: 1.2em;
+      margin: 0.05rem 0 0.4rem; text-align: center;
+    }
+    #status.win { color: #1b6e2e; font-weight: bold; }
+    #status.lose { color: #b3261e; font-weight: bold; }
+
+    .board-wrap { overflow-x: auto; padding-bottom: 0.25rem; }
+    #board {
+      display: grid; gap: 0; margin: 0 auto;
+      width: max-content; max-width: 100%;
+      border: 3px solid #7b7b7b; background: #7b7b7b;
+    }
+    .cell {
+      width: 28px; height: 28px; padding: 0;
+      display: flex; align-items: center; justify-content: center;
+      background: #bdbdbd; border: 2px outset #fff;
+      font-family: 'Segoe UI', Arial, sans-serif;
+      font-size: 17px; font-weight: bold; line-height: 1;
+      cursor: pointer; user-select: none; -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent; touch-action: manipulation;
+    }
+    .cell.revealed {
+      background: #d9d9d9; border: 1px solid #9a9a9a; cursor: default;
+    }
+    .cell.mine-hit { background: #ff3b30; border: 1px solid #9a9a9a; }
+    .cell.flagged { font-size: 15px; }
+    .cell.n1 { color: #0000ff; }
+    .cell.n2 { color: #007b00; }
+    .cell.n3 { color: #ff0000; }
+    .cell.n4 { color: #00007b; }
+    .cell.n5 { color: #7b0000; }
+    .cell.n6 { color: #007b7b; }
+    .cell.n7 { color: #000000; }
+    .cell.n8 { color: #7b7b7b; }
+
+    .help { font-size: 0.8rem; color: #555; margin-top: 0.6rem; line-height: 1.5; }
+    @media (max-width: 640px) {
+      .cell { width: 30px; height: 30px; font-size: 18px; }
+    }
+  </style>
+</head>
+<body>
+  <nav>
+    <a href="https://gabrielpereira.net.eu.org/">Home</a>
+    <a href="https://gabrielpereira.net.eu.org/noticia">Notícias</a>
+    <a href="https://gabrielpereira.net.eu.org/mapa">Mapa</a>
+    <a href="https://gabrielpereira.net.eu.org/musica">Músicas</a>
+    <a href="https://gabrielpereira.net.eu.org/radio">Rádio</a>
+    <a href="https://gabrielpereira.net.eu.org/tempo">Tempo</a>
+    <a href="https://gabrielpereira.net.eu.org/jogos">Jogos</a>
+    <a href="https://gabrielpereira.net.eu.org/ferramentas">Ferramentas</a>
+    <a href="https://gabrielpereira.net.eu.org/sobre">Sobre</a>
+  </nav>
+
+  <div class="wrap">
+    <h1>Campo Minado</h1>
+
+    <div class="panel">
+      <span class="counter" id="mines-left">010</span>
+      <button id="face" type="button" title="Novo jogo" aria-label="Novo jogo">🙂</button>
+      <span class="counter" id="timer">000</span>
+    </div>
+
+    <div class="toolbar">
+      <span class="seg" id="levels">
+        <button type="button" data-level="facil" class="on">Fácil</button>
+        <button type="button" data-level="medio">Médio</button>
+        <button type="button" data-level="dificil">Difícil</button>
+      </span>
+      <button type="button" id="new-game">Novo jogo</button>
+    </div>
+
+    <div id="status">Clique numa célula para começar. Boa sorte!</div>
+
+    <div class="board-wrap">
+      <div id="board"></div>
+    </div>
+
+    <p class="help">
+      Clique para revelar. Clique direito (ou toque longo) para marcar bandeira 🚩.<br>
+      O número mostra quantas minas há ao redor. Revele todas as células sem mina para vencer.
+    </p>
+  </div>
+
+  <script>
+    'use strict';
+
+    var LEVELS = {
+      facil:   { rows: 9,  cols: 9,  mines: 10 },
+      medio:   { rows: 16, cols: 16, mines: 40 },
+      dificil: { rows: 16, cols: 30, mines: 99 }
+    };
+
+    var level = 'facil';
+    var rows = 0, cols = 0, totalMines = 0;
+    var mines = [];      // boolean por célula
+    var revealed = [];   // boolean por célula
+    var flagged = [];    // boolean por célula
+    var counts = [];     // nº de minas vizinhas
+    var started = false; // já houve a primeira jogada (minas geradas)
+    var over = false;
+    var revealedCount = 0;
+    var flagsUsed = 0;
+    var seconds = 0;
+    var timerId = null;
+    var longPressTimer = null;
+    var longPressFired = false;
+
+    var boardEl = document.getElementById('board');
+    var minesLeftEl = document.getElementById('mines-left');
+    var timerEl = document.getElementById('timer');
+    var faceEl = document.getElementById('face');
+    var statusEl = document.getElementById('status');
+
+    function idx(r, c) { return r * cols + c; }
+
+    function neighbours(r, c) {
+      var out = [];
+      for (var dr = -1; dr <= 1; dr++) {
+        for (var dc = -1; dc <= 1; dc++) {
+          if (dr === 0 && dc === 0) continue;
+          var nr = r + dr, nc = c + dc;
+          if (nr >= 0 && nr < rows && nc >= 0 && nc < cols) out.push([nr, nc]);
+        }
+      }
+      return out;
+    }
+
+    function pad3(n) {
+      if (n < 0) n = 0;
+      if (n > 999) n = 999;
+      return ('00' + n).slice(-3);
+    }
+
+    function updateCounters() {
+      minesLeftEl.textContent = pad3(totalMines - flagsUsed);
+      timerEl.textContent = pad3(seconds);
+    }
+
+    function setFace(f) { faceEl.textContent = f; }
+
+    function setStatus(msg, cls) {
+      statusEl.textContent = msg;
+      statusEl.className = cls || '';
+    }
+
+    function startTimer() {
+      if (timerId !== null) return;
+      timerId = setInterval(function () {
+        seconds++;
+        if (seconds > 999) seconds = 999;
+        timerEl.textContent = pad3(seconds);
+      }, 1000);
+    }
+
+    function stopTimer() {
+      if (timerId !== null) { clearInterval(timerId); timerId = null; }
+    }
+
+    // Gera as minas depois da primeira jogada, garantindo que a célula
+    // clicada (e seus vizinhos) nunca tenham mina.
+    function placeMines(safeR, safeC) {
+      var safe = {};
+      safe[idx(safeR, safeC)] = true;
+      neighbours(safeR, safeC).forEach(function (p) { safe[idx(p[0], p[1])] = true; });
+
+      var placed = 0;
+      while (placed < totalMines) {
+        var r = Math.floor(Math.random() * rows);
+        var c = Math.floor(Math.random() * cols);
+        var i = idx(r, c);
+        if (mines[i] || safe[i]) continue;
+        mines[i] = true;
+        placed++;
+      }
+      // conta minas vizinhas de cada célula
+      for (var r2 = 0; r2 < rows; r2++) {
+        for (var c2 = 0; c2 < cols; c2++) {
+          var n = 0;
+          neighbours(r2, c2).forEach(function (p) {
+            if (mines[idx(p[0], p[1])]) n++;
+          });
+          counts[idx(r2, c2)] = n;
+        }
+      }
+    }
+
+    function buildBoard() {
+      boardEl.innerHTML = '';
+      boardEl.style.gridTemplateColumns = 'repeat(' + cols + ', auto)';
+      for (var r = 0; r < rows; r++) {
+        for (var c = 0; c < cols; c++) {
+          var b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'cell';
+          b.dataset.r = r;
+          b.dataset.c = c;
+          b.setAttribute('aria-label', 'Célula ' + (r + 1) + ', ' + (c + 1));
+          b.addEventListener('click', onCellClick);
+          b.addEventListener('contextmenu', onCellRightClick);
+          b.addEventListener('touchstart', onTouchStart, { passive: false });
+          b.addEventListener('touchend', onTouchEnd);
+          b.addEventListener('touchmove', onTouchMove);
+          boardEl.appendChild(b);
+        }
+      }
+    }
+
+    function cellEl(r, c) {
+      return boardEl.children[idx(r, c)];
+    }
+
+    function newGame() {
+      var cfg = LEVELS[level];
+      rows = cfg.rows; cols = cfg.cols; totalMines = cfg.mines;
+      var n = rows * cols;
+      mines = new Array(n).fill(false);
+      revealed = new Array(n).fill(false);
+      flagged = new Array(n).fill(false);
+      counts = new Array(n).fill(0);
+      started = false;
+      over = false;
+      revealedCount = 0;
+      flagsUsed = 0;
+      seconds = 0;
+      stopTimer();
+      updateCounters();
+      setFace('🙂');
+      setStatus('Clique numa célula para começar. Boa sorte!');
+      buildBoard();
+    }
+
+    function reveal(r, c) {
+      var i = idx(r, c);
+      if (revealed[i] || flagged[i] || over) return;
+      revealed[i] = true;
+      revealedCount++;
+      var el = cellEl(r, c);
+      el.classList.add('revealed');
+      if (mines[i]) {
+        el.textContent = '💣';
+        el.classList.add('mine-hit');
+        gameOver(false, r, c);
+        return;
+      }
+      var n = counts[i];
+      if (n > 0) {
+        el.textContent = String(n);
+        el.classList.add('n' + n);
+      } else {
+        // célula vazia: revela os vizinhos em cascata
+        neighbours(r, c).forEach(function (p) { reveal(p[0], p[1]); });
+      }
+      if (revealedCount === rows * cols - totalMines) {
+        gameOver(true);
+      }
+    }
+
+    function toggleFlag(r, c) {
+      var i = idx(r, c);
+      if (revealed[i] || over) return;
+      if (!started) {
+        // bandeira antes da primeira revelação: só marca, sem gerar minas
+      }
+      flagged[i] = !flagged[i];
+      flagsUsed += flagged[i] ? 1 : -1;
+      var el = cellEl(r, c);
+      el.textContent = flagged[i] ? '🚩' : '';
+      el.classList.toggle('flagged', flagged[i]);
+      updateCounters();
+    }
+
+    function gameOver(won, hitR, hitC) {
+      over = true;
+      stopTimer();
+      if (won) {
+        setFace('😎');
+        setStatus('Você venceu! Parabéns! 🎉', 'win');
+        // marca as minas restantes com bandeira
+        for (var r = 0; r < rows; r++) {
+          for (var c = 0; c < cols; c++) {
+            var i = idx(r, c);
+            if (mines[i] && !flagged[i]) {
+              flagged[i] = true;
+              flagsUsed++;
+              var el = cellEl(r, c);
+              el.textContent = '🚩';
+              el.classList.add('flagged');
+            }
+          }
+        }
+        updateCounters();
+      } else {
+        setFace('😵');
+        setStatus('Boom! Você clicou numa mina. Tente de novo!', 'lose');
+        // revela todas as minas
+        for (var r2 = 0; r2 < rows; r2++) {
+          for (var c2 = 0; c2 < cols; c2++) {
+            var j = idx(r2, c2);
+            if (!mines[j]) continue;
+            var el2 = cellEl(r2, c2);
+            if (flagged[j]) {
+              if (r2 === hitR && c2 === hitC) {
+                el2.textContent = '💣';
+                el2.classList.add('mine-hit');
+              }
+              continue;
+            }
+            if (r2 === hitR && c2 === hitC) continue; // já mostrada em reveal()
+            el2.textContent = '💣';
+            el2.classList.add('revealed');
+          }
+        }
+      }
+    }
+
+    function onCellClick(e) {
+      if (longPressFired) { longPressFired = false; return; }
+      var r = parseInt(e.currentTarget.dataset.r, 10);
+      var c = parseInt(e.currentTarget.dataset.c, 10);
+      if (over) return;
+      if (flagged[idx(r, c)]) return;
+      if (!started) {
+        placeMines(r, c);
+        started = true;
+        startTimer();
+      }
+      reveal(r, c);
+    }
+
+    function onCellRightClick(e) {
+      e.preventDefault();
+      var r = parseInt(e.currentTarget.dataset.r, 10);
+      var c = parseInt(e.currentTarget.dataset.c, 10);
+      toggleFlag(r, c);
+    }
+
+    // Toque longo no celular = bandeira
+    function onTouchStart(e) {
+      longPressFired = false;
+      var target = e.currentTarget;
+      clearTimeout(longPressTimer);
+      longPressTimer = setTimeout(function () {
+        longPressFired = true;
+        var r = parseInt(target.dataset.r, 10);
+        var c = parseInt(target.dataset.c, 10);
+        toggleFlag(r, c);
+      }, 450);
+    }
+    function onTouchEnd() { clearTimeout(longPressTimer); }
+    function onTouchMove() { clearTimeout(longPressTimer); }
+
+    document.getElementById('new-game').addEventListener('click', newGame);
+    faceEl.addEventListener('click', newGame);
+
+    document.getElementById('levels').addEventListener('click', function (e) {
+      var btn = e.target.closest('button[data-level]');
+      if (!btn) return;
+      level = btn.dataset.level;
+      var btns = document.querySelectorAll('#levels button');
+      for (var i = 0; i < btns.length; i++) {
+        btns[i].classList.toggle('on', btns[i] === btn);
+      }
+      newGame();
+    });
+
+    newGame();
+  </script>
+  <script src="/tema.js?v=22" defer></script>
+</body>
+</html>

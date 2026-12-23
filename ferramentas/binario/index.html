@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Texto ↔ Binário</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: 'Segoe UI', Arial, sans-serif; background: #fff; color: #0b2545; }
+
+  /* Nav padrão do site */
+  nav {
+    display: flex;
+    align-items: center;
+    height: 50px;
+    background: #fff;
+    border-bottom: 2px solid #0b2545;
+    overflow-x: auto;
+    white-space: nowrap;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+  nav::-webkit-scrollbar { display: none; }
+  nav a {
+    flex-shrink: 0;
+    font-family: 'Segoe UI', Arial, sans-serif;
+    font-size: 16px;
+    font-weight: 600;
+    color: #0b2545;
+    text-decoration: none;
+    padding: 4px 6px;
+    margin: 0 10px;
+    border-radius: 3px;
+    white-space: nowrap;
+  }
+  nav a:hover { background: #e8eef5; }
+  @media (max-width: 640px) {
+    nav { height: 48px; }
+    nav a { font-size: 13px; padding: 3px 5px; margin: 0 6px; }
+  }
+
+  main { max-width: 640px; margin: 0 auto; padding: 24px 16px 40px; }
+  h1 { font-size: 24px; margin-bottom: 6px; }
+  p.sub { font-size: 14px; color: #444; margin-bottom: 20px; line-height: 1.5; }
+
+  /* Cartão de explicação */
+  .explica {
+    background: #f2f5f8;
+    border: 1px solid #dbe7f3;
+    border-left: 4px solid #0b2545;
+    border-radius: 10px;
+    padding: 14px 16px;
+    margin-bottom: 22px;
+    font-size: 14px;
+    line-height: 1.6;
+    box-shadow: 0 2px 6px rgba(11, 37, 69, 0.08);
+  }
+  .explica strong { color: #0b2545; }
+  .explica code {
+    font-family: 'Consolas', 'Courier New', monospace;
+    font-size: 13px;
+    background: #fff;
+    border: 1px solid #dbe7f3;
+    border-radius: 4px;
+    padding: 1px 5px;
+  }
+
+  /* Cartões dos campos */
+  .cartao {
+    background: #fff;
+    border: 1px solid #dbe7f3;
+    border-radius: 12px;
+    padding: 16px;
+    margin-bottom: 16px;
+    box-shadow: 0 2px 8px rgba(11, 37, 69, 0.08);
+  }
+  .cartao h2 { font-size: 16px; margin-bottom: 8px; }
+  .cartao h2 .icone {
+    display: inline-block;
+    width: 26px; height: 26px;
+    line-height: 26px;
+    text-align: center;
+    background: #0b2545;
+    color: #fff;
+    border-radius: 6px;
+    font-size: 13px;
+    margin-right: 6px;
+    vertical-align: middle;
+  }
+  textarea {
+    width: 100%;
+    min-height: 110px;
+    resize: vertical;
+    font-family: 'Segoe UI', Arial, sans-serif;
+    font-size: 16px;
+    color: #0b2545;
+    padding: 12px;
+    border: 1px solid #0b2545;
+    border-radius: 8px;
+    background: #fff;
+    outline: none;
+    line-height: 1.5;
+  }
+  textarea:focus { box-shadow: 0 0 0 2px #dbe7f3; }
+  textarea.mono {
+    font-family: 'Consolas', 'Courier New', monospace;
+    font-size: 15px;
+    word-break: break-all;
+  }
+
+  /* Botões */
+  .botoes { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
+  button {
+    font-family: 'Segoe UI', Arial, sans-serif;
+    font-size: 15px;
+    font-weight: 600;
+    padding: 11px 18px;
+    border-radius: 8px;
+    cursor: pointer;
+    border: none;
+  }
+  button.primario { background: #0b2545; color: #fff; flex: 1; min-width: 200px; }
+  button.primario:hover { background: #143a6b; }
+  button.secundario {
+    background: #fff;
+    color: #0b2545;
+    border: 1px solid #0b2545;
+  }
+  button.secundario:hover { background: #e8eef5; }
+  button:active { transform: translateY(1px); }
+
+  /* Seta entre os cartões */
+  .seta {
+    text-align: center;
+    font-size: 26px;
+    color: #0b2545;
+    line-height: 1;
+    margin: 2px 0 14px;
+  }
+  .seta span { display: block; font-size: 11px; font-weight: 600; letter-spacing: 1px; text-transform: uppercase; color: #5a6b7d; margin-top: 2px; }
+
+  /* Mensagem de status / erro */
+  #msg {
+    display: none;
+    margin-top: 14px;
+    padding: 10px 14px;
+    border-radius: 8px;
+    font-size: 14px;
+    line-height: 1.5;
+  }
+  #msg.ok { display: block; background: #e6f4ea; color: #137333; border: 1px solid #a8dab5; }
+  #msg.erro { display: block; background: #fce8e6; color: #a50e0e; border: 1px solid #f5a9a2; }
+
+  .rodape { text-align: center; margin-top: 8px; }
+  .rodape button { min-width: 160px; }
+</style>
+</head>
+<body>
+  <nav>
+    <a href="https://gabrielpereira.net.eu.org/">Home</a>
+    <a href="https://gabrielpereira.net.eu.org/noticia">Notícias</a>
+    <a href="https://gabrielpereira.net.eu.org/mapa">Mapa</a>
+    <a href="https://gabrielpereira.net.eu.org/musica">Músicas</a>
+    <a href="https://gabrielpereira.net.eu.org/radio">Rádio</a>
+    <a href="https://gabrielpereira.net.eu.org/tempo">Tempo</a>
+    <a href="https://gabrielpereira.net.eu.org/jogos">Jogos</a>
+    <a href="https://gabrielpereira.net.eu.org/ferramentas">Ferramentas</a>
+    <a href="https://gabrielpereira.net.eu.org/sobre">Sobre</a>
+  </nav>
+
+  <main>
+    <h1>Texto ↔ Binário</h1>
+    <p class="sub">Converta qualquer texto para código binário (0 e 1) e de volta — nos dois sentidos.</p>
+
+    <div class="explica">
+      <strong>Como funciona:</strong> o computador só entende 0 e 1. Cada letra vira um grupo
+      de 8 bits (um byte). Por exemplo, a letra <strong>A</strong> é o número 65, que em
+      binário é <code>01000001</code>. Letras com acento, como <strong>ç</strong> ou
+      <strong>é</strong>, usam mais de um byte (UTF-8) — por isso viram dois grupos de 8 bits.
+    </div>
+
+    <section class="cartao">
+      <h2><span class="icone">Aa</span> Texto comum</h2>
+      <textarea id="texto" placeholder="Digite o texto aqui... Ex.: Olá, mundo!" spellcheck="false"></textarea>
+      <div class="botoes">
+        <button type="button" class="primario" id="paraBinario">Converter para binário &#8595;</button>
+        <button type="button" class="secundario" id="copiarTexto">Copiar</button>
+      </div>
+    </section>
+
+    <div class="seta" aria-hidden="true">&#8597;<span>nos dois sentidos</span></div>
+
+    <section class="cartao">
+      <h2><span class="icone">01</span> Binário</h2>
+      <textarea id="binario" class="mono" placeholder="Digite o binário aqui... Ex.: 01000001 01101100 01100001" spellcheck="false"></textarea>
+      <div class="botoes">
+        <button type="button" class="primario" id="paraTexto">Converter para texto &#8593;</button>
+        <button type="button" class="secundario" id="copiarBinario">Copiar</button>
+      </div>
+    </section>
+
+    <p id="msg" role="status"></p>
+
+    <div class="rodape">
+      <button type="button" class="secundario" id="limpar">Limpar os dois campos</button>
+    </div>
+  </main>
+
+  <script>
+    var campoTexto = document.getElementById('texto');
+    var campoBinario = document.getElementById('binario');
+    var msg = document.getElementById('msg');
+
+    var encoder = new TextEncoder();
+    var decoder = new TextDecoder('utf-8', { fatal: true });
+
+    function mostrarMsg(texto, tipo) {
+      msg.textContent = texto;
+      msg.className = tipo;
+    }
+    function esconderMsg() {
+      msg.textContent = '';
+      msg.className = '';
+    }
+
+    function textoParaBinario(texto) {
+      var bytes = encoder.encode(texto);
+      var partes = [];
+      for (var i = 0; i < bytes.length; i++) {
+        partes.push(bytes[i].toString(2).padStart(8, '0'));
+      }
+      return partes.join(' ');
+    }
+
+    function binarioParaTexto(bin) {
+      // Remove tudo que não for 0 ou 1 (espaços, quebras de linha, etc.)
+      var limpo = bin.replace(/[^01]/g, '');
+      if (limpo.length === 0) return '';
+      if (limpo.length % 8 !== 0) {
+        throw new Error('O binário precisa ter grupos de 8 bits. Faltam ' + (8 - limpo.length % 8) + ' bit(s) no final.');
+      }
+      var bytes = new Uint8Array(limpo.length / 8);
+      for (var i = 0; i < bytes.length; i++) {
+        bytes[i] = parseInt(limpo.slice(i * 8, i * 8 + 8), 2);
+      }
+      return decoder.decode(bytes);
+    }
+
+    function copiar(campo, nome) {
+      var valor = campo.value;
+      if (!valor) { mostrarMsg('Nada para copiar: o campo ' + nome + ' está vazio.', 'erro'); return; }
+      function feito() { mostrarMsg('Copiado: ' + nome + '.', 'ok'); }
+      function falhou() { mostrarMsg('Não foi possível copiar automaticamente. Selecione o texto e copie manualmente.', 'erro'); }
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(valor).then(feito, function () {
+          campo.select();
+          try { document.execCommand('copy'); feito(); } catch (e) { falhou(); }
+        });
+      } else {
+        campo.select();
+        try { document.execCommand('copy'); feito(); } catch (e) { falhou(); }
+      }
+    }
+
+    document.getElementById('paraBinario').addEventListener('click', function () {
+      esconderMsg();
+      if (!campoTexto.value) { mostrarMsg('Digite um texto no campo de cima primeiro.', 'erro'); return; }
+      campoBinario.value = textoParaBinario(campoTexto.value);
+      mostrarMsg('Convertido para binário.', 'ok');
+    });
+
+    document.getElementById('paraTexto').addEventListener('click', function () {
+      esconderMsg();
+      if (!campoBinario.value.trim()) { mostrarMsg('Digite o binário no campo de baixo primeiro.', 'erro'); return; }
+      try {
+        campoTexto.value = binarioParaTexto(campoBinario.value);
+        mostrarMsg('Convertido para texto.', 'ok');
+      } catch (e) {
+        mostrarMsg('Binário inválido: ' + e.message, 'erro');
+      }
+    });
+
+    document.getElementById('copiarTexto').addEventListener('click', function () {
+      copiar(campoTexto, 'texto');
+    });
+    document.getElementById('copiarBinario').addEventListener('click', function () {
+      copiar(campoBinario, 'binário');
+    });
+
+    document.getElementById('limpar').addEventListener('click', function () {
+      campoTexto.value = '';
+      campoBinario.value = '';
+      esconderMsg();
+      campoTexto.focus();
+    });
+  </script>
+  <script src="/tema.js?v=22" defer></script>
+</body>
+</html>

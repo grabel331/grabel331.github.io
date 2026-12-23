@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Calendário</title>
+  <style>
+    * { box-sizing: border-box; }
+    html, body {
+      height: 100%;
+      margin: 0;
+      padding: 0;
+    }
+    body {
+      font-family: 'Segoe UI', Arial, sans-serif;
+      background: #f4f6f9;
+      color: #0b2545;
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      height: 100dvh;
+      overflow: hidden;
+    }
+
+    /* Nav padrão do site */
+    nav {
+      width: 100vw;
+      margin-left: calc(50% - 50vw);
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background: #fff;
+      padding: 0.5rem 0;
+      border-bottom: 2px solid #0b2545;
+      display: flex;
+      justify-content: flex-start;
+      justify-content: safe center;
+      overflow-x: auto;
+      white-space: nowrap;
+      scrollbar-width: none;
+      flex-shrink: 0;
+    }
+    nav::-webkit-scrollbar { display: none; }
+    nav a {
+      margin: 0 10px;
+      color: #0b2545;
+      text-decoration: none;
+      font-family: 'Segoe UI', Arial, sans-serif;
+      font-size: 16px;
+      font-weight: 600;
+      line-height: 24px;
+      white-space: nowrap;
+      flex-shrink: 0;
+      padding: 4px 6px;
+      border-radius: 3px;
+    }
+    nav a:hover { background-color: #e8eef5; }
+
+    /* Cabeçalho do calendário: mês/ano + setas */
+    .cal-head {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      padding: 10px 8px 8px;
+      flex-shrink: 0;
+    }
+    .cal-head h1 {
+      margin: 0;
+      font-size: 24px;
+      font-weight: 700;
+      text-transform: capitalize;
+      min-width: 220px;
+      text-align: center;
+    }
+    .nav-btn {
+      font-family: 'Segoe UI', Arial, sans-serif;
+      font-size: 26px;
+      font-weight: 700;
+      line-height: 1;
+      color: #0b2545;
+      background: #fff;
+      border: 2px solid #0b2545;
+      border-radius: 8px;
+      width: 42px;
+      height: 42px;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .nav-btn:hover { background: #e8eef5; }
+    .nav-btn:active { transform: scale(0.95); }
+    .today-btn {
+      font-family: 'Segoe UI', Arial, sans-serif;
+      font-size: 14px;
+      font-weight: 600;
+      color: #fff;
+      background: #0b2545;
+      border: 2px solid #0b2545;
+      border-radius: 8px;
+      padding: 0 14px;
+      height: 42px;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .today-btn:hover { background: #143a66; }
+    .save-status {
+      font-size: 12px;
+      color: #5a6b80;
+      min-width: 64px;
+      text-align: left;
+      flex-shrink: 0;
+    }
+
+    /* Linha dos dias da semana */
+    .weekdays {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      flex-shrink: 0;
+      padding: 0 8px;
+    }
+    .weekdays div {
+      text-align: center;
+      font-size: 13px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: #0b2545;
+      padding: 6px 0;
+      border: 1px solid transparent;
+    }
+    .weekdays div.fds { color: #8a97a8; }
+
+    /* Grade do mês: uma única grade contínua ocupando a tela toda */
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      grid-template-rows: repeat(6, 1fr);
+      flex: 1;
+      min-height: 0;
+      padding: 0 8px 8px;
+    }
+    .cell {
+      border: 1px solid #c9d3e0;
+      background: #fff;
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      min-height: 0;
+      overflow: hidden;
+    }
+    .cell.fds { background: #f0f3f7; }
+    .cell.outro-mes { background: #e9edf2; }
+    .cell.outro-mes.fds { background: #e4e8ee; }
+    .cell.hoje {
+      background: #e3ecf7;
+      border: 2px solid #0b2545;
+    }
+    .dia {
+      font-size: 12px;
+      font-weight: 700;
+      line-height: 1;
+      padding: 5px 6px 2px;
+      flex-shrink: 0;
+      user-select: none;
+    }
+    .cell.hoje .dia {
+      color: #fff;
+      background: #0b2545;
+      border-radius: 50%;
+      width: 22px;
+      height: 22px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 3px 0 0 3px;
+      padding: 0;
+    }
+    .cell.outro-mes .dia { color: #9aa7b8; }
+    .cell textarea {
+      flex: 1;
+      min-height: 0;
+      width: 100%;
+      border: none;
+      outline: none;
+      resize: none;
+      background: transparent;
+      font-family: 'Segoe UI', Arial, sans-serif;
+      font-size: 13px;
+      line-height: 1.35;
+      color: #0b2545;
+      padding: 2px 6px 4px;
+      overflow-y: auto;
+    }
+    .cell textarea::placeholder { color: #b6c0cd; }
+    .cell textarea:focus { background: rgba(11, 37, 69, 0.04); }
+
+    @media (max-width: 600px) {
+      .cal-head h1 { font-size: 18px; min-width: 0; flex: 1; }
+      .nav-btn { width: 36px; height: 36px; font-size: 22px; }
+      .today-btn { height: 36px; padding: 0 10px; font-size: 13px; }
+      .save-status { display: none; }
+      .weekdays div { font-size: 11px; padding: 4px 0; }
+      .dia { font-size: 11px; padding: 4px 4px 1px; }
+      .cell.hoje .dia { width: 19px; height: 19px; margin: 2px 0 0 2px; }
+      .cell textarea { font-size: 11px; padding: 1px 3px 3px; }
+      .grid, .weekdays { padding-left: 4px; padding-right: 4px; }
+      .grid { padding-bottom: 4px; }
+    }
+  </style>
+</head>
+<body>
+  <nav>
+    <a href="https://gabrielpereira.net.eu.org/">Home</a>
+    <a href="https://gabrielpereira.net.eu.org/noticia">Notícias</a>
+    <a href="https://gabrielpereira.net.eu.org/mapa">Mapa</a>
+    <a href="https://gabrielpereira.net.eu.org/musica">Músicas</a>
+    <a href="https://gabrielpereira.net.eu.org/radio">Rádio</a>
+    <a href="https://gabrielpereira.net.eu.org/tempo">Tempo</a>
+    <a href="https://gabrielpereira.net.eu.org/jogos">Jogos</a>
+    <a href="https://gabrielpereira.net.eu.org/ferramentas">Ferramentas</a>
+    <a href="https://gabrielpereira.net.eu.org/sobre">Sobre</a>
+  </nav>
+
+  <div class="cal-head">
+    <button class="nav-btn" id="btn-prev" type="button" aria-label="Mês anterior">&#8249;</button>
+    <h1 id="mes-ano"></h1>
+    <button class="nav-btn" id="btn-next" type="button" aria-label="Próximo mês">&#8250;</button>
+    <button class="today-btn" id="btn-hoje" type="button">Hoje</button>
+    <span class="save-status" id="save-status"></span>
+  </div>
+
+  <div class="weekdays" id="weekdays"></div>
+  <div class="grid" id="grid"></div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      var MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho',
+                   'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
+      var DIAS_SEMANA = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
+      var PREFIXO = 'gp-calendario:';
+
+      var hoje = new Date();
+      var anoAtual = hoje.getFullYear();
+      var mesAtual = hoje.getMonth();
+      var diaAtual = hoje.getDate();
+
+      var anoVisivel = anoAtual;
+      var mesVisivel = mesAtual;
+
+      var elTitulo = document.getElementById('mes-ano');
+      var elGrid = document.getElementById('grid');
+      var elStatus = document.getElementById('save-status');
+      var timerSalvar = null;
+
+      function chaveData(ano, mes, dia) {
+        var m = String(mes + 1).padStart(2, '0');
+        var d = String(dia).padStart(2, '0');
+        return PREFIXO + ano + '-' + m + '-' + d;
+      }
+
+      function carregar(ano, mes, dia) {
+        try {
+          var v = localStorage.getItem(chaveData(ano, mes, dia));
+          return v === null ? '' : v;
+        } catch (e) {
+          return '';
+        }
+      }
+
+      function salvar(ano, mes, dia, texto) {
+        try {
+          if (texto === '') {
+            localStorage.removeItem(chaveData(ano, mes, dia));
+          } else {
+            localStorage.setItem(chaveData(ano, mes, dia), texto);
+          }
+          mostrarStatus('Salvo');
+        } catch (e) {
+          mostrarStatus('Não salvou');
+        }
+      }
+
+      function mostrarStatus(texto) {
+        elStatus.textContent = texto;
+        clearTimeout(timerSalvar);
+        timerSalvar = setTimeout(function () { elStatus.textContent = ''; }, 1500);
+      }
+
+      function montarCabecalhoSemana() {
+        var el = document.getElementById('weekdays');
+        el.innerHTML = '';
+        DIAS_SEMANA.forEach(function (nome, i) {
+          var d = document.createElement('div');
+          d.textContent = nome;
+          if (i === 0 || i === 6) d.className = 'fds';
+          el.appendChild(d);
+        });
+      }
+
+      function renderizar() {
+        elTitulo.textContent = MESES[mesVisivel] + ' de ' + anoVisivel;
+
+        var primeiroDia = new Date(anoVisivel, mesVisivel, 1).getDay();
+        var diasNoMes = new Date(anoVisivel, mesVisivel + 1, 0).getDate();
+        var diasMesAnterior = new Date(anoVisivel, mesVisivel, 0).getDate();
+
+        elGrid.innerHTML = '';
+
+        for (var i = 0; i < 42; i++) {
+          var dia, mes, ano, outroMes = false;
+
+          if (i < primeiroDia) {
+            dia = diasMesAnterior - primeiroDia + 1 + i;
+            mes = mesVisivel - 1;
+            ano = anoVisivel;
+            if (mes < 0) { mes = 11; ano = anoVisivel - 1; }
+            outroMes = true;
+          } else if (i < primeiroDia + diasNoMes) {
+            dia = i - primeiroDia + 1;
+            mes = mesVisivel;
+            ano = anoVisivel;
+          } else {
+            dia = i - primeiroDia - diasNoMes + 1;
+            mes = mesVisivel + 1;
+            ano = anoVisivel;
+            if (mes > 11) { mes = 0; ano = anoVisivel + 1; }
+            outroMes = true;
+          }
+
+          var diaSemana = new Date(ano, mes, dia).getDay();
+          var ehHoje = (ano === anoAtual && mes === mesAtual && dia === diaAtual);
+
+          var celula = document.createElement('div');
+          celula.className = 'cell'
+            + ((diaSemana === 0 || diaSemana === 6) ? ' fds' : '')
+            + (outroMes ? ' outro-mes' : '')
+            + (ehHoje ? ' hoje' : '');
+
+          var num = document.createElement('div');
+          num.className = 'dia';
+          num.textContent = dia;
+          celula.appendChild(num);
+
+          var area = document.createElement('textarea');
+          area.value = carregar(ano, mes, dia);
+          area.setAttribute('aria-label', 'Anotações de ' + dia + ' de ' + MESES[mes] + ' de ' + ano);
+          area.placeholder = '';
+          area.spellcheck = false;
+          (function (a, m, d, campo) {
+            var t = null;
+            campo.addEventListener('input', function () {
+              mostrarStatus('Salvando...');
+              clearTimeout(t);
+              t = setTimeout(function () { salvar(a, m, d, campo.value); }, 400);
+            });
+            campo.addEventListener('change', function () { salvar(a, m, d, campo.value); });
+          })(ano, mes, dia, area);
+          celula.appendChild(area);
+
+          elGrid.appendChild(celula);
+        }
+      }
+
+      function irMes(delta) {
+        mesVisivel += delta;
+        if (mesVisivel < 0) { mesVisivel = 11; anoVisivel--; }
+        if (mesVisivel > 11) { mesVisivel = 0; anoVisivel++; }
+        renderizar();
+      }
+
+      document.getElementById('btn-prev').addEventListener('click', function () { irMes(-1); });
+      document.getElementById('btn-next').addEventListener('click', function () { irMes(1); });
+      document.getElementById('btn-hoje').addEventListener('click', function () {
+        anoVisivel = anoAtual;
+        mesVisivel = mesAtual;
+        renderizar();
+      });
+
+      montarCabecalhoSemana();
+      renderizar();
+    })();
+  </script>
+  <script src="/tema.js?v=22" defer></script>
+</body>
+</html>

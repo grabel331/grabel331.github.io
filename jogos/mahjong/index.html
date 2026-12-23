@@ -1,0 +1,633 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Mahjong</title>
+  <style>
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; }
+    body {
+      font-family: sans-serif;
+      background: #f7f7f2;
+      color: #111;
+      text-align: center;
+      overflow-x: hidden;
+    }
+    /* nav padrão do site */
+    nav {
+      display: flex; align-items: center; justify-content: flex-start;
+      justify-content: safe center; flex-wrap: nowrap;
+      gap: 0; padding: 8px 0; background: #fff;
+      border-bottom: 2px solid #0b2545;
+      position: sticky; top: 0; z-index: 100;
+      overflow-x: auto; white-space: nowrap;
+      scrollbar-width: none; -ms-overflow-style: none;
+    }
+    nav::-webkit-scrollbar { display: none; }
+    nav a {
+      color: #0b2545; text-decoration: none; font-family: 'Segoe UI', Arial, sans-serif; font-weight: 600;
+      line-height: 24px; font-size: 16px;
+      white-space: nowrap; flex-shrink: 0; margin: 0 10px;
+      padding: 4px 6px; border-radius: 3px;
+    }
+    nav a:hover { background-color: #e8eef5; }
+    @media (max-width: 640px) {
+      nav a { font-size: 13px; padding: 3px 5px; margin: 0 6px; }
+    }
+    h1 { font-size: 1.15rem; margin: 0.5rem 0 0.2rem; }
+    .wrap { max-width: 860px; margin: 0 auto; padding: 0 0.5rem 1rem; }
+    .toolbar {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: center;
+      gap: 0.25rem 0.65rem; margin: 0.2rem 0 0.35rem;
+      font-size: 0.8rem; color: #333; line-height: 1.4;
+    }
+    .toolbar button {
+      font: inherit; font-size: 0.8rem; padding: 0.25rem 0.7rem;
+      border-radius: 6px; border: 1px solid #0b2545;
+      background: #fff; color: #0b2545; cursor: pointer; font-weight: bold;
+      -webkit-tap-highlight-color: transparent; touch-action: manipulation;
+    }
+    .toolbar button.primary { background: #0b2545; color: #fff; }
+    .toolbar button:hover { background: #e8eef7; }
+    .toolbar button.primary:hover { background: #143a6b; }
+    .toolbar button.attention { background: #ffe9a8; border-color: #b8860b; }
+    .toolbar .hud { white-space: nowrap; }
+    .toolbar .hud b { font-size: 0.9rem; }
+    #status {
+      font-size: 0.85rem; min-height: 1.2em;
+      margin: 0.05rem 0 0.4rem; text-align: center;
+    }
+    #status.win { color: #1b6e2e; font-weight: bold; }
+    #status.stuck { color: #a33; font-weight: bold; }
+    .help { font-size: 0.78rem; color: #555; margin: 0 0 0.5rem; }
+    #table {
+      background: #2f6b3a;
+      background: linear-gradient(160deg, #35794a, #275c33);
+      border-radius: 12px;
+      padding: 10px 6px;
+      margin: 0 auto;
+      width: min(96vw, 840px);
+      box-shadow: inset 0 0 24px rgba(0,0,0,.35);
+    }
+    #board { position: relative; margin: 0 auto; }
+    .tile {
+      position: absolute;
+      border: 1px solid #a08c5f;
+      border-radius: 4px;
+      background: linear-gradient(180deg, #fffdf4, #f3ecd8);
+      box-shadow: 2px 3px 0 rgba(0,0,0,.45);
+      cursor: pointer;
+      padding: 0;
+      display: flex; align-items: center; justify-content: center;
+      -webkit-tap-highlight-color: transparent; touch-action: manipulation;
+      transition: opacity .15s, filter .15s, transform .12s;
+      user-select: none; -webkit-user-select: none;
+    }
+    .tile .face {
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      line-height: 1; width: 100%; height: 100%;
+    }
+    .tile .big { font-size: calc(var(--tw, 40px) * 0.52); font-weight: bold; color: #1c2733; }
+    .tile .sub { font-size: calc(var(--tw, 40px) * 0.3); color: #c0392b; font-weight: bold; margin-top: 1px; }
+    .tile .wind { color: #1a3a6b; }
+    .tile .dr-red { color: #c0392b; }
+    .tile .dr-green { color: #1e8449; }
+    .tile .flower { color: #8e44ad; }
+    .tile .flower .sub { color: #8e44ad; }
+    .tile .season { color: #b9770e; }
+    .tile .dots {
+      display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(3, 1fr);
+      width: 78%; height: 78%;
+    }
+    .tile .dots .cell { display: flex; align-items: center; justify-content: center; }
+    .tile .dots .dot { font-size: calc(var(--tw, 40px) * 0.26); line-height: 1; }
+    .tile .dots .stick {
+      width: 22%; height: 82%; border-radius: 2px;
+      background: linear-gradient(90deg, #27ae60, #1e8449);
+      box-shadow: inset 0 0 1px rgba(0,0,0,.4);
+    }
+    .tile .dots .stick.red { background: linear-gradient(90deg, #e74c3c, #c0392b); }
+    .tile .bam1 { font-size: calc(var(--tw, 40px) * 0.55); line-height: 1; }
+    /* peça bloqueada: apagada */
+    .tile.blocked { opacity: .45; filter: grayscale(.55); cursor: default; }
+    /* peça livre: levemente destacada */
+    .tile.free { opacity: 1; box-shadow: 2px 3px 0 rgba(0,0,0,.45), 0 0 0 1px rgba(255,255,255,.35); }
+    .tile.sel {
+      background: linear-gradient(180deg, #fff3b0, #ffe082);
+      box-shadow: 0 0 0 3px #f1c40f, 2px 3px 0 rgba(0,0,0,.45);
+      transform: translateY(-2px);
+    }
+    .tile.hint { animation: hintpulse .5s ease-in-out 4; box-shadow: 0 0 0 3px #2ecc71, 2px 3px 0 rgba(0,0,0,.45); }
+    @keyframes hintpulse {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-4px); }
+    }
+    .tile.removing { transition: opacity .25s, transform .25s; opacity: 0; transform: scale(.6); }
+    @media (max-width: 480px) {
+      #table { padding: 8px 2px; border-radius: 8px; }
+    }
+  </style>
+</head>
+<body>
+  <nav>
+    <a href="https://gabrielpereira.net.eu.org/">Home</a>
+    <a href="https://gabrielpereira.net.eu.org/noticia">Notícias</a>
+    <a href="https://gabrielpereira.net.eu.org/mapa">Mapa</a>
+    <a href="https://gabrielpereira.net.eu.org/musica">Músicas</a>
+    <a href="https://gabrielpereira.net.eu.org/radio">Rádio</a>
+    <a href="https://gabrielpereira.net.eu.org/tempo">Tempo</a>
+    <a href="https://gabrielpereira.net.eu.org/jogos">Jogos</a>
+    <a href="https://gabrielpereira.net.eu.org/ferramentas">Ferramentas</a>
+    <a href="https://gabrielpereira.net.eu.org/sobre">Sobre</a>
+  </nav>
+
+  <div class="wrap">
+    <h1>🀄 Mahjong Solitaire</h1>
+
+    <div class="toolbar">
+      <button type="button" id="btn-shuffle">🔀 Embaralhar</button>
+      <button type="button" id="btn-hint">💡 Dica</button>
+      <button type="button" class="primary" id="btn-new">Novo jogo</button>
+      <span class="hud">Pares restantes: <b id="pairs">72</b></span>
+      <span class="hud">Peças: <b id="tiles">144</b></span>
+    </div>
+    <div id="status">Toque em duas peças iguais e livres para removê-las.</div>
+    <p class="help">Uma peça está livre quando não há nenhuma peça em cima dela e pelo menos um lado (esquerda ou direita) está livre. Peças livres aparecem mais fortes; peças bloqueadas, apagadas. Flores combinam com flores e estações com estações.</p>
+
+    <div id="table"><div id="board" role="grid" aria-label="Tabuleiro de Mahjong"></div></div>
+  </div>
+
+  <script>
+    'use strict';
+    // ---------- lógica pura (testável) ----------
+    // Layout "tartaruga": coordenadas em meias-peças. Uma peça ocupa 2x2
+    // unidades; x = coluna, y = linha, z = camada (0 = base).
+    var LAYOUT = (function () {
+      var pos = [];
+      function row(z, y, xs) {
+        for (var i = 0; i < xs.length; i++) pos.push({ x: xs[i], y: y, z: z });
+      }
+      function range(a, b, step) {
+        var r = [];
+        for (var v = a; v <= b; v += step) r.push(v);
+        return r;
+      }
+      // camada 0: 84 + 2 "asas" laterais = 86
+      row(0, 0, range(0, 22, 2));
+      row(0, 2, range(4, 18, 2));
+      row(0, 4, range(2, 20, 2));
+      row(0, 6, range(0, 22, 2));
+      row(0, 8, range(0, 22, 2));
+      row(0, 10, range(2, 20, 2));
+      row(0, 12, range(4, 18, 2));
+      row(0, 14, range(0, 22, 2));
+      pos.push({ x: -2, y: 7, z: 0 }); // asa esquerda
+      pos.push({ x: 24, y: 7, z: 0 }); // asa direita
+      // camada 1: 6x6 = 36
+      var ys1 = [3, 5, 7, 9, 11, 13];
+      for (var a = 0; a < ys1.length; a++) row(1, ys1[a], [5, 7, 9, 11, 13, 15]);
+      // camada 2: 4x4 = 16
+      var ys2 = [5, 7, 9, 11];
+      for (var b = 0; b < ys2.length; b++) row(2, ys2[b], [7, 9, 11, 13]);
+      // camada 3: 2x2 = 4
+      row(3, 7, [9, 11]);
+      row(3, 9, [9, 11]);
+      // topo: 2 peças empilhadas no centro = 2
+      pos.push({ x: 10, y: 8, z: 4 });
+      pos.push({ x: 10, y: 8, z: 5 });
+      return pos; // total: 144
+    })();
+
+    // Vizinhança pré-calculada: quem cobre a peça i, quem bloqueia a
+    // esquerda e quem bloqueia a direita (mesma camada).
+    var ABOVE = [], LEFTN = [], RIGHTN = [];
+    (function () {
+      var n = LAYOUT.length;
+      for (var i = 0; i < n; i++) {
+        ABOVE[i] = []; LEFTN[i] = []; RIGHTN[i] = [];
+        for (var j = 0; j < n; j++) {
+          if (i === j) continue;
+          var p = LAYOUT[i], q = LAYOUT[j];
+          if (q.z > p.z && Math.abs(q.x - p.x) < 2 && Math.abs(q.y - p.y) < 2) ABOVE[i].push(j);
+          if (q.z === p.z && Math.abs(q.y - p.y) < 2) {
+            if (q.x < p.x && q.x + 2 >= p.x) LEFTN[i].push(j);
+            if (q.x > p.x && q.x - 2 <= p.x) RIGHTN[i].push(j);
+          }
+        }
+      }
+    })();
+
+    // Tipos de peça. matchKey: flores combinam entre si, estações entre si.
+    var WAN_NUM = ['一', '二', '三', '四', '五', '六', '七', '八', '九'];
+    var CIRCLE_SPOTS = {
+      1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8],
+      6: [0, 2, 3, 5, 6, 8], 7: [0, 2, 3, 4, 5, 6, 8],
+      8: [0, 1, 2, 3, 5, 6, 7, 8], 9: [0, 1, 2, 3, 4, 5, 6, 7, 8]
+    };
+    var DOT_COLORS = ['#c0392b', '#2471a3', '#1e8449'];
+    var WINDS = ['東', '南', '西', '北'];
+    var DRAGONS = [
+      { ch: '中', cls: 'dr-red' },
+      { ch: '發', cls: 'dr-green' },
+      { ch: '白', cls: '' }
+    ];
+    var FLOWERS = ['梅', '蘭', '菊', '竹'];
+    var SEASONS = ['春', '夏', '秋', '冬'];
+
+    // Cada tipo: { key (para combinar), kind, n, ch }. 4 cópias de cada
+    // grupo, exceto flores/estações (1 cópia de cada, 4 peças por grupo).
+    function buildTypeList() {
+      var types = [];
+      var i;
+      for (i = 1; i <= 9; i++) types.push({ key: 'wan' + i, kind: 'wan', n: i });
+      for (i = 1; i <= 9; i++) types.push({ key: 'cir' + i, kind: 'cir', n: i });
+      for (i = 1; i <= 9; i++) types.push({ key: 'bam' + i, kind: 'bam', n: i });
+      for (i = 0; i < 4; i++) types.push({ key: 'wind' + i, kind: 'wind', ch: WINDS[i] });
+      for (i = 0; i < 3; i++) types.push({ key: 'drag' + i, kind: 'dragon', ch: DRAGONS[i].ch, cls: DRAGONS[i].cls });
+      for (i = 0; i < 4; i++) types.push({ key: 'flor', kind: 'flower', ch: FLOWERS[i] });
+      for (i = 0; i < 4; i++) types.push({ key: 'estacao', kind: 'season', ch: SEASONS[i] });
+      return types; // 36 grupos
+    }
+    function buildDeckTypes() {
+      // 144 peças: 4 cópias por grupo, 1 cópia por flor/estação.
+      var deck = [];
+      var groups = buildTypeList();
+      for (var g = 0; g < groups.length; g++) {
+        var copies = (groups[g].kind === 'flower' || groups[g].kind === 'season') ? 1 : 4;
+        for (var c = 0; c < copies; c++) deck.push(groups[g]);
+      }
+      return deck;
+    }
+
+    function shuffle(arr) {
+      var a = arr.slice();
+      for (var i = a.length - 1; i > 0; i--) {
+        var j = Math.floor(Math.random() * (i + 1));
+        var tmp = a[i]; a[i] = a[j]; a[j] = tmp;
+      }
+      return a;
+    }
+
+    // Estado do jogo: types[i] = tipo da peça na posição i; rem[i] = true
+    // enquanto a peça está no tabuleiro.
+    function createGame(types) {
+      var rem = [];
+      for (var i = 0; i < LAYOUT.length; i++) rem[i] = true;
+      return { types: types, rem: rem, selected: -1, over: false };
+    }
+    function remainingCount(game) {
+      var n = 0;
+      for (var i = 0; i < game.rem.length; i++) if (game.rem[i]) n++;
+      return n;
+    }
+    function isFree(game, i) {
+      if (!game.rem[i]) return false;
+      for (var a = 0; a < ABOVE[i].length; a++) if (game.rem[ABOVE[i][a]]) return false;
+      var leftBlocked = false, rightBlocked = false;
+      var k;
+      for (k = 0; k < LEFTN[i].length; k++) if (game.rem[LEFTN[i][k]]) { leftBlocked = true; break; }
+      for (k = 0; k < RIGHTN[i].length; k++) if (game.rem[RIGHTN[i][k]]) { rightBlocked = true; break; }
+      return !(leftBlocked && rightBlocked);
+    }
+    function freeIndices(game) {
+      var out = [];
+      for (var i = 0; i < LAYOUT.length; i++) if (isFree(game, i)) out.push(i);
+      return out;
+    }
+    function findMoves(game) {
+      var free = freeIndices(game);
+      var moves = [];
+      for (var a = 0; a < free.length; a++) {
+        for (var b = a + 1; b < free.length; b++) {
+          if (game.types[free[a]].key === game.types[free[b]].key) {
+            moves.push([free[a], free[b]]);
+          }
+        }
+      }
+      return moves;
+    }
+    // Lista dos 72 pares do baralho: 2 pares por grupo; flores (4 peças
+    // distintas) formam 2 pares e estações outros 2.
+    function buildPairList() {
+      var pairs = [];
+      var flowers = [], seasons = [];
+      var groups = buildTypeList();
+      for (var g = 0; g < groups.length; g++) {
+        var t = groups[g];
+        if (t.kind === 'flower') { flowers.push(t); continue; }
+        if (t.kind === 'season') { seasons.push(t); continue; }
+        pairs.push([t, t]);
+        pairs.push([t, t]);
+      }
+      pairs.push([flowers[0], flowers[1]]);
+      pairs.push([flowers[2], flowers[3]]);
+      pairs.push([seasons[0], seasons[1]]);
+      pairs.push([seasons[2], seasons[3]]);
+      return pairs; // 72 pares
+    }
+    // Gera uma distribuição solucionável simulando a remoção para frente:
+    // começa com as posições dadas ocupadas, remove pares livres aleatórios
+    // e atribui um tipo igual a cada par removido. A ordem de remoção
+    // gerada é uma solução válida por construção. `positions` = índices a
+    // preencher; `pairs` = pares [t1, t2]. Retorna { assign, order } ou null.
+    function forwardDeal(positions, pairs) {
+      for (var attempt = 0; attempt < 200; attempt++) {
+        var shuffled = shuffle(pairs);
+        var game = createGame(new Array(LAYOUT.length));
+        for (var i = 0; i < LAYOUT.length; i++) game.rem[i] = false;
+        for (var k = 0; k < positions.length; k++) game.rem[positions[k]] = true;
+        var assign = {};
+        var order = [];
+        var ok = true;
+        for (var p = 0; p < shuffled.length; p++) {
+          var free = freeIndices(game);
+          if (free.length < 2) { ok = false; break; }
+          var a = free[Math.floor(Math.random() * free.length)];
+          var b = a, tries = 0;
+          while (b === a && tries++ < 20) b = free[Math.floor(Math.random() * free.length)];
+          if (b === a) { ok = false; break; }
+          assign[a] = shuffled[p][0];
+          assign[b] = shuffled[p][1];
+          game.rem[a] = false;
+          game.rem[b] = false;
+          order.push([a, b]);
+        }
+        if (ok) return { assign: assign, order: order };
+      }
+      return null;
+    }
+    // Embaralhamento inicial solucionável (com folga: se a geração
+    // falhar, cai para um embaralhamento aleatório comum).
+    function newDealTypes() {
+      var all = [];
+      for (var i = 0; i < LAYOUT.length; i++) all.push(i);
+      var res = forwardDeal(all, buildPairList());
+      if (res) {
+        var types = [];
+        for (var k = 0; k < LAYOUT.length; k++) types[k] = res.assign[k];
+        return types;
+      }
+      return shuffle(buildDeckTypes());
+    }
+    // Reembaralha só as peças restantes, mantendo o layout e garantindo
+    // (quando possível) que o resto do jogo continue solucionável.
+    function reshuffleTypes(game) {
+      var idx = [];
+      for (var i = 0; i < LAYOUT.length; i++) if (game.rem[i]) idx.push(i);
+      var byKey = {};
+      for (var k = 0; k < idx.length; k++) {
+        var key = game.types[idx[k]].key;
+        if (!byKey[key]) byKey[key] = [];
+        byKey[key].push(game.types[idx[k]]);
+      }
+      var pairs = [];
+      for (var key2 in byKey) {
+        var list = byKey[key2];
+        for (var c = 0; c + 1 < list.length; c += 2) pairs.push([list[c], list[c + 1]]);
+      }
+      var res = forwardDeal(idx, pairs);
+      var out = game.types.slice();
+      if (res) {
+        for (var p in res.assign) out[p] = res.assign[p];
+      } else {
+        // folga: embaralha aleatoriamente as peças restantes
+        var sh = shuffle(idx.map(function (i) { return game.types[i]; }));
+        for (var m = 0; m < idx.length; m++) out[idx[m]] = sh[m];
+      }
+      return out;
+    }
+    // Tenta remover o par (i, j). Retorna 'match' | 'nomatch' | 'blocked' | 'ignored'.
+    function tryPair(game, i, j) {
+      if (game.over || i === j) return 'ignored';
+      if (!game.rem[i] || !game.rem[j]) return 'ignored';
+      if (!isFree(game, i) || !isFree(game, j)) return 'blocked';
+      if (game.types[i].key !== game.types[j].key) return 'nomatch';
+      game.rem[i] = false;
+      game.rem[j] = false;
+      game.selected = -1;
+      if (remainingCount(game) === 0) game.over = true;
+      return 'match';
+    }
+    // ---------- fim da lógica pura ----------
+
+    // ---------- interface ----------
+    var game = createGame(newDealTypes());
+    var tileEls = [];
+    var boardEl = document.getElementById('board');
+    var statusEl = document.getElementById('status');
+    var pairsEl = document.getElementById('pairs');
+    var tilesEl = document.getElementById('tiles');
+    var shuffleBtn = document.getElementById('btn-shuffle');
+    var hintTimer = null;
+
+    function faceHTML(t) {
+      var i, html = '';
+      if (t.kind === 'wan') {
+        return '<div class="face"><span class="big">' + WAN_NUM[t.n - 1] + '</span>' +
+          '<span class="sub">萬</span></div>';
+      }
+      if (t.kind === 'cir') {
+        var spots = CIRCLE_SPOTS[t.n];
+        html = '<div class="face"><div class="dots">';
+        for (i = 0; i < 9; i++) {
+          if (spots.indexOf(i) >= 0) {
+            html += '<div class="cell"><span class="dot" style="color:' +
+              DOT_COLORS[i % 3] + '">●</span></div>';
+          } else {
+            html += '<div class="cell"></div>';
+          }
+        }
+        return html + '</div></div>';
+      }
+      if (t.kind === 'bam') {
+        if (t.n === 1) return '<div class="face"><span class="bam1">🎋</span></div>';
+        var bspots = CIRCLE_SPOTS[t.n];
+        html = '<div class="face"><div class="dots">';
+        for (i = 0; i < 9; i++) {
+          if (bspots.indexOf(i) >= 0) {
+            html += '<div class="cell"><span class="stick' + (i === 4 ? ' red' : '') + '"></span></div>';
+          } else {
+            html += '<div class="cell"></div>';
+          }
+        }
+        return html + '</div></div>';
+      }
+      if (t.kind === 'wind') {
+        return '<div class="face"><span class="big wind">' + t.ch + '</span></div>';
+      }
+      if (t.kind === 'dragon') {
+        return '<div class="face"><span class="big ' + (t.cls || '') + '">' + t.ch + '</span></div>';
+      }
+      if (t.kind === 'flower') {
+        return '<div class="face flower"><span class="big">' + t.ch + '</span>' +
+          '<span class="sub">花</span></div>';
+      }
+      // estação
+      return '<div class="face season"><span class="big">' + t.ch + '</span></div>';
+    }
+
+    function tileSize() {
+      var table = document.getElementById('table');
+      var w = table.clientWidth - 12;
+      return Math.max(24, Math.min(w / 14.6, 52));
+    }
+    function layoutBoard() {
+      var tw = tileSize();
+      var th = tw * 1.38;
+      var ux = tw / 2, uy = th / 2;
+      var shift = 5; // deslocamento 3D por camada
+      boardEl.style.width = (28 * ux + 2 * shift) + 'px';
+      boardEl.style.height = (16 * uy + 5 * shift + 4) + 'px';
+      boardEl.style.setProperty('--tw', tw + 'px');
+      for (var i = 0; i < tileEls.length; i++) {
+        var p = LAYOUT[i];
+        var el = tileEls[i];
+        el.style.width = tw + 'px';
+        el.style.height = th + 'px';
+        el.style.left = ((p.x + 2) * ux + shift - p.z * shift) + 'px';
+        el.style.top = (p.y * uy + shift - p.z * shift) + 'px';
+        el.style.zIndex = 10 + p.z;
+      }
+    }
+    function buildBoard() {
+      boardEl.innerHTML = '';
+      tileEls = [];
+      for (var i = 0; i < LAYOUT.length; i++) {
+        var btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'tile';
+        btn.setAttribute('data-i', i);
+        btn.setAttribute('aria-label', 'Peça ' + (i + 1));
+        btn.innerHTML = faceHTML(game.types[i]);
+        btn.addEventListener('click', onTileClick);
+        boardEl.appendChild(btn);
+        tileEls.push(btn);
+      }
+      layoutBoard();
+      refreshClasses();
+    }
+    function refreshClasses() {
+      for (var i = 0; i < LAYOUT.length; i++) {
+        var el = tileEls[i];
+        if (!game.rem[i]) { el.style.display = 'none'; continue; }
+        el.style.display = 'flex';
+        el.classList.toggle('free', isFree(game, i));
+        el.classList.toggle('blocked', !isFree(game, i));
+        el.classList.toggle('sel', game.selected === i);
+      }
+    }
+    function updateHud() {
+      var left = remainingCount(game);
+      pairsEl.textContent = left / 2;
+      tilesEl.textContent = left;
+    }
+    function setStatus(text, cls) {
+      statusEl.textContent = text;
+      statusEl.className = cls || '';
+    }
+    function checkEnd() {
+      if (game.over) {
+        setStatus('🎉 Parabéns! Você limpou todo o tabuleiro!', 'win');
+        shuffleBtn.classList.remove('attention');
+        return true;
+      }
+      if (remainingCount(game) > 0 && findMoves(game).length === 0) {
+        setStatus('Sem jogadas possíveis! Toque em Embaralhar para continuar.', 'stuck');
+        shuffleBtn.classList.add('attention');
+        return true;
+      }
+      shuffleBtn.classList.remove('attention');
+      return false;
+    }
+    function clearHint() {
+      if (hintTimer) { clearTimeout(hintTimer); hintTimer = null; }
+      for (var i = 0; i < tileEls.length; i++) tileEls[i].classList.remove('hint');
+    }
+    function onTileClick() {
+      if (game.over) return;
+      var i = parseInt(this.getAttribute('data-i'), 10);
+      if (!game.rem[i]) return;
+      clearHint();
+      if (!isFree(game, i)) {
+        setStatus('Peça bloqueada: tire primeiro as peças de cima ou libere um dos lados.');
+        return;
+      }
+      if (game.selected === i) {
+        game.selected = -1;
+        refreshClasses();
+        setStatus('Peça desmarcada.');
+        return;
+      }
+      if (game.selected === -1) {
+        game.selected = i;
+        refreshClasses();
+        setStatus('Peça selecionada. Toque em outra peça igual e livre.');
+        return;
+      }
+      var a = game.selected, b = i;
+      var res = tryPair(game, a, b);
+      if (res === 'match') {
+        var elA = tileEls[a], elB = tileEls[b];
+        elA.classList.add('removing');
+        elB.classList.add('removing');
+        setTimeout(function () {
+          elA.classList.remove('removing');
+          elB.classList.remove('removing');
+          refreshClasses();
+          updateHud();
+          if (!checkEnd()) setStatus('Par removido! Continue.');
+        }, 220);
+        updateHud();
+      } else {
+        game.selected = i;
+        refreshClasses();
+        setStatus('Não são iguais. Peça selecionada: toque em outra igual a ela.');
+      }
+    }
+    function doShuffle() {
+      if (game.over) return;
+      if (remainingCount(game) <= 2) { setStatus('Só resta um par — não dá para embaralhar.'); return; }
+      clearHint();
+      game.types = reshuffleTypes(game);
+      game.selected = -1;
+      for (var i = 0; i < LAYOUT.length; i++) {
+        if (game.rem[i]) tileEls[i].innerHTML = faceHTML(game.types[i]);
+      }
+      refreshClasses();
+      updateHud();
+      if (!checkEnd()) setStatus('Peças embaralhadas. Boa sorte!');
+    }
+    function doHint() {
+      if (game.over) return;
+      clearHint();
+      var moves = findMoves(game);
+      if (!moves.length) {
+        setStatus('Sem jogadas possíveis! Toque em Embaralhar para continuar.', 'stuck');
+        shuffleBtn.classList.add('attention');
+        return;
+      }
+      var m = moves[Math.floor(Math.random() * moves.length)];
+      tileEls[m[0]].classList.add('hint');
+      tileEls[m[1]].classList.add('hint');
+      setStatus('Dica: estas duas peças combinam.');
+      hintTimer = setTimeout(clearHint, 2500);
+    }
+    function newGame() {
+      clearHint();
+      game = createGame(newDealTypes());
+      buildBoard();
+      updateHud();
+      setStatus('Toque em duas peças iguais e livres para removê-las.');
+    }
+    document.getElementById('btn-shuffle').addEventListener('click', doShuffle);
+    document.getElementById('btn-hint').addEventListener('click', doHint);
+    document.getElementById('btn-new').addEventListener('click', newGame);
+    window.addEventListener('resize', layoutBoard);
+
+    buildBoard();
+    updateHud();
+  </script>
+<script src="/tema.js?v=22" defer></script>
+</body>
+</html>

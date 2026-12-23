@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Medidor de Decibéis</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      font-family: 'Segoe UI', Arial, sans-serif;
+      padding: 0 1rem 2rem;
+      max-width: 720px;
+      margin: 0 auto;
+      text-align: center;
+      background: #f4f7fb;
+      color: #111;
+    }
+    nav {
+      margin-bottom: 1.5rem;
+      width: 100vw;
+      margin-left: calc(50% - 50vw);
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background: #fff;
+      padding: 0.5rem 0;
+      border-bottom: 2px solid #0b2545;
+      display: flex;
+      justify-content: flex-start;
+      justify-content: safe center;
+      overflow-x: auto;
+      white-space: nowrap;
+      scrollbar-width: none;
+    }
+    nav::-webkit-scrollbar { display: none; }
+    nav a {
+      margin: 0 10px;
+      color: #0b2545;
+      text-decoration: none;
+      font-family: 'Segoe UI', Arial, sans-serif;
+      font-size: 16px;
+      font-weight: 600;
+      line-height: 24px;
+      white-space: nowrap;
+      flex-shrink: 0;
+      padding: 4px 6px;
+      border-radius: 3px;
+    }
+    nav a:hover { background-color: #e8eef5; }
+
+    h1 { color: #0b2545; font-size: 1.5rem; margin: 0.4rem 0 0.2rem; }
+    .subtitle { color: #5a6b80; font-size: 0.95rem; margin: 0 0 1.2rem; }
+
+    .card {
+      background: #fff;
+      border-radius: 16px;
+      box-shadow: 0 4px 18px rgba(11, 37, 69, 0.12);
+      padding: 1.6rem 1.2rem 1.4rem;
+      margin-bottom: 1rem;
+    }
+
+    /* Valor em dB */
+    .display {
+      font-family: 'Consolas', 'Courier New', monospace;
+      font-variant-numeric: tabular-nums;
+      font-size: clamp(3rem, 14vw, 4.5rem);
+      font-weight: 700;
+      color: #0b2545;
+      line-height: 1.1;
+      margin: 0.2rem 0 0;
+    }
+    .display .unit { font-size: 0.45em; color: #5a6b80; }
+    .level {
+      display: inline-block;
+      margin: 0.5rem 0 1.2rem;
+      padding: 0.4rem 1.1rem;
+      font-size: 1.1rem;
+      font-weight: 700;
+      border-radius: 999px;
+      color: #fff;
+      background: #6c7a89;
+    }
+    .level.l0 { background: #1faa59; }  /* silencioso */
+    .level.l1 { background: #4a9e2e; }  /* calmo */
+    .level.l2 { background: #f0a020; }  /* conversa */
+    .level.l3 { background: #e56b00; }  /* barulhento */
+    .level.l4 { background: #d61f2c; }  /* muito alto */
+
+    /* Medidor */
+    .meter-wrap { position: relative; margin: 0.4rem 0 0.2rem; }
+    .meter {
+      position: relative;
+      height: 26px;
+      border-radius: 999px;
+      background: linear-gradient(to right,
+        #1faa59 0%, #1faa59 33%,
+        #8bc34a 33%, #8bc34a 50%,
+        #f0a020 50%, #f0a020 66%,
+        #e56b00 66%, #e56b00 83%,
+        #d61f2c 83%, #d61f2c 100%);
+      overflow: hidden;
+    }
+    .meter .fill {
+      position: absolute;
+      top: 0; right: 0; bottom: 0;
+      width: 100%;
+      background: #dfe6ee;
+      transition: width 0.08s linear;
+    }
+    .meter .peak-mark {
+      position: absolute;
+      top: 0; bottom: 0;
+      width: 3px;
+      background: #0b2545;
+      left: 0;
+      transition: left 0.08s linear;
+    }
+    .scale {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.8rem;
+      color: #5a6b80;
+      font-family: 'Consolas', 'Courier New', monospace;
+      margin-top: 0.35rem;
+    }
+
+    /* Pico e mínimo/máximo */
+    .stats {
+      display: flex;
+      justify-content: center;
+      gap: 2rem;
+      margin-top: 1rem;
+      font-size: 0.95rem;
+      color: #0b2545;
+      flex-wrap: wrap;
+    }
+    .stats b { font-family: 'Consolas', 'Courier New', monospace; font-size: 1.1rem; }
+
+    /* Botões */
+    .buttons { display: flex; flex-wrap: wrap; gap: 0.7rem; justify-content: center; margin-top: 1.2rem; }
+    .btn {
+      min-width: 140px;
+      padding: 0.8rem 1.4rem;
+      font-size: 1.05rem;
+      font-weight: 700;
+      font-family: 'Segoe UI', Arial, sans-serif;
+      border: none;
+      border-radius: 999px;
+      cursor: pointer;
+      color: #fff;
+      box-shadow: 0 3px 8px rgba(11, 37, 69, 0.18);
+      transition: transform 0.08s ease, filter 0.15s ease;
+    }
+    .btn:active { transform: scale(0.96); }
+    .btn:disabled { filter: grayscale(0.7); opacity: 0.55; cursor: default; }
+    .btn-start { background: #1faa59; }
+    .btn-stop { background: #d61f2c; }
+
+    .msg {
+      display: none;
+      margin-top: 1rem;
+      padding: 0.8rem 1rem;
+      border-radius: 10px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      background: #fdecea;
+      color: #a3121b;
+      border: 1px solid #f5c6c0;
+      text-align: left;
+    }
+    .msg.show { display: block; }
+
+    .warn {
+      background: #fff8e1;
+      border: 1px solid #ffe082;
+      color: #7a5b00;
+      border-radius: 10px;
+      padding: 0.8rem 1rem;
+      font-size: 0.92rem;
+      margin: 0 0 1rem;
+      text-align: left;
+    }
+    .warn b { color: #5d4300; }
+
+    .refs { text-align: left; font-size: 0.92rem; color: #33475e; }
+    .refs h2 { color: #0b2545; font-size: 1.05rem; margin: 0 0 0.6rem; text-align: center; }
+    .refs ul { margin: 0; padding-left: 1.2rem; }
+    .refs li { margin-bottom: 0.3rem; }
+    .hint { font-size: 0.85rem; color: #5a6b80; margin-top: 1rem; }
+  </style>
+</head>
+<body>
+  <nav>
+    <a href="https://gabrielpereira.net.eu.org/">Home</a>
+    <a href="https://gabrielpereira.net.eu.org/noticia">Notícias</a>
+    <a href="https://gabrielpereira.net.eu.org/mapa">Mapa</a>
+    <a href="https://gabrielpereira.net.eu.org/musica">Músicas</a>
+    <a href="https://gabrielpereira.net.eu.org/radio">Rádio</a>
+    <a href="https://gabrielpereira.net.eu.org/tempo">Tempo</a>
+    <a href="https://gabrielpereira.net.eu.org/jogos">Jogos</a>
+    <a href="https://gabrielpereira.net.eu.org/ferramentas">Ferramentas</a>
+    <a href="https://gabrielpereira.net.eu.org/sobre">Sobre</a>
+  </nav>
+
+  <h1>🔊 Medidor de Decibéis</h1>
+  <p class="subtitle">Meça o nível de som ao seu redor usando o microfone.</p>
+
+  <p class="warn"><b>⚠️ Medição aproximada</b> — os valores são uma estimativa e <b>não substituem um decibelímetro calibrado</b>. O resultado varia conforme o microfone e o aparelho usados.</p>
+
+  <div class="card">
+    <div class="display" id="dbDisplay">--<span class="unit"> dB</span></div>
+    <div><span class="level" id="levelLabel">Parado</span></div>
+
+    <div class="meter-wrap">
+      <div class="meter">
+        <div class="fill" id="meterFill"></div>
+        <div class="peak-mark" id="peakMark"></div>
+      </div>
+      <div class="scale"><span>30</span><span>50</span><span>70</span><span>90</span><span>120 dB</span></div>
+    </div>
+
+    <div class="stats">
+      <span>Pico: <b id="peakValue">-- dB</b></span>
+      <span>Mínimo: <b id="minValue">-- dB</b></span>
+    </div>
+
+    <div class="buttons">
+      <button class="btn btn-start" id="toggleBtn" type="button">▶ Iniciar medição</button>
+    </div>
+    <p class="msg" id="errorMsg"></p>
+    <p class="hint">O navegador vai pedir permissão para usar o microfone. O áudio não é gravado nem enviado — tudo é processado no seu aparelho.</p>
+  </div>
+
+  <div class="card refs">
+    <h2>Referência de níveis</h2>
+    <ul>
+      <li><b>30 dB</b> — sussurro, biblioteca silenciosa</li>
+      <li><b>50 dB</b> — conversa normal, chuva leve</li>
+      <li><b>70 dB</b> — trânsito intenso, aspirador de pó</li>
+      <li><b>85 dB</b> — acima disto, exposição longa pode prejudicar a audição</li>
+      <li><b>100 dB</b> — show, britadeira</li>
+      <li><b>120 dB</b> — limiar da dor</li>
+    </ul>
+  </div>
+
+  <script>
+    'use strict';
+
+    /* ---------- Conversão RMS -> dB (funções puras, testáveis) ---------- */
+
+    // Escala do medidor: 30 dB (fundo) a 120 dB (teto).
+    var DB_MIN = 30;
+    var DB_MAX = 120;
+    // Referência de calibração: um sinal em fundo de escala (rms = 1)
+    // corresponde a cerca de 100 dB; silêncio fica no piso de 30 dB.
+    var DB_REF = 100;
+
+    // RMS de um buffer de amostras no domínio do tempo (valores -1..1).
+    function rmsOf(samples) {
+      var sum = 0;
+      for (var i = 0; i < samples.length; i++) {
+        var v = samples[i];
+        sum += v * v;
+      }
+      return samples.length ? Math.sqrt(sum / samples.length) : 0;
+    }
+
+    // RMS -> dB: 20 * log10(rms) + referência, limitado à escala do medidor.
+    function rmsToDb(rms) {
+      if (!rms || rms <= 0) return DB_MIN;
+      var db = 20 * Math.log10(rms) + DB_REF;
+      if (db < DB_MIN) return DB_MIN;
+      if (db > DB_MAX) return DB_MAX;
+      return db;
+    }
+
+    // Classificação do nível sonoro.
+    function levelFor(db) {
+      if (db < 40) return { text: 'Silencioso', cls: 'l0' };
+      if (db < 60) return { text: 'Calmo', cls: 'l1' };
+      if (db < 75) return { text: 'Conversa', cls: 'l2' };
+      if (db < 90) return { text: 'Barulhento', cls: 'l3' };
+      return { text: 'Muito alto', cls: 'l4' };
+    }
+
+    /* ---------- Elementos ---------- */
+    var dbDisplay = document.getElementById('dbDisplay');
+    var levelLabel = document.getElementById('levelLabel');
+    var meterFill = document.getElementById('meterFill');
+    var peakMark = document.getElementById('peakMark');
+    var peakValue = document.getElementById('peakValue');
+    var minValue = document.getElementById('minValue');
+    var toggleBtn = document.getElementById('toggleBtn');
+    var errorMsg = document.getElementById('errorMsg');
+
+    /* ---------- Estado da medição ---------- */
+    var audioCtx = null;
+    var analyser = null;
+    var stream = null;
+    var rafId = null;
+    var running = false;
+    var buf = null;
+    var smoothDb = DB_MIN; // valor exibido (suavizado)
+    var peakDb = DB_MIN;
+    var minDb = DB_MAX;
+    var peakHoldUntil = 0; // instante até o qual o pico fica segurado
+
+    function showError(text) {
+      errorMsg.textContent = text;
+      errorMsg.classList.add('show');
+    }
+    function hideError() {
+      errorMsg.textContent = '';
+      errorMsg.classList.remove('show');
+    }
+
+    function render(db) {
+      dbDisplay.innerHTML = Math.round(db) + '<span class="unit"> dB</span>';
+      var lvl = levelFor(db);
+      levelLabel.textContent = lvl.text;
+      levelLabel.className = 'level ' + lvl.cls;
+      // Barra: 0% em 30 dB, 100% em 120 dB.
+      var pct = ((db - DB_MIN) / (DB_MAX - DB_MIN)) * 100;
+      meterFill.style.width = (100 - pct) + '%';
+      var peakPct = ((peakDb - DB_MIN) / (DB_MAX - DB_MIN)) * 100;
+      peakMark.style.left = peakPct + '%';
+      peakValue.textContent = Math.round(peakDb) + ' dB';
+      minValue.textContent = Math.round(minDb) + ' dB';
+    }
+
+    function resetStats() {
+      smoothDb = DB_MIN;
+      peakDb = DB_MIN;
+      minDb = DB_MAX;
+      peakHoldUntil = 0;
+      render(DB_MIN);
+      peakValue.textContent = '-- dB';
+      minValue.textContent = '-- dB';
+    }
+
+    function tick() {
+      if (!running) return;
+      analyser.getFloatTimeDomainData(buf);
+      var db = rmsToDb(rmsOf(buf));
+
+      // Suavização: sobe rápido, desce devagar (ponteiro estável).
+      if (db > smoothDb) {
+        smoothDb = db;
+      } else {
+        smoothDb = smoothDb * 0.85 + db * 0.15;
+      }
+
+      // Pico: segura por 1,5 s e depois cai devagar.
+      var nowMs = Date.now();
+      if (smoothDb >= peakDb) {
+        peakDb = smoothDb;
+        peakHoldUntil = nowMs + 1500;
+      } else if (nowMs > peakHoldUntil) {
+        peakDb = Math.max(smoothDb, peakDb - 0.4);
+      }
+      if (smoothDb < minDb) minDb = smoothDb;
+
+      render(smoothDb);
+      rafId = requestAnimationFrame(tick);
+    }
+
+    function start() {
+      hideError();
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        showError('Seu navegador não suporta acesso ao microfone. Tente usar um navegador mais recente (Chrome, Edge ou Firefox) em uma conexão segura (https).');
+        return;
+      }
+      toggleBtn.disabled = true;
+      toggleBtn.textContent = 'Aguarde…';
+      navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false } })
+        .then(function (s) {
+          stream = s;
+          var AC = window.AudioContext || window.webkitAudioContext;
+          audioCtx = new AC();
+          var source = audioCtx.createMediaStreamSource(stream);
+          analyser = audioCtx.createAnalyser();
+          analyser.fftSize = 2048;
+          source.connect(analyser);
+          buf = new Float32Array(analyser.fftSize);
+          running = true;
+          resetStats();
+          toggleBtn.disabled = false;
+          toggleBtn.textContent = '■ Parar medição';
+          toggleBtn.classList.remove('btn-start');
+          toggleBtn.classList.add('btn-stop');
+          levelLabel.textContent = 'Ouvindo…';
+          rafId = requestAnimationFrame(tick);
+        })
+        .catch(function (err) {
+          toggleBtn.disabled = false;
+          toggleBtn.textContent = '▶ Iniciar medição';
+          var name = err && err.name ? err.name : '';
+          if (name === 'NotAllowedError' || name === 'SecurityError') {
+            showError('Permita o acesso ao microfone para medir o som. Toque no ícone de cadeado/microfone na barra de endereço do navegador e libere o microfone, depois tente novamente.');
+          } else if (name === 'NotFoundError' || name === 'OverconstrainedError') {
+            showError('Microfone não encontrado. Verifique se o aparelho tem microfone e se ele está conectado e habilitado.');
+          } else if (name === 'NotReadableError' || name === 'AbortError') {
+            showError('Não foi possível usar o microfone — ele pode estar sendo usado por outro aplicativo. Feche o outro aplicativo e tente novamente.');
+          } else {
+            showError('Não foi possível acessar o microfone (' + (err && err.message ? err.message : 'erro desconhecido') + ').');
+          }
+        });
+    }
+
+    function stop() {
+      running = false;
+      if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
+      if (stream) {
+        stream.getTracks().forEach(function (t) { t.stop(); });
+        stream = null;
+      }
+      if (audioCtx) { audioCtx.close(); audioCtx = null; }
+      analyser = null;
+      toggleBtn.textContent = '▶ Iniciar medição';
+      toggleBtn.classList.remove('btn-stop');
+      toggleBtn.classList.add('btn-start');
+      levelLabel.textContent = 'Parado';
+      levelLabel.className = 'level';
+    }
+
+    toggleBtn.addEventListener('click', function () {
+      if (running) stop(); else start();
+    });
+
+    // Para o microfone se a página for fechada/escondida com a medição ligada.
+    document.addEventListener('visibilitychange', function () {
+      if (document.hidden && running) stop();
+    });
+
+    render(DB_MIN);
+  </script>
+  <script src="/tema.js?v=22" defer></script>
+</body>
+</html>

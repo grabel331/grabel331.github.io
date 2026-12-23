@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Régua</title>
+  <style>
+    body {
+      font-family: sans-serif;
+      padding: 0 1rem 1rem;
+      max-width: 1000px;
+      margin: 0 auto;
+      text-align: center;
+    }
+    nav {
+      margin-bottom: 1.5rem;
+      width: 100vw;
+      margin-left: calc(50% - 50vw);
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background: #fff;
+      padding: 0.5rem 0;
+      border-bottom: 2px solid #0b2545;
+      display: flex;
+      justify-content: flex-start;
+      justify-content: safe center;
+      overflow-x: auto;
+      white-space: nowrap;
+      scrollbar-width: none;
+    }
+    nav::-webkit-scrollbar {
+      display: none;
+    }
+    nav a {
+      margin: 0 10px;
+      color: #0b2545;
+      text-decoration: none;
+      font-family: 'Segoe UI', Arial, sans-serif;
+      font-size: 16px;
+      font-weight: 600;
+      line-height: 24px;
+      white-space: nowrap;
+      flex-shrink: 0;
+      padding: 4px 6px;
+      border-radius: 3px;
+    }
+    nav a:hover {
+      background-color: #e8eef5;
+    }
+    h1 {
+      color: #111;
+      font-size: 1.3rem;
+      margin: 0.6rem 0 0.5rem;
+    }
+    p {
+      margin: 0.5rem 0;
+      color: #111;
+    }
+    .ruler-wrap {
+      overflow-x: auto;
+      border: 2px solid #0b2545;
+      border-radius: 8px;
+      background: #fff;
+      margin: 1rem 0 0.5rem;
+      -webkit-overflow-scrolling: touch;
+    }
+    .ruler-wrap canvas {
+      display: block;
+      cursor: crosshair;
+    }
+    #leitura {
+      font-weight: 600;
+      min-height: 1.4em;
+    }
+    .calibracao {
+      background: #fff;
+      border: 2px solid #dfe4ea;
+      border-radius: 12px;
+      padding: 1rem 1.1rem;
+      margin-top: 1rem;
+      text-align: left;
+    }
+    .calibracao h2 {
+      margin: 0 0 0.5rem;
+      font-size: 1.1rem;
+      color: #111;
+      text-align: center;
+    }
+    .calibracao h3 {
+      margin: 1rem 0 0.5rem;
+      font-size: 1rem;
+      color: #111;
+      text-align: center;
+    }
+    .calibracao label {
+      display: block;
+      margin: 0.6rem 0;
+      color: #111;
+    }
+    .calibracao input[type="number"] {
+      width: 90px;
+      padding: 6px 8px;
+      font-size: 16px;
+      border: 2px solid #0b2545;
+      border-radius: 6px;
+    }
+    .calibracao input[type="range"] {
+      width: 100%;
+      margin: 0.6rem 0;
+    }
+    .calibracao button {
+      padding: 8px 14px;
+      font-size: 15px;
+      font-weight: 600;
+      color: #fff;
+      background: #0b2545;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+      margin: 0.3rem 0.3rem 0.3rem 0;
+    }
+    .calibracao button.secundario {
+      background: #fff;
+      color: #0b2545;
+      border: 2px solid #0b2545;
+    }
+    #cartao-caixa {
+      margin: 1rem auto 0.3rem;
+      border: 2px solid #0b2545;
+      background: #e8eef5;
+      border-radius: 6px;
+    }
+    .cartao-legenda {
+      text-align: center;
+      font-size: 0.9rem;
+      color: #111;
+    }
+    .dica {
+      font-size: 0.9rem;
+      color: #333;
+    }
+  </style>
+</head>
+<body>
+  <nav>
+    <a href="https://gabrielpereira.net.eu.org/">Home</a>
+    <a href="https://gabrielpereira.net.eu.org/noticia">Notícias</a>
+    <a href="https://gabrielpereira.net.eu.org/mapa">Mapa</a>
+    <a href="https://gabrielpereira.net.eu.org/musica">Músicas</a>
+    <a href="https://gabrielpereira.net.eu.org/radio">Rádio</a>
+    <a href="https://gabrielpereira.net.eu.org/tempo">Tempo</a>
+    <a href="https://gabrielpereira.net.eu.org/jogos">Jogos</a>
+    <a href="https://gabrielpereira.net.eu.org/ferramentas">Ferramentas</a>
+    <a href="https://gabrielpereira.net.eu.org/sobre">Sobre</a>
+  </nav>
+
+  <main>
+    <h1>Régua</h1>
+    <p>Meça objetos direto na tela. Role para o lado para medir até 40 cm.</p>
+
+    <div class="ruler-wrap">
+      <canvas id="regua"></canvas>
+    </div>
+    <p id="leitura">Toque na régua para medir a distância a partir do zero.</p>
+
+    <section class="calibracao">
+      <h2>Calibração</h2>
+      <p>Valor atual: <strong id="pxcm-atual"></strong></p>
+      <p class="dica">O tamanho real em centímetros depende da tela. O valor padrão é 37,8 px/cm (96 dpi), mas cada tela é diferente — calibre para medir com precisão.</p>
+
+      <label>
+        Pixels por centímetro:
+        <input type="number" id="pxcm-entrada" step="0.1" min="10" max="200" value="37.8">
+        <button id="aplicar" type="button">Aplicar</button>
+      </label>
+      <button id="padrao" class="secundario" type="button">Restaurar padrão (37,8 px/cm)</button>
+
+      <h3>Calibrar com cartão de crédito</h3>
+      <p class="dica">Coloque um cartão de crédito (ou de débito) sobre a caixa abaixo e arraste o controle até a caixa ter exatamente o tamanho do cartão: 85,6 mm de largura. A calibração é salva automaticamente.</p>
+      <div id="cartao-caixa"></div>
+      <p class="cartao-legenda">85,6 mm &times; 53,98 mm</p>
+      <input type="range" id="controle-cartao" min="20" max="60" step="0.1" value="37.8" aria-label="Ajustar tamanho da caixa até igualar o cartão de crédito">
+    </section>
+  </main>
+
+  <script>
+    (function () {
+      'use strict';
+
+      var PADRAO_PXCM = 37.8;
+      var CHAVE = 'gp-regua-pxcm';
+      var COMPRIMENTO_CM = 40; // régua de 40 cm
+      var ALTURA_PX = 130;     // altura da régua em px (CSS)
+      var ALTURA_CM = 78;      // altura da escala de cm
+      var CARTAO_MM_LARGURA = 85.6;
+      var CARTAO_MM_ALTURA = 53.98;
+
+      var canvas = document.getElementById('regua');
+      var ctx = canvas.getContext('2d');
+      var leitura = document.getElementById('leitura');
+      var pxcmAtual = document.getElementById('pxcm-atual');
+      var entrada = document.getElementById('pxcm-entrada');
+      var botaoAplicar = document.getElementById('aplicar');
+      var botaoPadrao = document.getElementById('padrao');
+      var controleCartao = document.getElementById('controle-cartao');
+      var caixaCartao = document.getElementById('cartao-caixa');
+
+      var marcadorX = null; // posição do marcador em px (CSS), ou null
+
+      function lerCalibracao() {
+        var salvo = null;
+        try { salvo = window.localStorage.getItem(CHAVE); } catch (e) { salvo = null; }
+        var v = parseFloat(salvo);
+        if (!isFinite(v) || v < 10 || v > 200) { return PADRAO_PXCM; }
+        return v;
+      }
+
+      function salvarCalibracao(v) {
+        try { window.localStorage.setItem(CHAVE, String(v)); } catch (e) { /* sem localStorage, segue sem salvar */ }
+      }
+
+      var pxcm = lerCalibracao();
+
+      function formatarPxcm(v) {
+        return v.toFixed(1).replace('.', ',') + ' px/cm';
+      }
+
+      // Desenha as duas escalas no canvas, sempre a partir do valor atual de pxcm.
+      function desenhar() {
+        var dpr = window.devicePixelRatio || 1;
+        var largura = Math.round(COMPRIMENTO_CM * pxcm);
+        canvas.style.width = largura + 'px';
+        canvas.style.height = ALTURA_PX + 'px';
+        canvas.width = Math.round(largura * dpr);
+        canvas.height = Math.round(ALTURA_PX * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        ctx.clearRect(0, 0, largura, ALTURA_PX);
+        ctx.fillStyle = '#111';
+        ctx.strokeStyle = '#111';
+        ctx.lineWidth = 1;
+        ctx.font = '12px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'top';
+
+        // Base da escala de centímetros
+        ctx.beginPath();
+        ctx.moveTo(0, ALTURA_CM);
+        ctx.lineTo(largura, ALTURA_CM);
+        ctx.stroke();
+
+        // Escala em centímetros: traço a cada 1 mm, número a cada 1 cm
+        var totalMm = COMPRIMENTO_CM * 10;
+        var mm;
+        for (mm = 0; mm <= totalMm; mm++) {
+          var x = (mm / 10) * pxcm;
+          var comp;
+          if (mm % 10 === 0) { comp = 34; }
+          else if (mm % 5 === 0) { comp = 24; }
+          else { comp = 13; }
+          ctx.beginPath();
+          ctx.moveTo(x, ALTURA_CM);
+          ctx.lineTo(x, ALTURA_CM - comp);
+          ctx.stroke();
+          if (mm % 10 === 0) {
+            ctx.fillText(String(mm / 10), x, 6);
+          }
+        }
+
+        // Base da escala em polegadas
+        var basePol = ALTURA_CM + 8;
+        var alturaPol = ALTURA_PX - 8;
+        ctx.beginPath();
+        ctx.moveTo(0, basePol);
+        ctx.lineTo(largura, basePol);
+        ctx.stroke();
+
+        // Escala em polegadas: traço a cada 1/16", número a cada 1"
+        var totalPol = COMPRIMENTO_CM / 2.54;
+        var dezesseisavos = Math.floor(totalPol * 16);
+        var i;
+        for (i = 0; i <= dezesseisavos; i++) {
+          var xp = (i / 16) * 2.54 * pxcm;
+          var compP;
+          if (i % 16 === 0) { compP = 30; }
+          else if (i % 8 === 0) { compP = 22; }
+          else if (i % 4 === 0) { compP = 16; }
+          else { compP = 10; }
+          ctx.beginPath();
+          ctx.moveTo(xp, basePol);
+          ctx.lineTo(xp, basePol + compP);
+          ctx.stroke();
+          if (i % 16 === 0) {
+            ctx.fillText(String(i / 16), xp, basePol + 32);
+          }
+        }
+
+        // Marcador de medição, se houver
+        if (marcadorX !== null) {
+          ctx.strokeStyle = '#c00';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(marcadorX, 0);
+          ctx.lineTo(marcadorX, ALTURA_PX);
+          ctx.stroke();
+          ctx.strokeStyle = '#111';
+          ctx.lineWidth = 1;
+        }
+      }
+
+      function atualizarInterface() {
+        pxcmAtual.textContent = formatarPxcm(pxcm);
+        entrada.value = pxcm.toFixed(1);
+        controleCartao.value = pxcm.toFixed(1);
+        var larguraCartao = pxcm * (CARTAO_MM_LARGURA / 10);
+        caixaCartao.style.width = larguraCartao + 'px';
+        caixaCartao.style.height = (larguraCartao * CARTAO_MM_ALTURA / CARTAO_MM_LARGURA) + 'px';
+        desenhar();
+      }
+
+      function definirPxcm(v) {
+        if (!isFinite(v) || v < 10 || v > 200) { return false; }
+        pxcm = v;
+        salvarCalibracao(v);
+        atualizarInterface();
+        return true;
+      }
+
+      botaoAplicar.addEventListener('click', function () {
+        var v = parseFloat(entrada.value.replace(',', '.'));
+        if (!definirPxcm(v)) {
+          leitura.textContent = 'Valor inválido. Use um número entre 10 e 200 px/cm.';
+        } else {
+          leitura.textContent = 'Calibração aplicada: ' + formatarPxcm(pxcm) + '.';
+        }
+      });
+
+      botaoPadrao.addEventListener('click', function () {
+        definirPxcm(PADRAO_PXCM);
+        leitura.textContent = 'Calibração restaurada para o padrão: ' + formatarPxcm(pxcm) + '.';
+      });
+
+      // Calibração com cartão: o controle ajusta a caixa até igualar o cartão real;
+      // px/cm = largura da caixa em px / 8,56 cm.
+      controleCartao.addEventListener('input', function () {
+        var v = parseFloat(controleCartao.value);
+        if (isFinite(v)) {
+          pxcm = v;
+          salvarCalibracao(v);
+          atualizarInterface();
+        }
+      });
+
+      // Toque/clique na régua: marca a posição e mostra a medida a partir do zero.
+      canvas.addEventListener('click', function (evento) {
+        var rect = canvas.getBoundingClientRect();
+        var x = evento.clientX - rect.left;
+        if (x < 0) { x = 0; }
+        if (x > rect.width) { x = rect.width; }
+        marcadorX = x;
+        var cm = x / pxcm;
+        var pol = cm / 2.54;
+        leitura.textContent = 'Medida: ' + cm.toFixed(1).replace('.', ',') + ' cm (' +
+          pol.toFixed(2).replace('.', ',') + ' pol).';
+        desenhar();
+      });
+
+      atualizarInterface();
+    })();
+  </script>
+  <script src="/tema.js?v=22" defer></script>
+</body>
+</html>
