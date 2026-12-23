@@ -440,10 +440,10 @@ function initMaterials() {
   bathWhite: mat(0xf8f9fa), bathBlue: mat(0x118ab2),
   windowDark: mat(0x2b3a4a), tire: mat(0x1a1a1a), roof: mat(0x8d99ae),
   // v4: paleta das ruas do centro histórico
-  cobble: mat(0xbdbdb4), sidewalk: mat(0x4a4a45), curbY: mat(0xe9c46a),
+  cobble: mat(0xbdbdb4), sidewalk: mat(0x2e2e2e), curbY: mat(0xe9c46a),
   dirt: mat(0x7a5230), cement: mat(0x8f8f88), // terra do aterro embaixo da pista; o cimento não é mais usado na pista
-  // Chão de asfalto (rua): cinza escuro com agregado, no lugar dos
-  // bloquetes quadrados do centro histórico.  asphaltRoad: new THREE.MeshStandardMaterial({ map: asphaltTexture(), color: 0x2e2e2e, roughness: 0.95, metalness: 0.0 }), // cor cinza ~18%: o chão fica quase preto, que nem petróleo/piche
+  // Chão de asfalto (rua): PRETO, no lugar dos
+  // bloquetes quadrados do centro histórico.  asphaltRoad: new THREE.MeshStandardMaterial({ map: asphaltTexture(), color: 0x111111, roughness: 0.95, metalness: 0.0 }), // cor quase preta: o chão é preto de verdade, que nem petróleo/piche (a cor é o que manda, não o brilho)
   bikeRed: mat(0xb8543f), boardwalk: mat(0x8f8f86), sandL: mat(0xe8d6a4),
   seaCalm: mat(0x2a9fd8), seaDeep: mat(0x1565a8), pierWood: mat(0x8a6a45),
   clay: mat(0xb5651d), clayDark: mat(0x9a4e1a), cream: mat(0xf5eeda),
@@ -580,11 +580,11 @@ function asphaltTexture() {
   const cv = document.createElement('canvas');
   cv.width = 512; cv.height = 512;
   const c = cv.getContext('2d');
-  c.fillStyle = '#0a0a0c'; c.fillRect(0, 0, 512, 512); // base do asfalto PRETO
-  // Pedrinhas: milhares de pontinhos perto da base (12..23), variação
+  c.fillStyle = '#000000'; c.fillRect(0, 0, 512, 512); // base do asfalto PRETA
+  // Pedrinhas: milhares de pontinhos perto da base (18..34), variação
   // bem leve — o asfalto aparece, mas sem pontinho claro gritando.
   for (let i = 0; i < 9000; i++) {
-    const v = 12 + Math.floor(Math.random() * 12); // 12..23
+    const v = 18 + Math.floor(Math.random() * 16); // 18..34
     c.fillStyle = 'rgb(' + v + ',' + v + ',' + (v + 2) + ')';
     const s = Math.random() < 0.85 ? 1 : 2;
     c.fillRect(Math.random() * 512, Math.random() * 512, s, s);
