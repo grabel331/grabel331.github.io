@@ -167,7 +167,9 @@
     <section class="calibracao">
       <h2>Calibração</h2>
       <p>Valor atual: <strong id="pxcm-atual"></strong></p>
-      <p class="dica">O tamanho real em centímetros depende da tela. O valor padrão é 37,8 px/cm (96 dpi), mas cada tela é diferente — calibre para medir com precisão.</p>
+      <p class="dica">1 cm é 1 cm em qualquer tela — mas cada tela tem uma resolução diferente, então a régua se ajusta sozinha à sua tela. Se quiser medir exato, calibre com um cartão de crédito abaixo.</p>
+      <button id="auto" type="button">Detectar automaticamente</button>
+      <button id="padrao" class="secundario" type="button">Restaurar automático</button>
 
       <label>
         Pixels por centímetro:
@@ -188,13 +190,34 @@
     (function () {
       'use strict';
 
-      var PADRAO_PXCM = 37.8;
+      var PADRAO_PXCM = 37.8; // 96 dpi (monitor comum)
       var CHAVE = 'gp-regua-pxcm';
+      var CHAVE_AUTO = 'gp-regua-pxcm-auto'; // '1' = valor atual é estimativa automática
       var COMPRIMENTO_CM = 40; // régua de 40 cm
       var ALTURA_PX = 130;     // altura da régua em px (CSS)
       var ALTURA_CM = 78;      // altura da escala de cm
       var CARTAO_MM_LARGURA = 85.6;
       var CARTAO_MM_ALTURA = 53.98;
+
+      // Estima quantos px (CSS) valem 1 cm na tela, a partir da resolução.
+      // 1 cm é 1 cm em qualquer tela — mas cada tela tem um DPI diferente,
+      // então o valor em px muda. No celular a largura física é ~70 mm e a
+      // largura em CSS é screen.width; no tablet ~160 mm; no monitor usa o
+      // padrão 96 dpi (37,8 px/cm). É uma estimativa — o cartão calibra exato.
+      function estimarPxcm() {
+        var larguraCss = (window.screen && window.screen.width) || window.innerWidth || 360;
+        var toque = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0);
+        var v;
+        if (toque && larguraCss <= 500) {
+          v = larguraCss / 7.0; // celular: ~70 mm de largura física
+        } else if (toque && larguraCss <= 1100) {
+          v = larguraCss / 16.0; // tablet: ~160 mm de largura física
+        } else {
+          v = PADRAO_PXCM; // monitor: 96 dpi
+        }
+        if (!isFinite(v) || v < 10 || v > 200) { v = PADRAO_PXCM; }
+        return Math.round(v * 10) / 10;
+      }
 
       var canvas = document.getElementById('regua');
       var ctx = canvas.getContext('2d');
@@ -212,15 +235,21 @@
         var salvo = null;
         try { salvo = window.localStorage.getItem(CHAVE); } catch (e) { salvo = null; }
         var v = parseFloat(salvo);
-        if (!isFinite(v) || v < 10 || v > 200) { return PADRAO_PXCM; }
-        return v;
+        if (isFinite(v) && v >= 10 && v <= 200) { return { valor: v, auto: false }; }
+        // Sem calibração salva: estima sozinho a partir da resolução da tela.
+        return { valor: estimarPxcm(), auto: true };
       }
 
-      function salvarCalibracao(v) {
-        try { window.localStorage.setItem(CHAVE, String(v)); } catch (e) { /* sem localStorage, segue sem salvar */ }
+      function salvarCalibracao(v, auto) {
+        try {
+          window.localStorage.setItem(CHAVE, String(v));
+          window.localStorage.setItem(CHAVE_AUTO, auto ? '1' : '0');
+        } catch (e) { /* sem localStorage, segue sem salvar */ }
       }
 
-      var pxcm = lerCalibracao();
+      var calibracao = lerCalibracao();
+      var pxcm = calibracao.valor;
+      var ehAuto = calibracao.auto;
 
       function formatarPxcm(v) {
         return v.toFixed(1).replace('.', ',') + ' px/cm';
@@ -309,7 +338,7 @@
       }
 
       function atualizarInterface() {
-        pxcmAtual.textContent = formatarPxcm(pxcm);
+        pxcmAtual.textContent = formatarPxcm(pxcm) + (ehAuto ? ' (automático, ajustado à sua tela)' : ' (calibrado)');
         entrada.value = pxcm.toFixed(1);
         controleCartao.value = pxcm.toFixed(1);
         var larguraCartao = pxcm * (CARTAO_MM_LARGURA / 10);
@@ -318,17 +347,26 @@
         desenhar();
       }
 
-      function definirPxcm(v) {
+      function definirPxcm(v, auto) {
         if (!isFinite(v) || v < 10 || v > 200) { return false; }
         pxcm = v;
-        salvarCalibracao(v);
+        ehAuto = !!auto;
+        salvarCalibracao(v, ehAuto);
         atualizarInterface();
         return true;
       }
 
+      // Detectar sozinho: estima a partir da resolução da tela e aplica.
+      var botaoAuto = document.getElementById('auto');
+      botaoAuto.addEventListener('click', function () {
+        var v = estimarPxcm();
+        definirPxcm(v, true);
+        leitura.textContent = 'Ajustado automaticamente para sua tela: ' + formatarPxcm(v) + '. Para medir exato, calibre com um cartão.';
+      });
+
       botaoAplicar.addEventListener('click', function () {
         var v = parseFloat(entrada.value.replace(',', '.'));
-        if (!definirPxcm(v)) {
+        if (!definirPxcm(v, false)) {
           leitura.textContent = 'Valor inválido. Use um número entre 10 e 200 px/cm.';
         } else {
           leitura.textContent = 'Calibração aplicada: ' + formatarPxcm(pxcm) + '.';
@@ -336,8 +374,9 @@
       });
 
       botaoPadrao.addEventListener('click', function () {
-        definirPxcm(PADRAO_PXCM);
-        leitura.textContent = 'Calibração restaurada para o padrão: ' + formatarPxcm(pxcm) + '.';
+        var v = estimarPxcm();
+        definirPxcm(v, true);
+        leitura.textContent = 'Ajustado automaticamente para sua tela: ' + formatarPxcm(v) + '.';
       });
 
       // Calibração com cartão: o controle ajusta a caixa até igualar o cartão real;
@@ -346,7 +385,8 @@
         var v = parseFloat(controleCartao.value);
         if (isFinite(v)) {
           pxcm = v;
-          salvarCalibracao(v);
+          ehAuto = false;
+          salvarCalibracao(v, false);
           atualizarInterface();
         }
       });
