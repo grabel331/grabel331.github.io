@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Quebra-cabeça do Einstein</title>
+  <style>
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; }
+    body {
+      font-family: 'Segoe UI', Arial, sans-serif;
+      background: #f7f7f2;
+      color: #111;
+      text-align: center;
+      overflow-x: hidden;
+    }
+    /* Nav padrão do site */
+    nav {
+      display: flex; align-items: center; justify-content: flex-start;
+      flex-wrap: nowrap; gap: 0; padding: 8px 0; background: #fff;
+      border-bottom: 2px solid #0b2545;
+      position: sticky; top: 0; z-index: 100;
+      overflow-x: auto; white-space: nowrap;
+      scrollbar-width: none; -ms-overflow-style: none;
+    }
+    nav::-webkit-scrollbar { display: none; }
+    nav a {
+      color: #0b2545; text-decoration: none; font-family: 'Segoe UI', Arial, sans-serif;
+      font-weight: 600; line-height: 24px; font-size: 16px;
+      white-space: nowrap; flex-shrink: 0; margin: 0 10px;
+      padding: 4px 6px; border-radius: 3px;
+    }
+    nav a:hover { background-color: #e8eef5; }
+    @media (max-width: 640px) {
+      nav a { font-size: 13px; padding: 3px 5px; margin: 0 6px; }
+    }
+
+    h1 { font-size: 1.4rem; margin: 0.6rem 0 0.1rem; color: #0b2545; }
+    .subtitle { font-size: 0.9rem; color: #555; margin: 0 0 0.8rem; padding: 0 0.8rem; }
+    .wrap { max-width: 1100px; margin: 0 auto; padding: 0 0.5rem 1.5rem; }
+
+    .controls { margin: 0.4rem 0 0.9rem; display: flex; flex-wrap: wrap; gap: 0.5rem; justify-content: center; }
+    .controls button {
+      font: inherit; font-size: 0.95rem; font-weight: bold;
+      padding: 0.5rem 1.2rem; border-radius: 8px; cursor: pointer;
+      border: 1px solid #0b2545; background: #0b2545; color: #fff;
+    }
+    .controls button:hover { background: #143a66; }
+    .controls button.secondary { background: #fff; color: #0b2545; }
+    .controls button.secondary:hover { background: #e8eef5; }
+    .controls button:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    #msg {
+      min-height: 1.6rem; font-weight: bold; margin: 0.2rem 0 0.7rem;
+      font-size: 1rem; padding: 0 0.5rem;
+    }
+    #msg.ok { color: #2e7d32; }
+    #msg.err { color: #c62828; }
+    #msg.warn { color: #e65100; }
+
+    .houses {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 0.6rem;
+      margin-bottom: 1.2rem;
+    }
+    @media (max-width: 900px) {
+      .houses { grid-template-columns: repeat(2, 1fr); }
+    }
+    @media (max-width: 560px) {
+      .houses { grid-template-columns: 1fr; }
+    }
+    .house {
+      background: #fff;
+      border: 2px solid #0b2545;
+      border-top: 10px solid #ccc;
+      border-radius: 10px;
+      padding: 0.6rem 0.6rem 0.8rem;
+      text-align: left;
+    }
+    .house h2 { margin: 0 0 0.5rem; font-size: 1.05rem; color: #0b2545; text-align: center; }
+    .house label {
+      display: block; font-size: 0.72rem; font-weight: bold;
+      text-transform: uppercase; letter-spacing: 0.5px; color: #555;
+      margin: 0.45rem 0 0.15rem;
+    }
+    .house select {
+      width: 100%; font: inherit; font-size: 0.95rem;
+      padding: 0.4rem 0.3rem; border-radius: 6px;
+      border: 1.5px solid #999; background: #fff; color: #111;
+    }
+    .house select.dup { border-color: #c62828; background: #fdecea; }
+    .house select.right { border-color: #2e7d32; background: #e8f5e9; }
+    .house select.wrong { border-color: #c62828; background: #fdecea; }
+    .house select:disabled { opacity: 0.85; background: #eef3f8; }
+    .house select.hint { border-color: #1565c0; background: #e3f2fd; }
+
+    .clues {
+      background: #fff; border: 2px solid #0b2545; border-radius: 10px;
+      padding: 0.8rem 1rem; text-align: left; max-width: 720px; margin: 0 auto;
+    }
+    .clues h2 { margin: 0 0 0.5rem; font-size: 1.1rem; color: #0b2545; text-align: center; }
+    .clues ol { margin: 0; padding-left: 1.4rem; font-size: 0.95rem; line-height: 1.65; }
+
+    #win {
+      display: none;
+      background: #e8f5e9; border: 3px solid #2e7d32; border-radius: 12px;
+      padding: 1rem; max-width: 640px; margin: 0 auto 1.2rem;
+    }
+    #win h2 { margin: 0 0 0.5rem; color: #2e7d32; font-size: 1.3rem; }
+    #win p { margin: 0.3rem 0; font-size: 1.05rem; }
+    #win .answer { font-weight: bold; color: #0b2545; }
+  </style>
+</head>
+<body>
+  <nav>
+    <a href="https://gabrielpereira.net.eu.org/">Home</a>
+    <a href="https://gabrielpereira.net.eu.org/noticia">Notícias</a>
+    <a href="https://gabrielpereira.net.eu.org/mapa">Mapa</a>
+    <a href="https://gabrielpereira.net.eu.org/musica">Músicas</a>
+    <a href="https://gabrielpereira.net.eu.org/radio">Rádio</a>
+    <a href="https://gabrielpereira.net.eu.org/tempo">Tempo</a>
+    <a href="https://gabrielpereira.net.eu.org/jogos">Jogos</a>
+    <a href="https://gabrielpereira.net.eu.org/ferramentas">Ferramentas</a>
+    <a href="https://gabrielpereira.net.eu.org/sobre">Sobre</a>
+  </nav>
+
+  <h1>🧩 Quebra-cabeça do Einstein</h1>
+  <p class="subtitle">Cinco casas em fila. Cada casa tem uma cor, uma nacionalidade, uma bebida, um cigarro e um animal — cada um aparece só uma vez. Use as pistas e descubra: <b>quem bebe água?</b> e <b>quem é o dono da zebra?</b></p>
+
+  <div class="wrap">
+    <div class="controls">
+      <button id="btn-check" type="button">✅ Conferir</button>
+      <button id="btn-hint" type="button" class="secondary">💡 Dica (<span id="hints-left">5</span>)</button>
+      <button id="btn-reset" type="button" class="secondary">🔄 Recomeçar</button>
+    </div>
+    <div id="msg"></div>
+
+    <div id="win">
+      <h2>🎉 Parabéns, você resolveu o enigma!</h2>
+      <p>Quem bebe água é o <span class="answer">norueguês</span> (casa 1, amarela).</p>
+      <p>O dono da zebra é o <span class="answer">japonês</span> (casa 5, verde).</p>
+    </div>
+
+    <div class="houses" id="houses"></div>
+
+    <div class="clues">
+      <h2>📋 As 14 pistas</h2>
+      <ol>
+        <li>O inglês mora na casa vermelha.</li>
+        <li>O espanhol tem um cachorro.</li>
+        <li>O café é bebido na casa verde.</li>
+        <li>O ucraniano bebe chá.</li>
+        <li>A casa verde fica imediatamente à direita da casa branca.</li>
+        <li>Quem fuma Old Gold tem caracóis.</li>
+        <li>Fuma-se Kools na casa amarela.</li>
+        <li>Bebe-se leite na casa do meio.</li>
+        <li>O norueguês mora na primeira casa.</li>
+        <li>Quem fuma Chesterfields mora ao lado de quem tem uma raposa.</li>
+        <li>Fuma-se Kools na casa ao lado da casa onde fica o cavalo.</li>
+        <li>Quem fuma Lucky Strike bebe suco de laranja.</li>
+        <li>O japonês fuma Parliament.</li>
+        <li>O norueguês mora ao lado da casa azul.</li>
+      </ol>
+    </div>
+  </div>
+
+  <script>
+  (function () {
+    'use strict';
+
+    var CATS = [
+      { key: 'cor', label: 'Cor', values: ['Amarela', 'Azul', 'Vermelha', 'Branca', 'Verde'] },
+      { key: 'nacionalidade', label: 'Nacionalidade', values: ['Norueguês', 'Ucraniano', 'Inglês', 'Espanhol', 'Japonês'] },
+      { key: 'bebida', label: 'Bebida', values: ['Água', 'Chá', 'Leite', 'Suco de laranja', 'Café'] },
+      { key: 'cigarro', label: 'Cigarro', values: ['Kools', 'Chesterfields', 'Old Gold', 'Lucky Strike', 'Parliament'] },
+      { key: 'animal', label: 'Animal', values: ['Raposa', 'Cavalo', 'Caracol', 'Cachorro', 'Zebra'] }
+    ];
+
+    var SOLUTION = [
+      { cor: 'Amarela', nacionalidade: 'Norueguês', bebida: 'Água', cigarro: 'Kools', animal: 'Raposa' },
+      { cor: 'Azul', nacionalidade: 'Ucraniano', bebida: 'Chá', cigarro: 'Chesterfields', animal: 'Cavalo' },
+      { cor: 'Vermelha', nacionalidade: 'Inglês', bebida: 'Leite', cigarro: 'Old Gold', animal: 'Caracol' },
+      { cor: 'Branca', nacionalidade: 'Espanhol', bebida: 'Suco de laranja', cigarro: 'Lucky Strike', animal: 'Cachorro' },
+      { cor: 'Verde', nacionalidade: 'Japonês', bebida: 'Café', cigarro: 'Parliament', animal: 'Zebra' }
+    ];
+
+    var COLOR_HEX = { Amarela: '#f2c531', Azul: '#4a90d9', Vermelha: '#d94a4a', Branca: '#efe8d6', Verde: '#4caf50' };
+    var MAX_HINTS = 5;
+    var SAVE_KEY = 'einstein-progresso';
+
+    var housesEl = document.getElementById('houses');
+    var msgEl = document.getElementById('msg');
+    var winEl = document.getElementById('win');
+    var hintBtn = document.getElementById('btn-hint');
+    var hintsLeftEl = document.getElementById('hints-left');
+
+    // grid[house][cat] = valor ou ''
+    var grid = [];
+    var locked = []; // locked[house][cat] = true quando revelado por dica
+    var hintsUsed = 0;
+    var solved = false;
+
+    function blankGrid() {
+      var g = [];
+      for (var h = 0; h < 5; h++) {
+        g.push({ cor: '', nacionalidade: '', bebida: '', cigarro: '', animal: '' });
+      }
+      return g;
+    }
+
+    function buildHouses() {
+      housesEl.innerHTML = '';
+      for (var h = 0; h < 5; h++) {
+        (function (house) {
+          var div = document.createElement('div');
+          div.className = 'house';
+          div.id = 'house-' + house;
+          var h2 = document.createElement('h2');
+          h2.textContent = 'Casa ' + (house + 1);
+          div.appendChild(h2);
+          CATS.forEach(function (cat) {
+            var lab = document.createElement('label');
+            lab.textContent = cat.label;
+            lab.htmlFor = 'sel-' + house + '-' + cat.key;
+            div.appendChild(lab);
+            var sel = document.createElement('select');
+            sel.id = 'sel-' + house + '-' + cat.key;
+            sel.dataset.house = house;
+            sel.dataset.cat = cat.key;
+            var opt0 = document.createElement('option');
+            opt0.value = '';
+            opt0.textContent = 'Escolher...';
+            sel.appendChild(opt0);
+            cat.values.forEach(function (v) {
+              var o = document.createElement('option');
+              o.value = v;
+              o.textContent = v;
+              sel.appendChild(o);
+            });
+            sel.addEventListener('change', onChange);
+            div.appendChild(sel);
+          });
+          housesEl.appendChild(div);
+        })(h);
+      }
+    }
+
+    function getSel(house, cat) {
+      return document.getElementById('sel-' + house + '-' + cat);
+    }
+
+    function paintHouseColor(house) {
+      var div = document.getElementById('house-' + house);
+      var cor = grid[house].cor;
+      div.style.borderTopColor = cor ? COLOR_HEX[cor] : '#ccc';
+    }
+
+    function onChange(e) {
+      var house = parseInt(e.target.dataset.house, 10);
+      var cat = e.target.dataset.cat;
+      grid[house][cat] = e.target.value;
+      if (cat === 'cor') paintHouseColor(house);
+      clearMarks();
+      checkDuplicates();
+      save();
+    }
+
+    // Marca duplicados na mesma categoria (mesmo valor em duas casas)
+    function checkDuplicates() {
+      var dup = false;
+      CATS.forEach(function (cat) {
+        var seen = {};
+        for (var h = 0; h < 5; h++) {
+          var v = grid[h][cat.key];
+          if (!v) continue;
+          if (seen[v] !== undefined) {
+            getSel(h, cat.key).classList.add('dup');
+            getSel(seen[v], cat.key).classList.add('dup');
+            dup = true;
+          } else {
+            seen[v] = h;
+          }
+        }
+      });
+      if (dup) showMsg('⚠️ Valor repetido: cada um só pode aparecer uma vez por categoria.', 'warn');
+      return dup;
+    }
+
+    function clearMarks() {
+      var sels = housesEl.querySelectorAll('select');
+      for (var i = 0; i < sels.length; i++) {
+        sels[i].classList.remove('dup', 'right', 'wrong');
+      }
+      winEl.style.display = 'none';
+      solved = false;
+    }
+
+    function showMsg(text, cls) {
+      msgEl.textContent = text;
+      msgEl.className = cls || '';
+    }
+
+    function checkAll() {
+      var right = 0, total = 0, filled = 0;
+      clearMarks();
+      for (var h = 0; h < 5; h++) {
+        CATS.forEach(function (cat) {
+          total++;
+          var v = grid[h][cat.key];
+          var sel = getSel(h, cat.key);
+          if (v) {
+            filled++;
+            if (v === SOLUTION[h][cat.key]) {
+              right++;
+              sel.classList.add('right');
+            } else {
+              sel.classList.add('wrong');
+            }
+          }
+        });
+      }
+      if (filled === 0) {
+        showMsg('Preencha pelo menos um campo antes de conferir.', 'warn');
+        return false;
+      }
+      if (right === total) {
+        solved = true;
+        winEl.style.display = 'block';
+        showMsg('🎉 Perfeito! Todas as 25 respostas certas!', 'ok');
+        if (winEl.scrollIntoView) winEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        return true;
+      }
+      showMsg('Você acertou ' + right + ' de ' + total + ' (' + filled + ' preenchidos). Os verdes estão certos, os vermelhos não.', right > 0 ? 'ok' : 'err');
+      return false;
+    }
+
+    function giveHint() {
+      if (hintsUsed >= MAX_HINTS) return;
+      // células ainda não certas e não travadas
+      var candidates = [];
+      for (var h = 0; h < 5; h++) {
+        CATS.forEach(function (cat) {
+          if (!locked[h][cat.key] && grid[h][cat.key] !== SOLUTION[h][cat.key]) {
+            candidates.push({ h: h, cat: cat.key });
+          }
+        });
+      }
+      if (candidates.length === 0) {
+        showMsg('Não há mais nada para revelar — tudo já está certo!', 'ok');
+        return;
+      }
+      var pick = candidates[Math.floor(Math.random() * candidates.length)];
+      grid[pick.h][pick.cat] = SOLUTION[pick.h][pick.cat];
+      locked[pick.h][pick.cat] = true;
+      var sel = getSel(pick.h, pick.cat);
+      sel.value = SOLUTION[pick.h][pick.cat];
+      sel.disabled = true;
+      sel.classList.add('hint');
+      if (pick.cat === 'cor') paintHouseColor(pick.h);
+      hintsUsed++;
+      hintsLeftEl.textContent = String(MAX_HINTS - hintsUsed);
+      if (hintsUsed >= MAX_HINTS) hintBtn.disabled = true;
+      clearMarks();
+      showMsg('💡 Dica: Casa ' + (pick.h + 1) + ' — ' + catLabel(pick.cat) + ' é "' + SOLUTION[pick.h][pick.cat] + '".', 'ok');
+      save();
+    }
+
+    function catLabel(key) {
+      for (var i = 0; i < CATS.length; i++) if (CATS[i].key === key) return CATS[i].label;
+      return key;
+    }
+
+    function resetAll() {
+      grid = blankGrid();
+      locked = blankGrid().map(function () { return { cor: false, nacionalidade: false, bebida: false, cigarro: false, animal: false }; });
+      hintsUsed = 0;
+      hintsLeftEl.textContent = String(MAX_HINTS);
+      hintBtn.disabled = false;
+      var sels = housesEl.querySelectorAll('select');
+      for (var i = 0; i < sels.length; i++) {
+        sels[i].value = '';
+        sels[i].disabled = false;
+        sels[i].classList.remove('dup', 'right', 'wrong', 'hint');
+      }
+      for (var h = 0; h < 5; h++) paintHouseColor(h);
+      winEl.style.display = 'none';
+      showMsg('', '');
+      try { localStorage.removeItem(SAVE_KEY); } catch (e) {}
+    }
+
+    function save() {
+      try {
+        localStorage.setItem(SAVE_KEY, JSON.stringify({ grid: grid, locked: locked, hintsUsed: hintsUsed }));
+      } catch (e) {}
+    }
+
+    function load() {
+      try {
+        var raw = localStorage.getItem(SAVE_KEY);
+        if (!raw) return;
+        var data = JSON.parse(raw);
+        if (!data || !data.grid) return;
+        grid = data.grid;
+        locked = data.locked || blankGrid().map(function () { return { cor: false, nacionalidade: false, bebida: false, cigarro: false, animal: false }; });
+        hintsUsed = data.hintsUsed || 0;
+        hintsLeftEl.textContent = String(MAX_HINTS - hintsUsed);
+        if (hintsUsed >= MAX_HINTS) hintBtn.disabled = true;
+        for (var h = 0; h < 5; h++) {
+          CATS.forEach(function (cat) {
+            var v = grid[h][cat.key] || '';
+            var sel = getSel(h, cat.key);
+            sel.value = v;
+            if (locked[h][cat.key]) { sel.disabled = true; sel.classList.add('hint'); }
+          });
+          paintHouseColor(h);
+        }
+      } catch (e) {}
+    }
+
+    document.getElementById('btn-check').addEventListener('click', checkAll);
+    document.getElementById('btn-hint').addEventListener('click', giveHint);
+    document.getElementById('btn-reset').addEventListener('click', resetAll);
+
+    grid = blankGrid();
+    locked = blankGrid().map(function () { return { cor: false, nacionalidade: false, bebida: false, cigarro: false, animal: false }; });
+    buildHouses();
+    load();
+
+    // Exposto só para testes automatizados
+    window.Einstein = {
+      CATS: CATS, SOLUTION: SOLUTION, MAX_HINTS: MAX_HINTS,
+      get grid() { return grid; },
+      get hintsUsed() { return hintsUsed; },
+      get solved() { return solved; },
+      setCell: function (h, cat, v) { grid[h][cat] = v; var s = getSel(h, cat); s.value = v; if (cat === 'cor') paintHouseColor(h); },
+      checkAll: checkAll, giveHint: giveHint, resetAll: resetAll,
+      checkDuplicates: checkDuplicates
+    };
+  })();
+  </script>
+  <script src="/tema.js?v=22" defer></script>
+</body>
+</html>
