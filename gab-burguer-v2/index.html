@@ -57,13 +57,6 @@
       background: rgba(255,255,255,0.88); color: #0b2545;
       border-radius: 999px; padding: 4px 10px; white-space: nowrap;
     }
-    /* Escurecida geral do jogo (um pouco mais escuro, menos brilhante):
-       véu preto sobre o canvas 3D — escurece céu, mar, casas e pista por
-       igual, sem mexer nas cores uma a uma. Fica abaixo do HUD e do menu. */
-    .dim {
-      position: absolute; inset: 0; z-index: 2;
-      background: rgba(0,0,0,0.45); pointer-events: none;
-    }
        no ar quando recarrega a página (o GitHub Pages demora a atualizar). */
     .ver {
       position: absolute; right: 8px; bottom: 6px; z-index: 6;
@@ -217,7 +210,6 @@
   <main class="game">
     <div class="stage">
       <div id="game"></div>
-      <div class="dim" aria-hidden="true"></div>
       <div class="hud">
         <span id="hudScore">🍔 0 &nbsp;•&nbsp; 0 pts</span>
         <span id="hudDist">0 m</span>
@@ -335,7 +327,7 @@ const MENU_TEXT_HTML = document.getElementById('menuText').innerHTML; // texto n
 // A data/hora vem da própria página (document.lastModified): o GitHub Pages
 // atualiza sozinha a cada publicação, então o canto sempre mostra quando a
 // versão no ar foi publicada — mesmo que o número não suba.
-const GB2_VERSION = 'v2.4';
+const GB2_VERSION = 'v2.5';
 const GB2_VER_LABEL = (() => {
   try {
     const d = new Date(document.lastModified);
@@ -459,79 +451,79 @@ function initMaterials() {
     grass: aiTexture(TEX_AI.grass, 6, 20)
   };
   M = {
-  asphalt: mat(0x4a4a55), asphaltLight: mat(0x5a5a66),
-  sand: mat(0xf2d8a7), sea: mat(0x1e8fd0), seaLight: mat(0x4db8e8), // mar AZUL (antes cinza-esverdeado)
+  asphalt: mat(0x2e2e35), asphaltLight: mat(0x3a3a42),
+  sand: mat(0x6e4f27), sea: mat(0x1668a0), seaLight: mat(0x3580a3), // mar AZUL (antes cinza-esverdeado)
   white: mat(0xffffff), yellow: mat(0xffd93d), red: mat(0xe63946),
   skin: mat(0xc98d5f), hair: mat(0x222222), tank: mat(0xef5d4e), // regata CORAL (foto do Gabriel)
   shorts: mat(0x26282c), blue: mat(0x118ab2), dark: mat(0x222831), // bermuda CINZA BEM ESCURO, quase preto (o Gabriel pediu para escurecer bem)
-  green: mat(0x2e9e4f), greenDark: mat(0x1e7a38), trunk: mat(0x8a5a2b),
-  bun: mat(0xe8a34c), patty: mat(0x6b3a1f), lettuce: mat(0x7bc043),
-  trainRed: mat(0xd62828), trainSilver: mat(0xd9d9d9), glass: mat(0x9fd8f7),
-  crab: mat(0xe63946), crabPink: mat(0xff6b9d), carBlue: mat(0x2a6fdb), carYellow: mat(0xffb703),
-  starfish: mat(0xff7b54), octopus: mat(0x9b5de5), jellyfish: mat(0xf15bb5), // novos seres marinhos (menos caranguejo)
-  bathWhite: mat(0xf8f9fa), bathBlue: mat(0x118ab2),
-  windowDark: mat(0x2b3a4a), tire: mat(0x1a1a1a), roof: mat(0x8d99ae, { map: TEX.plaster }),
+  green: mat(0x1e6b34), greenDark: mat(0x145226), trunk: mat(0x5c3a1c),
+  bun: mat(0xa87434), patty: mat(0x4a2815), lettuce: mat(0x54852c),
+  trainRed: mat(0x961c1c), trainSilver: mat(0x8f8f8f), glass: mat(0x6a8aa5),
+  crab: mat(0xa82a34), crabPink: mat(0xb34a6d), carBlue: mat(0x1d4c96), carYellow: mat(0xb38002),
+  starfish: mat(0xb3563a), octopus: mat(0x6b419e), jellyfish: mat(0xa83f7d), // novos seres marinhos (menos caranguejo)
+  bathWhite: mat(0xaaaa9e), bathBlue: mat(0x0c5f7d),
+  windowDark: mat(0x2b3a4a), tire: mat(0x1a1a1a), roof: mat(0x5f6774, { map: TEX.plaster }),
   // v4: paleta das ruas do centro histórico
-  cobble: mat(0xbdbdb4), sidewalk: new THREE.MeshStandardMaterial({ map: TEX.sidewalk, color: 0xffffff, roughness: 0.95, metalness: 0.0 }), curbY: mat(0xe9c46a),
-  dirt: mat(0x7a5230), cement: mat(0x8f8f88), // terra do aterro embaixo da pista; o cimento não é mais usado na pista
+  cobble: mat(0x7a7a72), sidewalk: new THREE.MeshStandardMaterial({ map: TEX.sidewalk, color: 0x777777, roughness: 0.95, metalness: 0.0 }), curbY: mat(0xa8874a),
+  dirt: mat(0x54371f), cement: mat(0x5f5f5c), // terra do aterro embaixo da pista; o cimento não é mais usado na pista
   // Chão de asfalto (rua): PRETO, no lugar dos
-  // bloquetes quadrados do centro histórico.  asphaltRoad: new THREE.MeshStandardMaterial({ map: TEX.asphalt, color: 0xffffff, roughness: 0.95, metalness: 0.0 }), // asfalto de IA, quase preto (média 15): o chão continua PRETO, agora com textura de verdade
-  bikeRed: mat(0xb8543f), boardwalk: new THREE.MeshStandardMaterial({ map: TEX.wood, color: 0xffffff, roughness: 0.9, metalness: 0.0 }), sandL: mat(0xe8d6a4),
-  seaCalm: mat(0x2a9fd8), seaDeep: mat(0x1565a8), pierWood: mat(0x8a6a45),
-  clay: new THREE.MeshStandardMaterial({ map: TEX.roof, color: 0xffffff, roughness: 0.85, metalness: 0.0 }), clayDark: mat(0x9a4e1a), cream: mat(0xf5eeda),
-  paleY: mat(0xf2d38a, { map: TEX.plaster }), ochre: mat(0xd9a441), terra: mat(0xc96f4a),
-  wallW: mat(0xf7f3e8, { map: TEX.plaster }), doorD: mat(0x4a3226), shutR: mat(0xa83232),
+  // bloquetes quadrados do centro histórico.  asphaltRoad: new THREE.MeshStandardMaterial({ map: TEX.asphalt, color: 0x666666, roughness: 0.95, metalness: 0.0 }), // asfalto de IA, quase preto (média 15): o chão continua PRETO, agora com textura de verdade
+  bikeRed: mat(0x7a3a2c), boardwalk: new THREE.MeshStandardMaterial({ map: TEX.wood, color: 0x888888, roughness: 0.9, metalness: 0.0 }), sandL: mat(0x8a6a3d),
+  seaCalm: mat(0x1d7099), seaDeep: mat(0x0f4678), pierWood: mat(0x5c452c),
+  clay: new THREE.MeshStandardMaterial({ map: TEX.roof, color: 0x999999, roughness: 0.85, metalness: 0.0 }), clayDark: mat(0x6b3612), cream: mat(0xaca48e),
+  paleY: mat(0xb89a5e, { map: TEX.plaster }), ochre: mat(0x966f2c), terra: mat(0x8c4c33),
+  wallW: mat(0xb5ad9c, { map: TEX.plaster }), doorD: mat(0x332216), shutR: mat(0x752323),
   grilleD: mat(0x222222), poleW: mat(0x6b4a2f), wireD: mat(0x1a1a1a),
-  churchY: mat(0xf2d38a, { map: TEX.plaster }), grass: new THREE.MeshStandardMaterial({ map: TEX.grass, color: 0xffffff, roughness: 1.0, metalness: 0.0 }), leafD: mat(0x2e6b34), // mata verde ESCURA
-  treeLeaf: mat(0x1e5c2e), treeLeaf2: mat(0x2a6b35), // copas das árvores da mata
-  boatW: mat(0xf7f7f2), boatB: mat(0x118ab2),
-  shopPink: mat(0xe85d75), shopGreen: mat(0x06a77d), awnBlack: mat(0x222831),
-  hotelY: mat(0xefe3a8, { map: TEX.plaster }), signD: mat(0x222831), benchW: mat(0x8a6a45),
+  churchY: mat(0xb89a5e, { map: TEX.plaster }), grass: new THREE.MeshStandardMaterial({ map: TEX.grass, color: 0x888888, roughness: 1.0, metalness: 0.0 }), leafD: mat(0x1e4722), // mata verde ESCURA
+  treeLeaf: mat(0x143d1f), treeLeaf2: mat(0x1c4723), // copas das árvores da mata
+  boatW: mat(0xaaaa9e), boatB: mat(0x0c5f7d),
+  shopPink: mat(0xa84152), shopGreen: mat(0x047054), awnBlack: mat(0x222831),
+  hotelY: mat(0xb3a67a, { map: TEX.plaster }), signD: mat(0x222831), benchW: mat(0x5c452c),
   // v5: novos obstáculos e detalhes
   headlight: mat(0xffe066, { emissive: 0xcc9900 }),
-  dogBrown: mat(0x8a5a2b), dogTan: mat(0xd9a066), turtleG: mat(0x3f7d4e),
-  turtleShell: mat(0x2e6b34), gullW: mat(0x2e2e2e), gullGray: mat(0x4d4d4d), // gaivota: corpo quase preto e asa cinza escuro (antes branca 0xf7f7f2 sumia no céu)
-  capyBrown: mat(0x7a5230), busBlue: mat(0x118ab2), busGreen: mat(0x06a77d),
-  motoRed: mat(0xd62828), heartRed: mat(0xe63946), motoBlack: mat(0x222831), helmetY: mat(0xffb703),
-  skin2: mat(0xe8b48a), skin3: mat(0x8a5a33), shirtOrange: mat(0xf3722c),
-  shirtPurple: mat(0x7209b7), hatStraw: mat(0xe9c46a), packBlue: mat(0x118ab2),
-  chairRed: mat(0xe63946), surfCyan: mat(0x06d6a0), binGreen: mat(0x2e7d32),
-  signBlue: mat(0x1d3557), lightRed: mat(0xd62828), lightGreen: mat(0x06a77d),
-  potTerra: mat(0xc96f4a), awnRed: mat(0xe63946), awnBlue: mat(0x118ab2),
-  awnYellow: mat(0xffb703), awnGreen: mat(0x06a77d),
+  dogBrown: mat(0x5c3a1c), dogTan: mat(0x966f45), turtleG: mat(0x2b5636),
+  turtleShell: mat(0x1e4722), gullW: mat(0x2e2e2e), gullGray: mat(0x4d4d4d), // gaivota: corpo quase preto e asa cinza escuro (antes branca 0xf7f7f2 sumia no céu)
+  capyBrown: mat(0x54371f), busBlue: mat(0x0c5f7d), busGreen: mat(0x047054),
+  motoRed: mat(0x961c1c), heartRed: mat(0xa82a34), motoBlack: mat(0x222831), helmetY: mat(0xb38002),
+  skin2: mat(0xe8b48a), skin3: mat(0x8a5a33), shirtOrange: mat(0xab4f1e),
+  shirtPurple: mat(0x4e067d), hatStraw: mat(0xa8874a), packBlue: mat(0x0c5f7d),
+  chairRed: mat(0xa82a34), surfCyan: mat(0x04946f), binGreen: mat(0x1e5622),
+  signBlue: mat(0x14253d), lightRed: mat(0x961c1c), lightGreen: mat(0x047054),
+  potTerra: mat(0x8c4c33), awnRed: mat(0xa82a34), awnBlue: mat(0x0c5f7d),
+  awnYellow: mat(0xb38002), awnGreen: mat(0x047054),
   // GB2: novos materiais
   gold: mat(0xf48c06, { emissive: 0x995500, metalness: 0.85, roughness: 0.3 }), // moeda dourada ESCURA (laranja-ouro) — contrasta com o chão cinza claro (amarelo claro não distinguia)
   silver: mat(0xc0c0c0, { metalness: 0.8, roughness: 0.35 }),
   sneakerW: mat(0xf8f9fa), sneakerR: mat(0xe63946, { roughness: 0.45 }),
-  capRed: mat(0xd62828), packTeal: mat(0x06a77d),
-  magnetR: mat(0xd62828), magnetS: mat(0xd9d9d9),
+  capRed: mat(0x961c1c), packTeal: mat(0x047054),
+  magnetR: mat(0x961c1c), magnetS: mat(0x8f8f8f),
   shieldB: mat(0x118ab2, { transparent: true, opacity: 0.45 }),
-  clockG: mat(0xffb703, { emissive: 0x664400 }),
-  starY: mat(0xffd700, { emissive: 0xcc9900, metalness: 0.7, roughness: 0.35 }),
-  skateDeck: mat(0x7209b7), skateWheel: mat(0x222831),
-  barrelBrown: mat(0x8a5a2b), barrelBand: mat(0x555555),
-  ballRed: mat(0xe63946), ballBlue: mat(0x118ab2), ballYel: mat(0xffb703),
-  kitePink: mat(0xf72585), kiteOrange: mat(0xf3722c),
-  catGray: mat(0xe07b39), catWhite: mat(0xf8f9fa), // gato: laranja (antes cinza 0x6c757d sumia no chão cinza)
-  truckGreen: mat(0x06a77d), truckCream: mat(0xf5eeda),
-  puddleB: mat(0x0077b6, { transparent: true, opacity: 0.95, roughness: 0.12, metalness: 0.3 }), // poça: azul profundo, molhada e brilhante (antes azul-claro 0x4cc9f0 sumia no chão claro)
+  clockG: mat(0xb38002, { emissive: 0x463000 }),
+  starY: mat(0xb39800, { emissive: 0x8a6b00, metalness: 0.7, roughness: 0.35 }),
+  skateDeck: mat(0x4e067d), skateWheel: mat(0x222831),
+  barrelBrown: mat(0x5c3a1c), barrelBand: mat(0x3a3a3a),
+  ballRed: mat(0xa82a34), ballBlue: mat(0x0c5f7d), ballYel: mat(0xb38002),
+  kitePink: mat(0xad1a5c), kiteOrange: mat(0xab4f1e),
+  catGray: mat(0x9d5626), catWhite: mat(0xb5b5ae), // gato: laranja (antes cinza 0x6c757d sumia no chão cinza)
+  truckGreen: mat(0x047054), truckCream: mat(0xaca48e),
+  puddleB: mat(0x00527e, { transparent: true, opacity: 0.95, roughness: 0.12, metalness: 0.3 }), // poça: azul profundo, molhada e brilhante (antes azul-claro 0x4cc9f0 sumia no chão claro)
   puddleRingW: mat(0xffffff), puddleRingD: mat(0x023e8a),
   puddleHi: mat(0xffffff, { transparent: true, opacity: 0.85 }),
-  bottleB: mat(0x0096c7, { transparent: true, opacity: 0.9, emissive: 0x005a7a }), // garrafa: azul bem vivo e saturado, com brilho — destaca no chão cinza
+  bottleB: mat(0x006b8c, { transparent: true, opacity: 0.9, emissive: 0x003d54 }), // garrafa: azul bem vivo e saturado, com brilho — destaca no chão cinza
   bottleCap: mat(0xffb703), bottleLabel: mat(0xffffff),
   bottleHi: mat(0xffffff, { transparent: true, opacity: 0.9 }),
-  dustC: mat(0xd8c9a3, { transparent: true, opacity: 0.55 }),
-  leafG: mat(0x2e9e4f), birdD: mat(0x222831),
-  lighthouseW: mat(0xf8f9fa), lighthouseR: mat(0xd62828),
-  towerWood: mat(0x8a6a45), towerWhite: mat(0xf8f9fa),
-  netWhite: mat(0xf8f9fa), flagR: mat(0xe63946), flagB: mat(0x118ab2),
-  trampMat: mat(0xff6d00, { emissive: 0x7a2e00, roughness: 0.5 }), // GB2: lona do trampolim — laranja vivo, bem visível no chão
+  dustC: mat(0x8a7a58, { transparent: true, opacity: 0.55 }),
+  leafG: mat(0x1e6b34), birdD: mat(0x222831),
+  lighthouseW: mat(0xaaaa9e), lighthouseR: mat(0x961c1c),
+  towerWood: mat(0x5c452c), towerWhite: mat(0xaaaa9e),
+  netWhite: mat(0xaaaa9e), flagR: mat(0xa82a34), flagB: mat(0x0c5f7d),
+  trampMat: mat(0xb34d00, { emissive: 0x542000, roughness: 0.5 }), // GB2: lona do trampolim — laranja vivo, bem visível no chão
   tattoo: mat(0x141414), // GB2: tatuagem na panturrilha direita (foto do Gabriel)
   packBlack: mat(0x1a1a1a) // GB2: mochila preta pequena (foto do Gabriel)
   };
 }
-const HOUSE_COLORS = [0xe63946, 0x118ab2, 0x06a77d, 0xffd93d, 0xf72585, 0xf4842c]; // paredes das casinhas — cores FORTES, bem diferentes do chão cinza-bege (antes eram creme/amarelo pálido, parecidas com o chão)
-const UMBRELLA_COLORS = [0xe63946, 0xffb703, 0x118ab2, 0x06d6a0, 0xf72585];
+const HOUSE_COLORS = [0x9e2a33, 0x0c5f7d, 0x047054, 0xb3982a, 0xad1a5c, 0xac5c1e]; // paredes das casinhas — cores FORTES, bem diferentes do chão cinza-bege (antes eram creme/amarelo pálido, parecidas com o chão)
+const UMBRELLA_COLORS = [0x9e2a33, 0xb38002, 0x0c5f7d, 0x04946f, 0xad1a5c];
 
 function box(w, h, d, material, x, y, z, shadow) {
   const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), material);
@@ -595,9 +587,9 @@ function sandTexture() {
   const cv = document.createElement('canvas');
   cv.width = 256; cv.height = 256;
   const c = cv.getContext('2d');
-  c.fillStyle = '#d9bd7f'; c.fillRect(0, 0, 256, 256);
+  c.fillStyle = '#6e4f27'; c.fillRect(0, 0, 256, 256);
   for (let i = 0; i < 900; i++) {
-    c.fillStyle = Math.random() < 0.5 ? '#c9a869' : '#e8d09a';
+    c.fillStyle = Math.random() < 0.5 ? '#5d421f' : '#7d5c30';
     c.fillRect(Math.random() * 256, Math.random() * 256, 2, 2);
   }
   const tex = new THREE.CanvasTexture(cv);
@@ -664,7 +656,7 @@ function seaTexture() {
   const cv = document.createElement('canvas');
   cv.width = 256; cv.height = 256;
   const c = cv.getContext('2d');
-  c.fillStyle = '#1e8fd0'; c.fillRect(0, 0, 256, 256); // mar azul de verdade
+  c.fillStyle = '#1668a0'; c.fillRect(0, 0, 256, 256); // mar azul de verdade, mais escuro
   c.fillStyle = 'rgba(255,255,255,0.18)';
   for (let i = 0; i < 14; i++) {
     c.fillRect(0, Math.random() * 256, 256, 2 + Math.random() * 3);
@@ -714,7 +706,7 @@ function initThree() {
     };
     img.src = TEX_AI.sky;
   })();
-  scene.fog = new THREE.Fog(0x9fd8f7, 35, 105);
+  scene.fog = new THREE.Fog(0x2f3542, 40, 140);
   // Sol visível no céu (círculo claro, sem neblina em cima).
   const sunDisc = new THREE.Mesh(new THREE.CircleGeometry(3.2, 24),
     new THREE.MeshBasicMaterial({ color: 0xfff6c9, fog: false }));
@@ -739,7 +731,7 @@ function initThree() {
   renderer.outputEncoding = THREE.sRGBEncoding;
   container.appendChild(renderer.domElement);
 
-  hemi = new THREE.HemisphereLight(0xbfe3ff, 0xf2d8a7, 1.0);
+  hemi = new THREE.HemisphereLight(0xbfe3ff, 0x6b5433, 1.0);
   scene.add(hemi);
   sunLight = new THREE.DirectionalLight(0xfff2cc, 1.3);
   sunLight.position.set(10, 22, 6);
@@ -884,7 +876,7 @@ function buildWorld() {
   // GB2: cumeada ondulada — os morros sobem e descem ao longe, como a Rio-Santos
   // (a pista fica reta, o relevo é só cenário de fundo). Mais morros e mais para
   // o canto direito, com uma fileira distante maior para dar profundidade.
-  const mtnCols = [0x5b8a72, 0x4a7a62, 0x6a9a7e];
+  const mtnCols = [0x3a5a49, 0x2f4d3e, 0x446350];
   for (let i = 0; i < 12; i++) {
     const h = 20 + 12 * Math.sin(i * 0.9) + Math.random() * 10; // sobe e desce
     const mtn = cone(12 + Math.random() * 10, h, mat(mtnCols[i % 3]), 24 + i * 8.5, h / 2 - 1, -75 - Math.random() * 18, 7);
@@ -893,13 +885,13 @@ function buildWorld() {
   }
   for (let i = 0; i < 6; i++) {
     const h = 30 + 10 * Math.sin(i * 1.1 + 2) + Math.random() * 8;
-    const far = cone(16 + Math.random() * 10, h, mat(0x557a6e), 45 + i * 14, h / 2 - 1, -105 - Math.random() * 12, 7);
+    const far = cone(16 + Math.random() * 10, h, mat(0x374e46), 45 + i * 14, h / 2 - 1, -105 - Math.random() * 12, 7);
     far.castShadow = false; far.receiveShadow = false;
     scene.add(far);
   }
   for (let i = 0; i < 6; i++) {
     const h = 12 + Math.random() * 10;
-    const isl = cone(13 + Math.random() * 9, h, mat(0x4a7a8a), -62 - i * 11, h / 2 - 1, -80 - Math.random() * 12, 7);
+    const isl = cone(13 + Math.random() * 9, h, mat(0x2f4d58), -62 - i * 11, h / 2 - 1, -80 - Math.random() * 12, 7);
     isl.castShadow = false; isl.receiveShadow = false;
     scene.add(isl);
   }
