@@ -466,7 +466,7 @@ function initMaterials() {
   cobble: mat(0x7a7a72), sidewalk: new THREE.MeshStandardMaterial({ map: TEX.sidewalk, color: 0x777777, roughness: 0.95, metalness: 0.0 }), curbY: mat(0xa8874a),
   dirt: mat(0x54371f), cement: mat(0x5f5f5c), // terra do aterro embaixo da pista; o cimento não é mais usado na pista
   // Chão de asfalto (rua): PRETO, no lugar dos
-  // bloquetes quadrados do centro histórico.  asphaltRoad: new THREE.MeshStandardMaterial({ map: TEX.asphalt, color: 0x666666, roughness: 0.95, metalness: 0.0 }), // asfalto de IA, quase preto (média 15): o chão continua PRETO, agora com textura de verdade
+  // bloquetes quadrados do centro histórico.  asphaltRoad: new THREE.MeshStandardMaterial({ map: asphaltTexture(), color: 0xffffff, roughness: 0.95, metalness: 0.0 }), // textura de canvas PRETA e síncrona (a de IA, assíncrona, não subia e a pista ficava branca): o chão é asfalto preto de verdade
   bikeRed: mat(0x7a3a2c), boardwalk: new THREE.MeshStandardMaterial({ map: TEX.wood, color: 0x888888, roughness: 0.9, metalness: 0.0 }), sandL: mat(0x8a6a3d),
   seaCalm: mat(0x1d7099), seaDeep: mat(0x0f4678), pierWood: mat(0x5c452c),
   clay: new THREE.MeshStandardMaterial({ map: TEX.roof, color: 0x999999, roughness: 0.85, metalness: 0.0 }), clayDark: mat(0x6b3612), cream: mat(0xaca48e),
