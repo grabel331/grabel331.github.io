@@ -65,6 +65,14 @@
       margin: 1rem 0 0.5rem;
       -webkit-overflow-scrolling: touch;
     }
+    .ruler-wrap.vertical {
+      overflow-x: hidden;
+      overflow-y: auto;
+      max-height: 70vh;
+    }
+    .ruler-wrap.vertical canvas {
+      margin: 0 auto;
+    }
     .ruler-wrap canvas {
       display: block;
       cursor: crosshair;
@@ -72,73 +80,6 @@
     #leitura {
       font-weight: 600;
       min-height: 1.4em;
-    }
-    .calibracao {
-      background: #fff;
-      border: 2px solid #dfe4ea;
-      border-radius: 12px;
-      padding: 1rem 1.1rem;
-      margin-top: 1rem;
-      text-align: left;
-    }
-    .calibracao h2 {
-      margin: 0 0 0.5rem;
-      font-size: 1.1rem;
-      color: #111;
-      text-align: center;
-    }
-    .calibracao h3 {
-      margin: 1rem 0 0.5rem;
-      font-size: 1rem;
-      color: #111;
-      text-align: center;
-    }
-    .calibracao label {
-      display: block;
-      margin: 0.6rem 0;
-      color: #111;
-    }
-    .calibracao input[type="number"] {
-      width: 90px;
-      padding: 6px 8px;
-      font-size: 16px;
-      border: 2px solid #0b2545;
-      border-radius: 6px;
-    }
-    .calibracao input[type="range"] {
-      width: 100%;
-      margin: 0.6rem 0;
-    }
-    .calibracao button {
-      padding: 8px 14px;
-      font-size: 15px;
-      font-weight: 600;
-      color: #fff;
-      background: #0b2545;
-      border: none;
-      border-radius: 6px;
-      cursor: pointer;
-      margin: 0.3rem 0.3rem 0.3rem 0;
-    }
-    .calibracao button.secundario {
-      background: #fff;
-      color: #0b2545;
-      border: 2px solid #0b2545;
-    }
-    #cartao-caixa {
-      margin: 1rem auto 0.3rem;
-      border: 2px solid #0b2545;
-      background: #e8eef5;
-      border-radius: 6px;
-    }
-    .cartao-legenda {
-      text-align: center;
-      font-size: 0.9rem;
-      color: #111;
-    }
-    .dica {
-      font-size: 0.9rem;
-      color: #333;
     }
   </style>
 </head>
@@ -156,33 +97,12 @@
 
   <main>
     <h1>Régua</h1>
-    <p>Meça objetos direto na tela. Role para o lado para medir até 40 cm.</p>
+    <p>Meça objetos direto na tela. <span id="rolar-dica">Role para o lado para medir até 40 cm.</span></p>
 
     <div class="ruler-wrap">
       <canvas id="regua"></canvas>
     </div>
     <p id="leitura">Toque na régua para medir a distância a partir do zero.</p>
-
-    <section class="calibracao">
-      <h2>Calibração</h2>
-      <p>Valor atual: <strong id="pxcm-atual"></strong></p>
-      <p class="dica">1 cm é 1 cm em qualquer tela — mas cada tela tem uma resolução diferente, então a régua se ajusta sozinha à sua tela. Se quiser medir exato, calibre com um cartão de crédito abaixo.</p>
-      <button id="auto" type="button">Detectar automaticamente</button>
-      <button id="padrao" class="secundario" type="button">Restaurar automático</button>
-
-      <label>
-        Pixels por centímetro:
-        <input type="number" id="pxcm-entrada" step="0.1" min="10" max="200" value="37.8">
-        <button id="aplicar" type="button">Aplicar</button>
-      </label>
-      <button id="padrao" class="secundario" type="button">Restaurar padrão (37,8 px/cm)</button>
-
-      <h3>Calibrar com cartão de crédito</h3>
-      <p class="dica">Coloque um cartão de crédito (ou de débito) sobre a caixa abaixo e arraste o controle até a caixa ter exatamente o tamanho do cartão: 85,6 mm de largura. A calibração é salva automaticamente.</p>
-      <div id="cartao-caixa"></div>
-      <p class="cartao-legenda">85,6 mm &times; 53,98 mm</p>
-      <input type="range" id="controle-cartao" min="20" max="60" step="0.1" value="37.8" aria-label="Ajustar tamanho da caixa até igualar o cartão de crédito">
-    </section>
   </main>
 
   <script>
@@ -191,18 +111,13 @@
 
       var PADRAO_PXCM = 37.8; // 96 dpi (monitor comum)
       var CHAVE = 'gp-regua-pxcm';
-      var CHAVE_AUTO = 'gp-regua-pxcm-auto'; // '1' = valor atual é estimativa automática
       var COMPRIMENTO_CM = 40; // régua de 40 cm
-      var ALTURA_PX = 130;     // altura da régua em px (CSS)
-      var ALTURA_CM = 78;      // altura da escala de cm
-      var CARTAO_MM_LARGURA = 85.6;
-      var CARTAO_MM_ALTURA = 53.98;
+      var ALTURA_PX = 130;     // espessura da régua em px (CSS)
+      var ALTURA_CM = 78;      // posição da base da escala de cm
 
       // Estima quantos px (CSS) valem 1 cm na tela, a partir da resolução.
-      // 1 cm é 1 cm em qualquer tela — mas cada tela tem um DPI diferente,
-      // então o valor em px muda. No celular a largura física é ~70 mm e a
-      // largura em CSS é screen.width; no tablet ~160 mm; no monitor usa o
-      // padrão 96 dpi (37,8 px/cm). É uma estimativa — o cartão calibra exato.
+      // No celular a largura física é ~70 mm e a largura em CSS é screen.width;
+      // no tablet ~160 mm; no monitor usa o padrão 96 dpi (37,8 px/cm).
       function estimarPxcm() {
         var larguraCss = (window.screen && window.screen.width) || window.innerWidth || 360;
         var toque = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0);
@@ -221,49 +136,133 @@
       var canvas = document.getElementById('regua');
       var ctx = canvas.getContext('2d');
       var leitura = document.getElementById('leitura');
-      var pxcmAtual = document.getElementById('pxcm-atual');
-      var entrada = document.getElementById('pxcm-entrada');
-      var botaoAplicar = document.getElementById('aplicar');
-      var botaoPadrao = document.getElementById('padrao');
-      var controleCartao = document.getElementById('controle-cartao');
-      var caixaCartao = document.getElementById('cartao-caixa');
+      var dicaRolar = document.getElementById('rolar-dica');
+      var envoltoria = document.querySelector('.ruler-wrap');
 
-      var marcadorX = null; // posição do marcador em px (CSS), ou null
+      var marcadorCm = null; // medida marcada, em cm, ou null
 
-      function lerCalibracao() {
+      // Valor salvo (de antes) vence; sem valor salvo, estima sozinho pela tela.
+      function lerPxcm() {
         var salvo = null;
         try { salvo = window.localStorage.getItem(CHAVE); } catch (e) { salvo = null; }
         var v = parseFloat(salvo);
-        if (isFinite(v) && v >= 10 && v <= 200) { return { valor: v, auto: false }; }
-        // Sem calibração salva: estima sozinho a partir da resolução da tela.
-        return { valor: estimarPxcm(), auto: true };
+        if (isFinite(v) && v >= 10 && v <= 200) { return v; }
+        return estimarPxcm();
       }
 
-      function salvarCalibracao(v, auto) {
-        try {
-          window.localStorage.setItem(CHAVE, String(v));
-          window.localStorage.setItem(CHAVE_AUTO, auto ? '1' : '0');
-        } catch (e) { /* sem localStorage, segue sem salvar */ }
+      var pxcm = lerPxcm();
+
+      // Celular em pé (altura maior que largura): régua vertical.
+      // Computador / tela deitada: régua horizontal.
+      function ehVertical() {
+        return window.innerHeight > window.innerWidth;
       }
 
-      var calibracao = lerCalibracao();
-      var pxcm = calibracao.valor;
-      var ehAuto = calibracao.auto;
-
-      function formatarPxcm(v) {
-        return v.toFixed(1).replace('.', ',') + ' px/cm';
+      // Número girado 90° (lê-se de baixo para cima), usado na régua vertical.
+      function textoVertical(x, y, texto) {
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.rotate(-Math.PI / 2);
+        ctx.fillText(texto, 0, 0);
+        ctx.restore();
       }
 
-      // Desenha as duas escalas no canvas, sempre a partir do valor atual de pxcm.
       function desenhar() {
         var dpr = window.devicePixelRatio || 1;
-        var largura = Math.round(COMPRIMENTO_CM * pxcm);
-        canvas.style.width = largura + 'px';
+        if (ehVertical()) {
+          envoltoria.classList.add('vertical');
+          dicaRolar.textContent = 'Role para baixo para medir até 40 cm.';
+          var largura = ALTURA_PX;
+          var altura = Math.round(COMPRIMENTO_CM * pxcm);
+          canvas.style.width = largura + 'px';
+          canvas.style.height = altura + 'px';
+          canvas.width = Math.round(largura * dpr);
+          canvas.height = Math.round(altura * dpr);
+          ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+          ctx.clearRect(0, 0, largura, altura);
+          ctx.fillStyle = '#111';
+          ctx.strokeStyle = '#111';
+          ctx.lineWidth = 1;
+          ctx.font = '12px sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+
+          // Base da escala de centímetros (linha vertical)
+          ctx.beginPath();
+          ctx.moveTo(ALTURA_CM, 0);
+          ctx.lineTo(ALTURA_CM, altura);
+          ctx.stroke();
+
+          // Escala em centímetros: traço a cada 1 mm, número a cada 1 cm
+          var totalMm = COMPRIMENTO_CM * 10;
+          var mm;
+          for (mm = 0; mm <= totalMm; mm++) {
+            var y = (mm / 10) * pxcm;
+            var comp;
+            if (mm % 10 === 0) { comp = 34; }
+            else if (mm % 5 === 0) { comp = 24; }
+            else { comp = 13; }
+            ctx.beginPath();
+            ctx.moveTo(ALTURA_CM, y);
+            ctx.lineTo(ALTURA_CM - comp, y);
+            ctx.stroke();
+            if (mm % 10 === 0) {
+              textoVertical(22, y, String(mm / 10));
+            }
+          }
+
+          // Base da escala em polegadas
+          var basePol = ALTURA_CM + 8;
+          ctx.beginPath();
+          ctx.moveTo(basePol, 0);
+          ctx.lineTo(basePol, altura);
+          ctx.stroke();
+
+          // Escala em polegadas: traço a cada 1/16", número a cada 1"
+          var totalPol = COMPRIMENTO_CM / 2.54;
+          var dezesseisavos = Math.floor(totalPol * 16);
+          var i;
+          for (i = 0; i <= dezesseisavos; i++) {
+            var yp = (i / 16) * 2.54 * pxcm;
+            var compP;
+            if (i % 16 === 0) { compP = 30; }
+            else if (i % 8 === 0) { compP = 22; }
+            else if (i % 4 === 0) { compP = 16; }
+            else { compP = 10; }
+            ctx.beginPath();
+            ctx.moveTo(basePol, yp);
+            ctx.lineTo(basePol + compP, yp);
+            ctx.stroke();
+            if (i % 16 === 0) {
+              textoVertical(122, yp, String(i / 16));
+            }
+          }
+
+          // Marcador de medição, se houver (linha horizontal)
+          if (marcadorCm !== null) {
+            var my = marcadorCm * pxcm;
+            ctx.strokeStyle = '#c00';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(0, my);
+            ctx.lineTo(largura, my);
+            ctx.stroke();
+            ctx.strokeStyle = '#111';
+            ctx.lineWidth = 1;
+          }
+          return;
+        }
+
+        // Horizontal (computador / tela deitada)
+        envoltoria.classList.remove('vertical');
+        dicaRolar.textContent = 'Role para o lado para medir até 40 cm.';
+        var larguraH = Math.round(COMPRIMENTO_CM * pxcm);
+        canvas.style.width = larguraH + 'px';
         canvas.style.height = ALTURA_PX + 'px';
-        canvas.width = Math.round(largura * dpr);
+        canvas.width = Math.round(larguraH * dpr);
         canvas.height = Math.round(ALTURA_PX * dpr);
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-        ctx.clearRect(0, 0, largura, ALTURA_PX);
+        ctx.clearRect(0, 0, larguraH, ALTURA_PX);
         ctx.fillStyle = '#111';
         ctx.strokeStyle = '#111';
         ctx.lineWidth = 1;
@@ -274,137 +273,92 @@
         // Base da escala de centímetros
         ctx.beginPath();
         ctx.moveTo(0, ALTURA_CM);
-        ctx.lineTo(largura, ALTURA_CM);
+        ctx.lineTo(larguraH, ALTURA_CM);
         ctx.stroke();
 
         // Escala em centímetros: traço a cada 1 mm, número a cada 1 cm
-        var totalMm = COMPRIMENTO_CM * 10;
-        var mm;
-        for (mm = 0; mm <= totalMm; mm++) {
-          var x = (mm / 10) * pxcm;
-          var comp;
-          if (mm % 10 === 0) { comp = 34; }
-          else if (mm % 5 === 0) { comp = 24; }
-          else { comp = 13; }
+        var totalMmH = COMPRIMENTO_CM * 10;
+        var mmH;
+        for (mmH = 0; mmH <= totalMmH; mmH++) {
+          var x = (mmH / 10) * pxcm;
+          var compH;
+          if (mmH % 10 === 0) { compH = 34; }
+          else if (mmH % 5 === 0) { compH = 24; }
+          else { compH = 13; }
           ctx.beginPath();
           ctx.moveTo(x, ALTURA_CM);
-          ctx.lineTo(x, ALTURA_CM - comp);
+          ctx.lineTo(x, ALTURA_CM - compH);
           ctx.stroke();
-          if (mm % 10 === 0) {
-            ctx.fillText(String(mm / 10), x, 6);
+          if (mmH % 10 === 0) {
+            ctx.fillText(String(mmH / 10), x, 6);
           }
         }
 
         // Base da escala em polegadas
-        var basePol = ALTURA_CM + 8;
-        var alturaPol = ALTURA_PX - 8;
+        var basePolH = ALTURA_CM + 8;
         ctx.beginPath();
-        ctx.moveTo(0, basePol);
-        ctx.lineTo(largura, basePol);
+        ctx.moveTo(0, basePolH);
+        ctx.lineTo(larguraH, basePolH);
         ctx.stroke();
 
         // Escala em polegadas: traço a cada 1/16", número a cada 1"
-        var totalPol = COMPRIMENTO_CM / 2.54;
-        var dezesseisavos = Math.floor(totalPol * 16);
-        var i;
-        for (i = 0; i <= dezesseisavos; i++) {
-          var xp = (i / 16) * 2.54 * pxcm;
-          var compP;
-          if (i % 16 === 0) { compP = 30; }
-          else if (i % 8 === 0) { compP = 22; }
-          else if (i % 4 === 0) { compP = 16; }
-          else { compP = 10; }
+        var totalPolH = COMPRIMENTO_CM / 2.54;
+        var dezesseisavosH = Math.floor(totalPolH * 16);
+        var iH;
+        for (iH = 0; iH <= dezesseisavosH; iH++) {
+          var xp = (iH / 16) * 2.54 * pxcm;
+          var compPH;
+          if (iH % 16 === 0) { compPH = 30; }
+          else if (iH % 8 === 0) { compPH = 22; }
+          else if (iH % 4 === 0) { compPH = 16; }
+          else { compPH = 10; }
           ctx.beginPath();
-          ctx.moveTo(xp, basePol);
-          ctx.lineTo(xp, basePol + compP);
+          ctx.moveTo(xp, basePolH);
+          ctx.lineTo(xp, basePolH + compPH);
           ctx.stroke();
-          if (i % 16 === 0) {
-            ctx.fillText(String(i / 16), xp, basePol + 32);
+          if (iH % 16 === 0) {
+            ctx.fillText(String(iH / 16), xp, basePolH + 32);
           }
         }
 
-        // Marcador de medição, se houver
-        if (marcadorX !== null) {
+        // Marcador de medição, se houver (linha vertical)
+        if (marcadorCm !== null) {
+          var mx = marcadorCm * pxcm;
           ctx.strokeStyle = '#c00';
           ctx.lineWidth = 2;
           ctx.beginPath();
-          ctx.moveTo(marcadorX, 0);
-          ctx.lineTo(marcadorX, ALTURA_PX);
+          ctx.moveTo(mx, 0);
+          ctx.lineTo(mx, ALTURA_PX);
           ctx.stroke();
           ctx.strokeStyle = '#111';
           ctx.lineWidth = 1;
         }
       }
 
-      function atualizarInterface() {
-        pxcmAtual.textContent = formatarPxcm(pxcm) + (ehAuto ? ' (automático, ajustado à sua tela)' : ' (calibrado)');
-        entrada.value = pxcm.toFixed(1);
-        controleCartao.value = pxcm.toFixed(1);
-        var larguraCartao = pxcm * (CARTAO_MM_LARGURA / 10);
-        caixaCartao.style.width = larguraCartao + 'px';
-        caixaCartao.style.height = (larguraCartao * CARTAO_MM_ALTURA / CARTAO_MM_LARGURA) + 'px';
-        desenhar();
-      }
-
-      function definirPxcm(v, auto) {
-        if (!isFinite(v) || v < 10 || v > 200) { return false; }
-        pxcm = v;
-        ehAuto = !!auto;
-        salvarCalibracao(v, ehAuto);
-        atualizarInterface();
-        return true;
-      }
-
-      // Detectar sozinho: estima a partir da resolução da tela e aplica.
-      var botaoAuto = document.getElementById('auto');
-      botaoAuto.addEventListener('click', function () {
-        var v = estimarPxcm();
-        definirPxcm(v, true);
-        leitura.textContent = 'Ajustado automaticamente para sua tela: ' + formatarPxcm(v) + '. Para medir exato, calibre com um cartão.';
-      });
-
-      botaoAplicar.addEventListener('click', function () {
-        var v = parseFloat(entrada.value.replace(',', '.'));
-        if (!definirPxcm(v, false)) {
-          leitura.textContent = 'Valor inválido. Use um número entre 10 e 200 px/cm.';
-        } else {
-          leitura.textContent = 'Calibração aplicada: ' + formatarPxcm(pxcm) + '.';
-        }
-      });
-
-      botaoPadrao.addEventListener('click', function () {
-        var v = estimarPxcm();
-        definirPxcm(v, true);
-        leitura.textContent = 'Ajustado automaticamente para sua tela: ' + formatarPxcm(v) + '.';
-      });
-
-      // Calibração com cartão: o controle ajusta a caixa até igualar o cartão real;
-      // px/cm = largura da caixa em px / 8,56 cm.
-      controleCartao.addEventListener('input', function () {
-        var v = parseFloat(controleCartao.value);
-        if (isFinite(v)) {
-          pxcm = v;
-          ehAuto = false;
-          salvarCalibracao(v, false);
-          atualizarInterface();
-        }
-      });
-
       // Toque/clique na régua: marca a posição e mostra a medida a partir do zero.
       canvas.addEventListener('click', function (evento) {
         var rect = canvas.getBoundingClientRect();
-        var x = evento.clientX - rect.left;
-        if (x < 0) { x = 0; }
-        if (x > rect.width) { x = rect.width; }
-        marcadorX = x;
-        var cm = x / pxcm;
-        var pol = cm / 2.54;
-        leitura.textContent = 'Medida: ' + cm.toFixed(1).replace('.', ',') + ' cm (' +
+        var pos;
+        if (ehVertical()) {
+          pos = evento.clientY - rect.top;
+        } else {
+          pos = evento.clientX - rect.left;
+        }
+        if (pos < 0) { pos = 0; }
+        var max = COMPRIMENTO_CM * pxcm;
+        if (pos > max) { pos = max; }
+        marcadorCm = pos / pxcm;
+        var pol = marcadorCm / 2.54;
+        leitura.textContent = 'Medida: ' + marcadorCm.toFixed(1).replace('.', ',') + ' cm (' +
           pol.toFixed(2).replace('.', ',') + ' pol).';
         desenhar();
       });
 
-      atualizarInterface();
+      // Girar o celular (ou redimensionar a janela) troca a orientação sozinho.
+      window.addEventListener('resize', desenhar);
+      window.addEventListener('orientationchange', desenhar);
+
+      desenhar();
     })();
   </script>
   <script src="/tema.js?v=24" defer></script>

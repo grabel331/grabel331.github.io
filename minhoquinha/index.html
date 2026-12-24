@@ -66,10 +66,6 @@
     #rank h3 { margin: 0 0 2px; font-size: 13px; color: #ffd75e; font-weight: 700; }
     #rank ol { margin: 0; padding-left: 18px; font-size: 13px; }
     #rank li.me { color: #7dff8a; font-weight: 700; }
-    #hint {
-      bottom: 8px; left: 50%; transform: translateX(-50%);
-      white-space: nowrap; font-size: 12px; opacity: 0.9;
-    }
     #turbo {
       position: absolute; z-index: 6; right: 14px; bottom: 44px;
       width: 64px; height: 64px; border-radius: 50%;
@@ -101,12 +97,10 @@
       border: 2px solid #7dff8a; background: #1d7a33; color: #fff;
     }
     .card button:hover { background: #27a344; }
-    .card small { display: block; margin-top: 10px; font-size: 12px; color: #9db4cc; }
     @media (max-width: 640px) {
       .hud { font-size: 12px; padding: 4px 8px; }
       #rank { min-width: 118px; }
       #rank h3, #rank ol { font-size: 11px; }
-      #hint { font-size: 11px; max-width: 92vw; white-space: normal; text-align: center; }
       #turbo { width: 56px; height: 56px; font-size: 22px; bottom: 52px; }
       .card h1 { font-size: 24px; }
       .card p { font-size: 14px; }
@@ -135,8 +129,6 @@
       <ol id="rankList"></ol>
     </div>
 
-    <div id="hint" class="hud">Mova o mouse ou arraste o dedo para guiar • Segure o clique, a tecla Espaço ou ⚡ para acelerar</div>
-
     <div id="turbo" title="Turbo (acelera e perde um pouco de massa)">⚡</div>
 
     <div id="start" class="overlay">
@@ -147,7 +139,6 @@
         <p>🖱️ <b>PC:</b> mova o mouse para guiar, segure o clique ou Espaço para acelerar.<br>
         📱 <b>Celular:</b> arraste o dedo para guiar, segure ⚡ para acelerar.</p>
         <button id="startBtn">Começar</button>
-        <small>Jogo feito só com JavaScript e canvas, sem servidor.</small>
       </div>
     </div>
 

@@ -41,7 +41,6 @@
 
   main { max-width: 720px; margin: 0 auto; padding: 24px 16px 40px; }
   h1 { font-size: 24px; margin-bottom: 6px; }
-  p.sub { font-size: 14px; color: #444; margin-bottom: 20px; }
 
   /* Cartões de estatísticas */
   .stats {
@@ -104,7 +103,6 @@
     resize: vertical;
   }
   textarea:focus { box-shadow: 0 0 0 3px #dbe7f3; }
-  textarea::placeholder { color: #8a9bb0; }
 
   /* Botões */
   .botoes { display: flex; gap: 10px; margin-top: 14px; flex-wrap: wrap; }
@@ -151,7 +149,6 @@
 
   <main>
     <h1>Contador de Caracteres e Palavras</h1>
-    <p class="sub">Digite ou cole seu texto abaixo e veja a contagem ao vivo, a cada tecla.</p>
 
     <div class="stats">
       <div class="card destaque">
@@ -185,7 +182,7 @@
     </div>
 
     <label for="texto">Seu texto</label>
-    <textarea id="texto" placeholder="Digite ou cole seu texto aqui..." autofocus></textarea>
+    <textarea id="texto" autofocus></textarea>
 
     <div class="botoes">
       <button type="button" id="copiar">Copiar texto</button>
