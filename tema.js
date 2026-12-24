@@ -8,10 +8,11 @@
      e os cartões do site. Páginas muito customizadas (player de Músicas,
      jogos) mantêm o estilo próprio dos seus conteúdos.
    - Temas espaciais: além do Estrelas (o padrão), há Galáxia, Nebulosa,
-     Marte, Órbita e Buraco Negro — todos com o mesmo céu 3D animado do
-     Estrelas (canvas fixo atrás do conteúdo), cada um com seu céu próprio
-     (cor de fundo, cores das estrelas, quantidade, velocidade, brilho e
-     nebulosas, e um anel no Buraco Negro).
+     Marte, Órbita e Buraco Negro — cada um com a sua própria cena animada
+     num canvas fixo atrás do conteúdo (uma galáxia girando, uma nebulosa
+     à deriva, o planeta Marte girando, a Terra vista da órbita, um buraco
+     negro com o disco girando). Nada de estrelinhas voando nesses cinco —
+     isso é só do Estrelas.
    - Os temas do painel são TODOS juntos: os 10 que já estavam (Claro, Preto
      total, Cinza escuro, Cinza, Amarelo bege, Areia, Azul escuro, Mar, Verde
      escuro e Roxo) mais os do Lab (/sobre/seguranca/l, inspirado no
@@ -251,89 +252,88 @@
       pattern: 'none', patternSize: 'auto',
       sky: { bg: '#000', colors: ['#ffffff'], count: 120, speed: 0.0035, nebula: [] }
     },
-    /* ---- Temas espaciais (mesmo céu 3D animado do Estrelas, com céu,
-       cores de estrelas, densidade, velocidade e nebulosas próprios) ---- */
+    /* ---- Temas espaciais: cada um é UMA cena animada no canvas (um
+       objeto girando), não o céu de estrelas do Estrelas. ---- */
     galaxia: {
-      /* Galáxia — voando dentro de uma galáxia: céu violeta profundo,
-         estrelas coloridas (branca, ciano, rosa, dourada, lilás) e nuvens
-         de nebulosa roxa, rosa e azul. */
+      /* Galáxia — UMA galáxia espiral no fundo, girando devagar: núcleo
+         brilhante + 2 braços em espiral. Nada de estrelinhas voando. */
       nome: 'Galáxia', bg: 'transparent', text: '#f5f3ff', navbg: 'transparent',
       navlink: '#e9d5ff', navborder: 'rgba(216,180,254,0.35)', navhover: 'rgba(216,180,254,0.12)',
       heading: '#ffffff', link: '#f0abfc', muted: '#c4b5fd',
       card: 'rgba(24,10,44,0.78)', cardborder: 'rgba(216,180,254,0.25)', accent: '#d8b4fe', scheme: 'dark',
-      pattern: 'radial-gradient(circle at 20% 25%, rgba(168,85,247,0.45) 0%, transparent 45%), radial-gradient(circle at 80% 70%, rgba(236,72,153,0.40) 0%, transparent 45%), radial-gradient(circle at 65% 20%, rgba(56,189,248,0.35) 0%, transparent 40%), radial-gradient(circle at 8px 8px, rgba(255,255,255,0.8) 1px, transparent 1.5px), radial-gradient(circle at 22px 20px, rgba(165,243,252,0.7) 1px, transparent 1.5px)',
-      patternSize: '100% 100%, 100% 100%, 100% 100%, 28px 28px, 28px 28px',
-      sky: { bg: '#070312', colors: ['#ffffff', '#a5f3fc', '#f0abfc', '#fde68a', '#c4b5fd'], count: 170, speed: 0.0045, twinkle: 0.35,
-        nebula: [
-          { x: 0.18, y: 0.22, r: 0.55, color: 'rgba(168,85,247,0.30)' },
-          { x: 0.82, y: 0.68, r: 0.5, color: 'rgba(236,72,153,0.25)' },
-          { x: 0.62, y: 0.15, r: 0.4, color: 'rgba(56,189,248,0.22)' }
-        ] }
+      pattern: 'none', patternSize: 'auto',
+      preview: 'radial-gradient(circle at 50% 50%, rgba(255,255,255,0.95) 0 3%, rgba(253,230,138,0.9) 5%, rgba(168,85,247,0.55) 18%, transparent 45%), conic-gradient(from 0deg at 50% 50%, rgba(168,85,247,0.6) 0deg, rgba(236,72,153,0.5) 90deg, rgba(56,189,248,0.55) 180deg, rgba(196,181,253,0.5) 270deg, rgba(168,85,247,0.6) 360deg), #05010d',
+      sky: { scene: 'galaxy', bg: '#05010d', bgStars: 55, colors: ['#ffffff', '#a5f3fc', '#f0abfc', '#fde68a', '#c4b5fd'] }
     },
     nebulosa: {
-      /* Nebulosa — nuvens coloridas no espaço: magenta, ciano e âmbar
-         sobre céu azul-petróleo escuro, estrelas em tons pastéis, voo
-         mais lento e calmo que o da Galáxia. */
+      /* Nebulosa — UMA nebulosa só, nuvens grandes de gás colorido à
+         deriva, girando devagar ao redor do centro, com estrelas
+         embutidas nas nuvens. */
       nome: 'Nebulosa', bg: 'transparent', text: '#ecfeff', navbg: 'transparent',
       navlink: '#67e8f9', navborder: 'rgba(103,232,249,0.35)', navhover: 'rgba(103,232,249,0.12)',
       heading: '#ffffff', link: '#f0abfc', muted: '#99f6e4',
       card: 'rgba(8,20,32,0.78)', cardborder: 'rgba(103,232,249,0.25)', accent: '#22d3ee', scheme: 'dark',
-      pattern: 'radial-gradient(circle at 75% 20%, rgba(217,70,239,0.45) 0%, transparent 50%), radial-gradient(circle at 20% 75%, rgba(34,211,238,0.40) 0%, transparent 50%), radial-gradient(circle at 60% 85%, rgba(251,191,36,0.30) 0%, transparent 45%), radial-gradient(circle at 9px 9px, rgba(255,255,255,0.8) 1px, transparent 1.5px)',
-      patternSize: '100% 100%, 100% 100%, 100% 100%, 30px 30px',
-      sky: { bg: '#040d16', colors: ['#ffffff', '#a5f3fc', '#fbcfe8', '#fde68a', '#99f6e4'], count: 140, speed: 0.0025, twinkle: 0.4,
-        nebula: [
-          { x: 0.78, y: 0.18, r: 0.6, color: 'rgba(217,70,239,0.30)' },
-          { x: 0.15, y: 0.72, r: 0.55, color: 'rgba(34,211,238,0.25)' },
-          { x: 0.6, y: 0.9, r: 0.45, color: 'rgba(251,191,36,0.18)' }
+      pattern: 'none', patternSize: 'auto',
+      preview: 'radial-gradient(circle at 70% 25%, rgba(217,70,239,0.75) 0%, transparent 45%), radial-gradient(circle at 25% 70%, rgba(34,211,238,0.7) 0%, transparent 45%), radial-gradient(circle at 55% 55%, rgba(251,191,36,0.45) 0%, transparent 40%), #031018',
+      sky: { scene: 'nebula', bg: '#031018', bgStars: 70, colors: ['#ffffff', '#a5f3fc', '#fbcfe8', '#fde68a', '#99f6e4'],
+        clouds: [
+          { a0: 0.3, d: 0.10, r: 0.42, color: 'rgba(217,70,239,0.34)', sp: 0.00035, ph: 0 },
+          { a0: 2.2, d: 0.13, r: 0.38, color: 'rgba(34,211,238,0.30)', sp: -0.00028, ph: 1.5 },
+          { a0: 4.0, d: 0.08, r: 0.34, color: 'rgba(168,85,247,0.30)', sp: 0.0004, ph: 3.0 },
+          { a0: 5.3, d: 0.15, r: 0.30, color: 'rgba(251,191,36,0.20)', sp: -0.00032, ph: 4.5 },
+          { a0: 1.2, d: 0.05, r: 0.30, color: 'rgba(236,72,153,0.26)', sp: 0.0003, ph: 2.2 }
         ] }
     },
     marte: {
-      /* Marte — em pé em outro planeta: céu avermelhado e empoeirado,
-         brilho quente do horizonte lá embaixo, estrelas em tons quentes
-         (branca, laranja, amarelo pálido, rosa). */
+      /* Marte — UM planeta só no fundo: a esfera vermelha/laranja com
+         as marcas da superfície girando devagar, céu empoeirado e um sol
+         pequeno. Não é só um fundo vermelho — o planeta está lá. */
       nome: 'Marte', bg: 'transparent', text: '#fff7ed', navbg: 'transparent',
       navlink: '#fdba74', navborder: 'rgba(253,186,116,0.35)', navhover: 'rgba(253,186,116,0.12)',
       heading: '#ffffff', link: '#fca5a5', muted: '#fecaca',
       card: 'rgba(46,16,8,0.78)', cardborder: 'rgba(253,186,116,0.30)', accent: '#fb923c', scheme: 'dark',
-      pattern: 'radial-gradient(ellipse at 50% 110%, rgba(249,115,22,0.55) 0%, transparent 60%), linear-gradient(180deg, rgba(69,10,10,0.9) 0%, rgba(124,45,18,0.9) 100%), radial-gradient(circle at 10px 10px, rgba(255,255,255,0.7) 1px, transparent 1.5px)',
-      patternSize: '100% 100%, 100% 100%, 30px 30px',
-      sky: { bg: '#160806', colors: ['#ffffff', '#fdba74', '#fde68a', '#fca5a5'], count: 110, speed: 0.003, twinkle: 0.25,
-        nebula: [
-          { x: 0.5, y: 1.08, r: 0.95, color: 'rgba(249,115,22,0.35)' },
-          { x: 0.12, y: 0.1, r: 0.4, color: 'rgba(220,38,38,0.20)' }
+      pattern: 'none', patternSize: 'auto',
+      preview: 'radial-gradient(circle at 50% 62%, #f97316 0%, #c2410c 34%, #7c2d12 48%, transparent 49%), linear-gradient(180deg, #2a130c 0%, #4a1f10 70%, #1a0b08 100%)',
+      sky: { scene: 'mars', bg: '#140806', bgStars: 22, colors: ['#ffffff', '#fdba74', '#fde68a'],
+        marks: [
+          { a0: 0.5, y: -0.25, r: 0.16, color: 'rgba(90,30,8,0.55)' },
+          { a0: 2.0, y: 0.15, r: 0.12, color: 'rgba(120,45,15,0.5)' },
+          { a0: 3.4, y: -0.45, r: 0.10, color: 'rgba(70,22,6,0.5)' },
+          { a0: 4.6, y: 0.4, r: 0.13, color: 'rgba(140,60,20,0.45)' },
+          { a0: 5.6, y: 0.0, r: 0.09, color: 'rgba(200,110,50,0.4)' }
         ] }
     },
     orbita: {
-      /* Órbita — a Terra vista do espaço: o brilho azul da atmosfera
-         lá embaixo, céu quase preto e estrelas brancas e azuis. */
+      /* Órbita — UMA Terra só no fundo: a esfera azul com continentes
+         e nuvens girando devagar, e o brilho fino azul da atmosfera na
+         borda. O resto é espaço preto. */
       nome: 'Órbita', bg: 'transparent', text: '#eff6ff', navbg: 'transparent',
       navlink: '#7dd3fc', navborder: 'rgba(125,211,252,0.35)', navhover: 'rgba(125,211,252,0.12)',
       heading: '#ffffff', link: '#93c5fd', muted: '#bfdbfe',
       card: 'rgba(6,18,38,0.78)', cardborder: 'rgba(125,211,252,0.30)', accent: '#38bdf8', scheme: 'dark',
-      pattern: 'radial-gradient(ellipse at 50% 115%, rgba(37,99,235,0.65) 0%, transparent 55%), radial-gradient(circle at 50% 115%, rgba(125,211,252,0.5) 0%, transparent 35%), radial-gradient(circle at 8px 8px, rgba(255,255,255,0.85) 1px, transparent 1.5px)',
-      patternSize: '100% 100%, 100% 100%, 26px 26px',
-      sky: { bg: '#010610', colors: ['#ffffff', '#7dd3fc', '#dbeafe'], count: 130, speed: 0.0035, twinkle: 0.3,
-        nebula: [
-          { x: 0.5, y: 1.12, r: 1.05, color: 'rgba(37,99,235,0.45)' },
-          { x: 0.5, y: 1.12, r: 0.7, color: 'rgba(125,211,252,0.30)' },
-          { x: 0.88, y: 0.12, r: 0.35, color: 'rgba(34,211,238,0.18)' }
+      pattern: 'none', patternSize: 'auto',
+      preview: 'radial-gradient(circle at 50% 55%, #60a5fa 0%, #2563eb 38%, #1e3a8a 48%, transparent 49%), radial-gradient(circle at 50% 55%, transparent 48%, rgba(125,211,252,0.9) 50%, transparent 55%), #01040a',
+      sky: { scene: 'earth', bg: '#01040a', bgStars: 65, colors: ['#ffffff', '#7dd3fc', '#dbeafe'],
+        feats: [
+          { a0: 0.4, y: -0.2, d: 0.8, r: 0.20, color: 'rgba(74,124,44,0.85)', sp: 1, rot: 0.5 },
+          { a0: 2.4, y: 0.25, d: 0.8, r: 0.16, color: 'rgba(101,90,40,0.8)', sp: 1, rot: -0.3 },
+          { a0: 4.2, y: -0.05, d: 0.8, r: 0.13, color: 'rgba(74,124,44,0.8)', sp: 1, rot: 0.9 },
+          { a0: 1.1, y: -0.4, d: 0.8, r: 0.22, color: 'rgba(255,255,255,0.55)', sp: 1.35, rot: 0.2 },
+          { a0: 3.0, y: 0.35, d: 0.8, r: 0.18, color: 'rgba(255,255,255,0.5)', sp: 1.35, rot: -0.5 },
+          { a0: 5.2, y: 0.05, d: 0.8, r: 0.15, color: 'rgba(255,255,255,0.45)', sp: 1.35, rot: 0.7 }
         ] }
     },
     'buraco-negro': {
-      /* Buraco Negro — o disco de acreção: um anel laranja brilhante
-         no meio do céu quase preto, com poucas estrelas brancas e
-         douradas ao redor. */
+      /* Buraco Negro — UM buraco negro só no fundo: a sombra preta com
+         um anel laranja fino e contido, e o ponto mais brilhante do disco
+         girando devagar. O anel é pequeno — não domina a tela. */
       nome: 'Buraco Negro', bg: 'transparent', text: '#fafaf9', navbg: 'transparent',
       navlink: '#fbbf24', navborder: 'rgba(251,191,36,0.35)', navhover: 'rgba(251,191,36,0.12)',
       heading: '#ffffff', link: '#fcd34d', muted: '#d6d3d1',
       card: 'rgba(8,6,6,0.78)', cardborder: 'rgba(251,191,36,0.28)', accent: '#f59e0b', scheme: 'dark',
-      pattern: 'radial-gradient(circle at 50% 45%, transparent 0%, transparent 28%, rgba(249,115,22,0.55) 36%, transparent 52%), radial-gradient(circle at 8px 8px, rgba(255,255,255,0.8) 1px, transparent 1.5px)',
-      patternSize: '100% 100%, 28px 28px',
-      sky: { bg: '#000000', colors: ['#ffffff', '#fde68a'], count: 90, speed: 0.002, twinkle: 0.2,
-        nebula: [
-          { x: 0.5, y: 0.45, r: 0.55, color: 'rgba(249,115,22,0.5)', ring: true },
-          { x: 0.5, y: 0.45, r: 0.3, color: 'rgba(234,88,12,0.35)' }
-        ] }
+      pattern: 'none', patternSize: 'auto',
+      preview: 'radial-gradient(circle at 50% 50%, #000 0 30%, rgba(249,115,22,0.95) 33%, rgba(234,88,12,0.55) 40%, transparent 48%), #000',
+      sky: { scene: 'blackhole', bg: '#000000', bgStars: 26, colors: ['#ffffff', '#fde68a'] }
     }
   };
 
@@ -432,13 +432,15 @@
     } catch (e) { return false; }
   }
 
-  /* Céu 3D animado dos temas espaciais (Estrelas e os novos Galáxia,
-     Nebulosa, Marte, Órbita e Buraco Negro): as estrelas voam em direção a
-     você, igual ao modo Estrelas do visualizador de Músicas. Um canvas fixo
-     atrás do conteúdo desenha o céu; cada tema espacial traz o seu próprio
-     céu (cor de fundo, paleta de estrelas, quantidade, velocidade, brilho
-     e nebulosas) na propriedade `sky` do tema. O Estrelas usa o céu
-     original, sem mudar nada: fundo preto, 120 estrelas brancas, 0.0035. */
+  /* Céu animado do Estrelas + cenas dos 5 temas espaciais novos.
+     O Estrelas usa o céu 3D original (estrelas voando em direção a você,
+     igual ao modo Estrelas do visualizador de Músicas) — sem mudar nada.
+     Cada tema novo tem a sua cena (propriedade `sky.scene`): 'galaxy'
+     (uma galáxia espiral girando), 'nebula' (nuvens à deriva), 'mars'
+     (o planeta Marte girando), 'earth' (a Terra vista da órbita) e
+     'blackhole' (o disco de acreção girando). Um canvas fixo atrás do
+     conteúdo desenha a cena; as estrelas de fundo das cenas são poucas,
+     paradas e fracas — nada de estrelinhas voando. */
   var SKY_ESTRELAS = { bg: '#000', colors: ['#ffffff'], count: 120, speed: 0.0035, nebula: [] };
   var starCanvas = null, starCtx = null, starRaf = 0, starStars = [], starSky = null, starT = 0;
   function hexA(hex, a) {
@@ -456,6 +458,215 @@
       starCanvas.width = w; starCanvas.height = h;
     }
   }
+  /* Cenas dos 5 temas espaciais: cada uma desenha UM objeto no canvas,
+     girando devagar, sobre fundo limpo. O objeto é o tema. As estrelas de
+     fundo são poucas, paradas e fracas (só para o céu não ficar chapado). */
+  function drawBgStars(w, h) {
+    for (var i = 0; i < starStars.length; i++) {
+      var s = starStars[i];
+      var a = s.a * (0.7 + 0.3 * Math.sin(starT * 0.02 + s.ph));
+      starCtx.fillStyle = hexA(s.c, a);
+      starCtx.beginPath();
+      starCtx.arc(s.x * w, s.y * h, s.r, 0, Math.PI * 2);
+      starCtx.fill();
+    }
+  }
+  function drawGalaxy(sky, w, h) {
+    var min = Math.min(w, h);
+    var cx = w / 2, cy = h * 0.46, R = min * 0.36;
+    var rot = starT * 0.0011; // rotação lenta
+    starCtx.fillStyle = sky.bg; starCtx.fillRect(0, 0, w, h);
+    drawBgStars(w, h);
+    /* Núcleo brilhante. */
+    var cg = starCtx.createRadialGradient(cx, cy, 0, cx, cy, R * 0.22);
+    cg.addColorStop(0, 'rgba(255,255,255,0.95)');
+    cg.addColorStop(0.25, 'rgba(253,230,138,0.75)');
+    cg.addColorStop(0.6, 'rgba(216,180,254,0.28)');
+    cg.addColorStop(1, 'rgba(216,180,254,0)');
+    starCtx.fillStyle = cg;
+    starCtx.fillRect(cx - R * 0.25, cy - R * 0.25, R * 0.5, R * 0.5);
+    /* Braços em espiral: pontos ao longo de 2 braços logarítmicos. */
+    var palette = ['#ffffff', '#a5f3fc', '#f0abfc', '#fde68a', '#c4b5fd'];
+    for (var arm = 0; arm < 2; arm++) {
+      var off = arm * Math.PI;
+      for (var i = 0; i < 260; i++) {
+        var t = i / 260; // 0 no núcleo, 1 na ponta
+        var ang = t * 4.6 + off + rot;
+        var r = R * 0.08 + t * R * 0.92;
+        var x = cx + Math.cos(ang) * r;
+        var y = cy + Math.sin(ang) * r * 0.62; // achatada (vista de lado)
+        var size = Math.max(0.6, (1 - t) * 2.4);
+        var alpha = 0.25 + (1 - t) * 0.65;
+        starCtx.fillStyle = hexA(palette[(i + arm * 7) % palette.length], alpha);
+        starCtx.beginPath();
+        starCtx.arc(x, y, size, 0, Math.PI * 2);
+        starCtx.fill();
+      }
+    }
+    /* Poeira suave entre os braços (brilho violeta). */
+    starCtx.globalCompositeOperation = 'lighter';
+    var dg = starCtx.createRadialGradient(cx, cy, 0, cx, cy, R);
+    dg.addColorStop(0, 'rgba(139,92,246,0.20)');
+    dg.addColorStop(0.6, 'rgba(168,85,247,0.10)');
+    dg.addColorStop(1, 'rgba(168,85,247,0)');
+    starCtx.fillStyle = dg;
+    starCtx.fillRect(cx - R, cy - R, R * 2, R * 2);
+    starCtx.globalCompositeOperation = 'source-over';
+  }
+  function drawNebula(sky, w, h) {
+    var min = Math.min(w, h);
+    var cx = w / 2, cy = h / 2;
+    starCtx.fillStyle = sky.bg; starCtx.fillRect(0, 0, w, h);
+    /* Nuvens grandes que giram devagar ao redor do centro. */
+    var clouds = sky.clouds;
+    starCtx.globalCompositeOperation = 'lighter';
+    for (var i = 0; i < clouds.length; i++) {
+      var c = clouds[i];
+      var a = c.a0 + starT * c.sp;
+      var x = cx + Math.cos(a) * c.d * min;
+      var y = cy + Math.sin(a) * c.d * min;
+      var r = c.r * min * (1 + 0.06 * Math.sin(starT * 0.004 + c.ph));
+      var g = starCtx.createRadialGradient(x, y, 0, x, y, r);
+      g.addColorStop(0, c.color);
+      g.addColorStop(1, 'rgba(0,0,0,0)');
+      starCtx.fillStyle = g;
+      starCtx.fillRect(x - r, y - r, r * 2, r * 2);
+    }
+    starCtx.globalCompositeOperation = 'source-over';
+    drawBgStars(w, h); // estrelas embutidas nas nuvens
+  }
+  function drawPlanetFeatures(sky, list, cx, cy, R, rot) {
+    /* Marcas da superfície que giram com o planeta: longitude gira,
+       latitude fixa, com encurtamento na borda (some no lado de trás). */
+    for (var i = 0; i < list.length; i++) {
+      var f = list[i];
+      var lon = f.a0 + rot * (f.sp || 1);
+      var c = Math.cos(lon);
+      if (c < -0.05) continue; // lado de trás
+      var x = cx + Math.sin(lon) * (f.d || 0.8) * R;
+      var y = cy + f.y * R * 0.85;
+      starCtx.fillStyle = f.color;
+      starCtx.beginPath();
+      starCtx.ellipse(x, y, f.r * R * Math.max(0.18, c), f.r * R * 0.6, f.rot || 0, 0, Math.PI * 2);
+      starCtx.fill();
+    }
+  }
+  function drawMars(sky, w, h) {
+    var min = Math.min(w, h);
+    /* Céu empoeirado: gradiente vertical. */
+    var g = starCtx.createLinearGradient(0, 0, 0, h);
+    g.addColorStop(0, '#1c0b07');
+    g.addColorStop(0.55, '#33150c');
+    g.addColorStop(1, '#120705');
+    starCtx.fillStyle = g; starCtx.fillRect(0, 0, w, h);
+    /* Sol pequeno e pálido no alto. */
+    var sx = w * 0.78, sy = h * 0.16, sr = min * 0.028;
+    var sg = starCtx.createRadialGradient(sx, sy, 0, sx, sy, sr * 4);
+    sg.addColorStop(0, 'rgba(255,236,200,0.95)');
+    sg.addColorStop(0.25, 'rgba(255,200,140,0.45)');
+    sg.addColorStop(1, 'rgba(255,200,140,0)');
+    starCtx.fillStyle = sg;
+    starCtx.fillRect(sx - sr * 4, sy - sr * 4, sr * 8, sr * 8);
+    drawBgStars(w, h);
+    /* O planeta, girando devagar. */
+    var cx = w * 0.5, cy = h * 0.56, R = min * 0.27;
+    var rot = starT * 0.0012;
+    var pg = starCtx.createRadialGradient(cx - R * 0.35, cy - R * 0.4, R * 0.1, cx, cy, R);
+    pg.addColorStop(0, '#f08a4b');
+    pg.addColorStop(0.45, '#c85a24');
+    pg.addColorStop(0.8, '#7c2f12');
+    pg.addColorStop(1, '#4a1a08');
+    starCtx.fillStyle = pg;
+    starCtx.beginPath(); starCtx.arc(cx, cy, R, 0, Math.PI * 2); starCtx.fill();
+    starCtx.save();
+    starCtx.beginPath(); starCtx.arc(cx, cy, R, 0, Math.PI * 2); starCtx.clip();
+    drawPlanetFeatures(sky, sky.marks, cx, cy, R, rot);
+    /* Sombra do terminador (lado escuro, embaixo-direita). */
+    var tg = starCtx.createRadialGradient(cx + R * 0.5, cy + R * 0.55, R * 0.1, cx, cy, R * 1.15);
+    tg.addColorStop(0, 'rgba(20,5,2,0.55)');
+    tg.addColorStop(1, 'rgba(20,5,2,0)');
+    starCtx.fillStyle = tg;
+    starCtx.fillRect(cx - R, cy - R, R * 2, R * 2);
+    starCtx.restore();
+    /* Borda fina clara no lado iluminado. */
+    starCtx.strokeStyle = 'rgba(255,190,140,0.5)';
+    starCtx.lineWidth = Math.max(1, min * 0.004);
+    starCtx.beginPath(); starCtx.arc(cx, cy, R, Math.PI * 0.9, Math.PI * 1.9); starCtx.stroke();
+  }
+  function drawEarth(sky, w, h) {
+    var min = Math.min(w, h);
+    starCtx.fillStyle = sky.bg; starCtx.fillRect(0, 0, w, h);
+    drawBgStars(w, h);
+    var cx = w * 0.5, cy = h * 0.52, R = min * 0.28;
+    var rot = starT * 0.001;
+    /* Oceano, luz do alto-esquerda. */
+    var og = starCtx.createRadialGradient(cx - R * 0.35, cy - R * 0.4, R * 0.1, cx, cy, R);
+    og.addColorStop(0, '#5aa9ff');
+    og.addColorStop(0.45, '#2563eb');
+    og.addColorStop(0.8, '#123a8f');
+    og.addColorStop(1, '#0a2158');
+    starCtx.fillStyle = og;
+    starCtx.beginPath(); starCtx.arc(cx, cy, R, 0, Math.PI * 2); starCtx.fill();
+    starCtx.save();
+    starCtx.beginPath(); starCtx.arc(cx, cy, R, 0, Math.PI * 2); starCtx.clip();
+    drawPlanetFeatures(sky, sky.feats, cx, cy, R, rot);
+    /* Terminador. */
+    var tg = starCtx.createRadialGradient(cx + R * 0.55, cy + R * 0.5, R * 0.1, cx, cy, R * 1.2);
+    tg.addColorStop(0, 'rgba(2,6,23,0.5)');
+    tg.addColorStop(1, 'rgba(2,6,23,0)');
+    starCtx.fillStyle = tg;
+    starCtx.fillRect(cx - R, cy - R, R * 2, R * 2);
+    starCtx.restore();
+    /* Atmosfera: brilho azul fino na borda. */
+    starCtx.globalCompositeOperation = 'lighter';
+    var ag = starCtx.createRadialGradient(cx, cy, R * 0.92, cx, cy, R * 1.12);
+    ag.addColorStop(0, 'rgba(125,211,252,0)');
+    ag.addColorStop(0.5, 'rgba(125,211,252,0.55)');
+    ag.addColorStop(1, 'rgba(125,211,252,0)');
+    starCtx.fillStyle = ag;
+    starCtx.beginPath(); starCtx.arc(cx, cy, R * 1.12, 0, Math.PI * 2); starCtx.fill();
+    starCtx.globalCompositeOperation = 'source-over';
+    starCtx.strokeStyle = 'rgba(186,230,253,0.85)';
+    starCtx.lineWidth = Math.max(1, min * 0.003);
+    starCtx.beginPath(); starCtx.arc(cx, cy, R, 0, Math.PI * 2); starCtx.stroke();
+  }
+  function drawBlackHole(sky, w, h) {
+    var min = Math.min(w, h);
+    starCtx.fillStyle = sky.bg; starCtx.fillRect(0, 0, w, h);
+    drawBgStars(w, h);
+    var cx = w / 2, cy = h * 0.46;
+    var R = min * 0.17; // anel contido, bem menor que o antigo
+    var rot = starT * 0.002;
+    /* Disco de acreção: anel laranja fino e uniforme. */
+    starCtx.globalCompositeOperation = 'lighter';
+    var rg = starCtx.createRadialGradient(cx, cy, R * 0.5, cx, cy, R);
+    rg.addColorStop(0, 'rgba(0,0,0,0)');
+    rg.addColorStop(0.6, 'rgba(249,115,22,0.55)');
+    rg.addColorStop(0.78, 'rgba(234,88,12,0.35)');
+    rg.addColorStop(1, 'rgba(0,0,0,0)');
+    starCtx.fillStyle = rg;
+    starCtx.beginPath(); starCtx.arc(cx, cy, R, 0, Math.PI * 2); starCtx.fill();
+    /* Ponto mais brilhante do disco, girando. */
+    starCtx.strokeStyle = 'rgba(253,200,90,0.95)';
+    starCtx.lineWidth = R * 0.14;
+    starCtx.lineCap = 'round';
+    starCtx.beginPath(); starCtx.arc(cx, cy, R * 0.72, rot, rot + 1.9); starCtx.stroke();
+    starCtx.globalCompositeOperation = 'source-over';
+    /* Anel de fótons + a sombra (o buraco em si). */
+    starCtx.strokeStyle = 'rgba(253,230,138,0.9)';
+    starCtx.lineWidth = Math.max(1, min * 0.003);
+    starCtx.beginPath(); starCtx.arc(cx, cy, R * 0.56, 0, Math.PI * 2); starCtx.stroke();
+    starCtx.fillStyle = '#000';
+    starCtx.beginPath(); starCtx.arc(cx, cy, R * 0.54, 0, Math.PI * 2); starCtx.fill();
+  }
+  function drawScene(sky, w, h) {
+    if (sky.scene === 'galaxy') drawGalaxy(sky, w, h);
+    else if (sky.scene === 'nebula') drawNebula(sky, w, h);
+    else if (sky.scene === 'mars') drawMars(sky, w, h);
+    else if (sky.scene === 'earth') drawEarth(sky, w, h);
+    else if (sky.scene === 'blackhole') drawBlackHole(sky, w, h);
+    else { starCtx.fillStyle = sky.bg; starCtx.fillRect(0, 0, w, h); drawBgStars(w, h); }
+  }
   function starDraw() {
     if (!starCanvas || !starCtx) return;
     starSize();
@@ -463,6 +674,13 @@
     var w = starCanvas.width, h = starCanvas.height;
     var min = Math.min(w, h);
     starT++;
+    /* Cenas dos 5 temas novos: cada uma desenha o seu objeto. O Estrelas
+       (sem `scene`) cai no caminho antigo das estrelinhas voando. */
+    if (sky.scene && sky.scene !== 'stars') {
+      drawScene(sky, w, h);
+      starRaf = requestAnimationFrame(starDraw);
+      return;
+    }
     starCtx.fillStyle = sky.bg;
     starCtx.fillRect(0, 0, w, h);
     /* Nebulosas: manchas suaves de cor (ou um anel, no Buraco Negro),
@@ -515,7 +733,13 @@
     document.body.appendChild(starCanvas);
     starCtx = starCanvas.getContext('2d');
     starStars = [];
-    for (var i = 0; i < starSky.count; i++) starStars.push({ x: Math.random() - 0.5, y: Math.random() - 0.5, z: Math.random(), c: starSky.colors[Math.floor(Math.random() * starSky.colors.length)], ph: Math.random() * Math.PI * 2 });
+    if (starSky.scene && starSky.scene !== 'stars') {
+      /* Cenas: estrelas de fundo paradas e fracas (não voam). */
+      var n = starSky.bgStars || 40;
+      for (var i = 0; i < n; i++) starStars.push({ x: Math.random(), y: Math.random(), r: 0.6 + Math.random() * 1.1, c: starSky.colors[Math.floor(Math.random() * starSky.colors.length)], a: 0.25 + Math.random() * 0.45, ph: Math.random() * Math.PI * 2 });
+    } else {
+      for (var j = 0; j < starSky.count; j++) starStars.push({ x: Math.random() - 0.5, y: Math.random() - 0.5, z: Math.random(), c: starSky.colors[Math.floor(Math.random() * starSky.colors.length)], ph: Math.random() * Math.PI * 2 });
+    }
     starSize();
     starRaf = requestAnimationFrame(starDraw);
   }
@@ -605,11 +829,19 @@
       sw.className = 'gp-tema-swatch';
       /* A prévia mostra o padrão de verdade (fundo + arte), não só a cor sólida.
          O retângulo é grande o bastante (72x48) para caberem 2 ou mais azulejos
-         do padrão (25–40px), senão o padrão não aparece e só se vê cor chapada. */
-      sw.style.backgroundColor = t.bg;
-      sw.style.backgroundImage = t.pattern;
-      sw.style.backgroundSize = t.patternSize;
-      sw.style.backgroundRepeat = 'repeat';
+         do padrão (25–40px), senão o padrão não aparece e só se vê cor chapada.
+         Os 5 temas espaciais novos trazem `preview`: uma miniatura estática
+         da cena (galáxia, nebulosa, planeta, anel), porque o fundo deles é
+         o canvas animado e não um padrão CSS. */
+      if (t.preview) {
+        sw.style.background = t.preview;
+        sw.style.backgroundSize = 'cover';
+      } else {
+        sw.style.backgroundColor = t.bg;
+        sw.style.backgroundImage = t.pattern;
+        sw.style.backgroundSize = t.patternSize;
+        sw.style.backgroundRepeat = 'repeat';
+      }
       var nm = document.createElement('span');
       nm.className = 'gp-tema-nome';
       nm.textContent = t.nome;
