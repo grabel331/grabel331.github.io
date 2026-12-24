@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Arena das Ilusões - MOBA 2D</title>
+    <title>Arena - MOBA 2D</title>
     <style>
         * {
             box-sizing: border-box;
@@ -539,6 +539,136 @@
             margin-top: 2px;
         }
 
+        /* Controles de toque (só no celular): joystick à esquerda para
+           mover e botões de habilidade em círculo à direita, estilo
+           Wild Rift. No computador ficam escondidos. */
+        #touch-controls {
+            position: absolute;
+            inset: 0;
+            z-index: 20;
+            pointer-events: none;
+            display: none;
+        }
+
+        body.touch #touch-controls {
+            display: block;
+        }
+
+        .joy {
+            position: absolute;
+            left: 14px;
+            bottom: 16px;
+            width: 120px;
+            height: 120px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.14);
+            border: 2px solid rgba(255, 255, 255, 0.35);
+            pointer-events: auto;
+            touch-action: none;
+        }
+
+        .joy-knob {
+            position: absolute;
+            left: 50%;
+            top: 50%;
+            width: 52px;
+            height: 52px;
+            margin: -26px 0 0 -26px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.55);
+            border: 2px solid rgba(255, 255, 255, 0.8);
+        }
+
+        /* Botões de habilidade em arco ao redor do botão de ataque
+           (canto inferior direito), como no Wild Rift. */
+        #touch-skills {
+            position: absolute;
+            right: 8px;
+            bottom: 8px;
+            width: 220px;
+            height: 200px;
+            pointer-events: none;
+        }
+
+        #touch-skills .ability-slot {
+            position: absolute;
+            border-radius: 50%;
+            pointer-events: auto;
+            touch-action: none;
+        }
+
+        #touch-skills #slot-q { left: 168px; top: 39px; width: 48px; height: 48px; }
+        #touch-skills #slot-w { left: 109px; top: 53px; width: 48px; height: 48px; }
+        #touch-skills #slot-e { left: 71px; top: 95px; width: 48px; height: 48px; }
+        #touch-skills #slot-r { left: 56px; top: 141px; width: 54px; height: 54px; }
+        #touch-skills #slot-b { left: 8px; bottom: 8px; width: 40px; height: 40px; }
+
+        #btn-attack {
+            position: absolute;
+            right: 0;
+            bottom: 0;
+            width: 64px;
+            height: 64px;
+            border-radius: 50%;
+            border: 2px solid rgba(255, 255, 255, 0.7);
+            background: rgba(230, 57, 70, 0.85);
+            font-size: 1.9rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            pointer-events: auto;
+            touch-action: none;
+            cursor: pointer;
+        }
+
+        #btn-attack:active {
+            background: rgba(255, 255, 255, 0.5);
+        }
+
+        /* No celular o minimapa sai do canto inferior direito (onde ficam
+           os botões) e vai para o canto superior direito. */
+        body.touch #minimap-container {
+            top: 56px;
+            bottom: auto;
+            right: 12px;
+        }
+
+        /* No celular o HUD inferior fica mais estreito para caber entre
+           o joystick e os botões, sem encolher o texto. */
+        body.touch .bars-stack { width: 170px; }
+        body.touch .shop-item { width: 40px; height: 40px; }
+        body.touch .hero-portrait { width: 44px; height: 44px; font-size: 18px; }
+        body.touch .level-badge { width: 20px; height: 20px; font-size: 10px; }
+        body.touch #bottom-hud { left: 44%; bottom: 4px; transform: translateX(-50%); }
+
+        /* Aviso para virar o celular (só no celular em pé). */
+        #rotate-warning {
+            position: absolute;
+            inset: 0;
+            z-index: 100;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            flex-direction: column;
+            gap: 14px;
+            background: rgba(2, 6, 23, 0.97);
+            color: #f8fafc;
+            font-size: 19px;
+            font-weight: 800;
+            text-align: center;
+            padding: 20px;
+        }
+
+        #rotate-warning .rotate-icon {
+            font-size: 48px;
+        }
+
+        @media (pointer: coarse) and (orientation: portrait) {
+            #rotate-warning {
+                display: flex;
+            }
+        }
+
         @media (max-width: 780px) {
             #bottom-hud {
                 transform: translateX(-50%) scale(0.82);
@@ -680,11 +810,26 @@
             <canvas id="minimap-canvas" width="190" height="110"></canvas>
         </div>
 
+        <!-- Controles de toque (só no celular) -->
+        <div id="touch-controls">
+            <div class="joy" id="joy"><div class="joy-knob" id="joyKnob"></div></div>
+            <div id="touch-skills">
+                <button id="btn-attack" aria-label="Atacar o inimigo mais próximo">⚔️</button>
+                <!-- Os 5 botões de habilidade (Q/W/E/R/B) são movidos para cá no celular (JS). -->
+            </div>
+        </div>
+
+        <!-- Aviso para virar o celular (só no celular em pé) -->
+        <div id="rotate-warning">
+            <div class="rotate-icon">📱</div>
+            <div>Vire o celular para jogar deitado</div>
+        </div>
+
         <!-- Tela Inicial -->
         <div class="overlay-screen" id="start-screen">
             <div class="modal-card">
-                <h1>Arena das Ilusões</h1>
-                <p class="subtitle">Mini-MOBA 2D • Rota Central 1v1 com IA, Tropas, Torres e Ilusões</p>
+                <h1>Arena</h1>
+                <p class="subtitle">Mini-MOBA 2D • Rota Central 3v3 com IA, Tropas e Torres</p>
 
                 <div class="difficulty-group">
                     <button class="diff-btn" data-diff="easy">Fácil</button>
@@ -693,13 +838,13 @@
                 </div>
 
                 <div class="controls-box">
-                    <div><strong>Clique Direito (ou Esquerdo):</strong> Mover e atacar inimigos</div>
+                    <div><strong>Computador:</strong> Clique direito (ou esquerdo) para mover e atacar • <strong>Celular:</strong> joystick à esquerda para mover, botão ⚔️ para atacar</div>
                     <div><strong>Q — Lança Fantasma:</strong> Projétil que causa dano e cria 1 ilusão</div>
                     <div><strong>W — Doppelgänger:</strong> Dash invulnerável para o cursor + 2 ilusões</div>
                     <div><strong>E — Foco Sombrio:</strong> Velocidade e ataques críticos por 4s</div>
                     <div><strong>R — Tempestade de Ilusões:</strong> Invoca 3 ilusões + vel. de ataque</div>
                     <div><strong>B — Recuar (Recall):</strong> Volta à base para curar</div>
-                    <div><strong>1 / 2 / 3 / 4:</strong> Comprar itens na Loja Rápida | <strong>P / Esc:</strong> Pausar</div>
+                    <div><strong>1 / 2 / 3 / 4 ou toque na loja:</strong> Comprar itens na Loja Rápida | <strong>P / Esc:</strong> Pausar</div>
                 </div>
 
                 <button class="primary-btn" id="btn-play">JOGAR</button>
@@ -829,6 +974,7 @@
             // =========================================================
             const WORLD_W = 2800;
             const WORLD_H = 1200;
+            const ZOOM = 0.8; // câmera um pouco mais distante: mostra mais do mapa
             const LANE_Y = WORLD_H / 2;
             const RIVER_X = WORLD_W / 2;
             const BLUE_FOUNTAIN = { x: 180, y: LANE_Y };
@@ -848,6 +994,25 @@
             const miniCanvas = document.getElementById('minimap-canvas');
             const miniCtx = miniCanvas.getContext('2d');
 
+            // Toque ou computador (mesma detecção do MOBA 1v1):
+            // 'ontouchstart' não serve — dá verdadeiro em alguns
+            // navegadores de computador.
+            const IS_TOUCH = ((navigator.maxTouchPoints || 0) > 0) ||
+                (window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
+            document.body.classList.add(IS_TOUCH ? 'touch' : 'desktop');
+
+            // No celular os 5 botões de habilidade saem da fileira reta do
+            // HUD inferior e vão para o círculo no canto inferior direito
+            // (o botão de ataque grande fica no meio do arco).
+            if (IS_TOUCH) {
+                const touchSkills = document.getElementById('touch-skills');
+                const attackBtn = document.getElementById('btn-attack');
+                ['q', 'w', 'e', 'r', 'b'].forEach(k => {
+                    const slot = document.getElementById(`slot-${k}`);
+                    if (slot && touchSkills) touchSkills.insertBefore(slot, attackBtn);
+                });
+            }
+
             const startScreen = document.getElementById('start-screen');
             const pauseScreen = document.getElementById('pause-screen');
             const endScreen = document.getElementById('end-screen');
@@ -865,7 +1030,8 @@
             let mouseWorld = { x: 0, y: 0 };
 
             let player = null;
-            let enemyHero = null;
+            let enemyHero = null; // compat: primeiro herói vermelho (heroes[3])
+            let heroes = []; // 3v3: jogador + 2 aliados de IA vs 3 inimigos de IA
             let minions = [];
             let illusions = [];
             let structures = [];
@@ -942,10 +1108,10 @@
                 }
             }
 
-            function createHero(team, x, y) {
+            function createHero(team, x, y, id) {
                 const cfg = team === 'red' ? DIFFICULTIES[difficulty] : { aiDmgMult: 1, aiHpMult: 1 };
                 return {
-                    id: team === 'blue' ? 'player' : 'enemy',
+                    id: id || (team === 'blue' ? 'player' : 'enemy'),
                     kind: 'hero',
                     team,
                     x, y,
@@ -975,8 +1141,22 @@
                     illusionPower: 1,
                     hitFlash: 0,
                     cds: { q: 0, w: 0, e: 0, r: 0, b: 0 },
-                    aiDecisionTimer: 0
+                    aiDecisionTimer: 0,
+                    joyX: 0, joyY: 0, joyMag: 0 // joystick virtual (só no celular)
                 };
+            }
+
+            function heroById(id) {
+                return heroes.find(h => h.id === id) || null;
+            }
+
+            // Herói responsável por um golpe (para o ouro/XP): o próprio
+            // herói, ou o dono da ilusão que acertou.
+            function killerHeroOf(attacker) {
+                if (!attacker) return null;
+                if (attacker.kind === 'hero') return attacker;
+                if (attacker.kind === 'illusion' && attacker.ownerId) return heroById(attacker.ownerId);
+                return null;
             }
 
             function initGame() {
@@ -1000,8 +1180,14 @@
 
                 shopItems.forEach(item => item.level = 0);
 
-                player = createHero('blue', BLUE_FOUNTAIN.x + 120, LANE_Y);
-                enemyHero = createHero('red', RED_FOUNTAIN.x - 120, LANE_Y);
+                player = createHero('blue', BLUE_FOUNTAIN.x + 120, LANE_Y, 'player');
+                const ally1 = createHero('blue', BLUE_FOUNTAIN.x + 60, LANE_Y - 70, 'ally1');
+                const ally2 = createHero('blue', BLUE_FOUNTAIN.x + 60, LANE_Y + 70, 'ally2');
+                const enemy1 = createHero('red', RED_FOUNTAIN.x - 120, LANE_Y, 'enemy1');
+                const enemy2 = createHero('red', RED_FOUNTAIN.x - 60, LANE_Y - 70, 'enemy2');
+                const enemy3 = createHero('red', RED_FOUNTAIN.x - 60, LANE_Y + 70, 'enemy3');
+                heroes = [player, ally1, ally2, enemy1, enemy2, enemy3];
+                enemyHero = enemy1;
 
                 structures = [
                     // Base Azul
@@ -1311,7 +1497,7 @@
 
                 // Se um herói atacar o herói inimigo, as torres inimigas próximas trocam o foco para ele
                 if (target.kind === 'hero' && attacker && (attacker.kind === 'hero' || attacker.kind === 'illusion')) {
-                    const realAttacker = attacker.kind === 'hero' ? attacker : (attacker.ownerId === 'player' ? player : enemyHero);
+                    const realAttacker = killerHeroOf(attacker);
                     structures.forEach(st => {
                         if (st.alive && st.team === target.team && dist(st, realAttacker) <= st.range) {
                             st.currentTarget = realAttacker;
@@ -1339,25 +1525,23 @@
                 spawnParticles(victim.x, victim.y, victim.team === 'blue' ? '#38bdf8' : '#f87171', victim.kind === 'hero' ? 24 : 12, 150);
 
                 if (victim.kind === 'minion') {
-                    const xpRadius = 420;
-                    if (victim.team === 'red' && player.alive && dist(player, victim) <= xpRadius) {
-                        grantXP(player, 42);
-                    } else if (victim.team === 'blue' && enemyHero.alive && dist(enemyHero, victim) <= xpRadius) {
-                        grantXP(enemyHero, 42);
+                    // XP compartilhado: heróis do time de quem matou, perto
+                    const xpTeam = killer ? killer.team : (victim.team === 'blue' ? 'red' : 'blue');
+                    for (const h of heroes) {
+                        if (h.alive && h.team === xpTeam && dist(h, victim) <= 420) grantXP(h, 42);
                     }
 
-                    // Último golpe (Last Hit)
-                    const isPlayerKill = killer && (killer.id === 'player' || killer.ownerId === 'player');
-                    const isEnemyKill = killer && (killer.id === 'enemy' || killer.ownerId === 'enemy');
-                    if (isPlayerKill) {
-                        player.gold += 25;
-                        stats.totalGold += 25;
-                        stats.cs++;
-                        playSound('gold');
-                        addFloatingText(victim.x, victim.y - 6, '+25g', '#facc15', 14);
-                        updateShopUI();
-                    } else if (isEnemyKill) {
-                        enemyHero.gold += 25;
+                    // Último golpe (Last Hit): o ouro vai para o herói que matou
+                    const kh = killerHeroOf(killer);
+                    if (kh) {
+                        kh.gold += 25;
+                        if (kh.id === 'player') {
+                            stats.totalGold += 25;
+                            stats.cs++;
+                            playSound('gold');
+                            addFloatingText(victim.x, victim.y - 6, '+25g', '#facc15', 14);
+                            updateShopUI();
+                        }
                     }
                 } else if (victim.kind === 'hero') {
                     victim.respawnTimer = 6 + victim.level * 1.4;
@@ -1365,33 +1549,45 @@
                     victim.attackTarget = null;
                     victim.recallTimer = 0;
 
+                    const kh = killerHeroOf(killer);
                     if (victim.team === 'red') {
                         stats.blueKills++;
-                        player.gold += 220;
-                        stats.totalGold += 220;
-                        grantXP(player, 180);
-                        playSound('kill');
-                        addFloatingText(victim.x, victim.y - 24, '+220g', '#facc15', 18);
-                        showBanner('Você abateu o Herói inimigo!');
+                        if (kh) {
+                            kh.gold += 220;
+                            if (kh.id === 'player') {
+                                stats.totalGold += 220;
+                                playSound('kill');
+                                addFloatingText(victim.x, victim.y - 24, '+220g', '#facc15', 18);
+                            }
+                        }
+                        for (const h of heroes) {
+                            if (h.alive && h.team === 'blue' && dist(h, victim) <= 600) grantXP(h, 180);
+                        }
+                        showBanner('Herói inimigo abatido!');
                         updateShopUI();
                     } else {
                         stats.redKills++;
-                        enemyHero.gold += 220;
-                        grantXP(enemyHero, 180);
-                        showBanner('Você foi eliminado!');
+                        if (kh) kh.gold += 220;
+                        for (const h of heroes) {
+                            if (h.alive && h.team === 'red' && dist(h, victim) <= 600) grantXP(h, 180);
+                        }
+                        showBanner(victim.id === 'player' ? 'Você foi eliminado!' : 'Um aliado foi eliminado!');
                     }
                 } else if (victim.kind === 'tower') {
                     if (victim.team === 'red') {
                         stats.towersDestroyed++;
                         player.gold += 300;
                         stats.totalGold += 300;
-                        grantXP(player, 220);
+                        for (const h of heroes) {
+                            if (h.alive && h.team === 'blue' && dist(h, victim) <= 600) grantXP(h, 220);
+                        }
                         playSound('kill');
                         showBanner('Torre inimiga destruída! (+300g)');
                         updateShopUI();
                     } else {
-                        enemyHero.gold += 300;
-                        grantXP(enemyHero, 220);
+                        for (const h of heroes) {
+                            if (h.alive && h.team === 'red' && dist(h, victim) <= 600) grantXP(h, 220);
+                        }
                         showBanner('Sua torre foi destruída!');
                     }
                 } else if (victim.kind === 'nexus') {
@@ -1417,10 +1613,10 @@
                     const d = dist(unit, il);
                     if (d < bestDist) { bestDist = d; best = il; }
                 }
-                const eHero = enemyTeam === 'blue' ? player : enemyHero;
-                if (eHero && eHero.alive) {
-                    const d = dist(unit, eHero);
-                    if (d < bestDist) { bestDist = d; best = eHero; }
+                for (const h of heroes) {
+                    if (!h.alive || h.team !== enemyTeam) continue;
+                    const d = dist(unit, h);
+                    if (d < bestDist) { bestDist = d; best = h; }
                 }
                 for (const st of structures) {
                     if (!st.alive || st.team !== enemyTeam) continue;
@@ -1453,11 +1649,17 @@
                     player.gold += dt * 3.0;
                     stats.totalGold += dt * 3.0;
                 }
-                if (enemyHero.alive) enemyHero.gold += dt * 3.0;
+                for (const h of heroes) {
+                    if (h.id !== 'player' && h.alive) h.gold += dt * 3.0;
+                }
 
                 updateHero(player, dt, true);
-                updateHero(enemyHero, dt, false);
-                updateAI(dt);
+                for (const h of heroes) {
+                    if (h.id !== 'player') updateHero(h, dt, false);
+                }
+                for (const h of heroes) {
+                    if (h.id !== 'player') updateAIHero(h, dt);
+                }
                 updateMinions(dt);
                 updateIllusions(dt);
                 updateStructures(dt);
@@ -1472,9 +1674,12 @@
                 floatingTexts = floatingTexts.filter(t => t.life > 0);
                 moveIndicators = moveIndicators.filter(m => m.life > 0);
 
-                // Câmera segue o jogador suavemente
-                const targetCamX = clamp(player.x, canvas.width / 2, Math.max(canvas.width / 2, WORLD_W - canvas.width / 2));
-                const targetCamY = clamp(player.y, canvas.height / 2, Math.max(canvas.height / 2, WORLD_H - canvas.height / 2));
+                // Câmera segue o jogador suavemente (com o zoom: a metade
+                // visível é dividida pelo ZOOM)
+                const halfW = (canvas.width / 2) / ZOOM;
+                const halfH = (canvas.height / 2) / ZOOM;
+                const targetCamX = clamp(player.x, halfW, Math.max(halfW, WORLD_W - halfW));
+                const targetCamY = clamp(player.y, halfH, Math.max(halfH, WORLD_H - halfH));
                 camera.x += (targetCamX - camera.x) * Math.min(1, dt * 7);
                 camera.y += (targetCamY - camera.y) * Math.min(1, dt * 7);
 
@@ -1531,8 +1736,18 @@
                 const currentSpeed = hero.speed * (hero.buffETimer > 0 ? 1.32 : 1);
                 const attackInterval = hero.baseAttackInterval * (hero.buffRTimer > 0 ? 0.65 : 1);
 
-                // Ataque ao alvo
-                if (hero.attackTarget) {
+                // Joystick virtual (só no celular): anda na direção do
+                // botão, com velocidade proporcional à força. Cancela o
+                // alvo do clique enquanto estiver em uso.
+                const joyActive = isPlayer && hero.joyMag > 0;
+                if (joyActive) {
+                    hero.attackTarget = null;
+                    hero.moveTarget = null;
+                    const ang = Math.atan2(hero.joyY, hero.joyX);
+                    hero.facing = ang;
+                    hero.x = clamp(hero.x + Math.cos(ang) * currentSpeed * hero.joyMag * dt, 60, WORLD_W - 60);
+                    hero.y = clamp(hero.y + Math.sin(ang) * currentSpeed * hero.joyMag * dt, 100, WORLD_H - 100);
+                } else if (hero.attackTarget) {
                     if (!hero.attackTarget.alive) {
                         hero.attackTarget = null;
                     } else {
@@ -1571,63 +1786,85 @@
             // =========================================================
             // IA INIMIGA INTELIGENTE
             // =========================================================
-            function updateAI(dt) {
-                if (!enemyHero.alive || enemyHero.recallTimer > 0) return;
-                const cfg = DIFFICULTIES[difficulty];
-                enemyHero.aiDecisionTimer -= dt;
-                if (enemyHero.aiDecisionTimer > 0) return;
-                enemyHero.aiDecisionTimer = cfg.reaction;
+            // =========================================================
+            // IA (aliados e inimigos): mesma lógica para todos os heróis
+            // controlados pelo computador — recua com pouca vida (ou
+            // volta à base), usa habilidades em combate, evita torre
+            // inimiga sem tropas por perto, prioriza last hit.
+            // =========================================================
+            function updateAIHero(hero, dt) {
+                if (!hero.alive || hero.recallTimer > 0) return;
+                const cfg = hero.team === 'red'
+                    ? DIFFICULTIES[difficulty]
+                    : { aiDmgMult: 1, aiHpMult: 1, aiAggro: 0.75, reaction: 0.25 };
+                hero.aiDecisionTimer -= dt;
+                if (hero.aiDecisionTimer > 0) return;
+                hero.aiDecisionTimer = cfg.reaction;
 
-                const hpRatio = enemyHero.hp / enemyHero.maxHp;
+                const fountain = hero.team === 'blue' ? BLUE_FOUNTAIN : RED_FOUNTAIN;
+                let nearestEnemyHero = null;
+                let nearestD = Infinity;
+                for (const h of heroes) {
+                    if (h.team === hero.team || !h.alive) continue;
+                    const d = dist(hero, h);
+                    if (d < nearestD) { nearestD = d; nearestEnemyHero = h; }
+                }
 
-                // Recuar se estiver com pouca vida
+                const hpRatio = hero.hp / hero.maxHp;
+
+                // Recuar se estiver com pouca vida (volta à base se longe)
                 if (hpRatio < 0.28) {
-                    enemyHero.attackTarget = null;
-                    if (dist(enemyHero, RED_FOUNTAIN) > 220) {
-                        enemyHero.moveTarget = { x: RED_FOUNTAIN.x, y: RED_FOUNTAIN.y };
-                        if (enemyHero.cds.w <= 0 && enemyHero.mana >= 45 && dist(enemyHero, player) < 350) {
-                            castAbility(enemyHero, 'w', RED_FOUNTAIN.x, RED_FOUNTAIN.y);
+                    hero.attackTarget = null;
+                    if (dist(hero, fountain) > 500 && hero.cds.b <= 0) {
+                        castAbility(hero, 'b', fountain.x, fountain.y);
+                        return;
+                    }
+                    if (dist(hero, fountain) > 220) {
+                        hero.moveTarget = { x: fountain.x, y: fountain.y };
+                        if (hero.cds.w <= 0 && hero.mana >= 45 && nearestEnemyHero && nearestD < 350) {
+                            castAbility(hero, 'w', fountain.x, fountain.y);
                         }
                     }
                     return;
                 }
 
                 // Tentar usar habilidades em combate
-                if (player.alive && dist(enemyHero, player) < 420 && Math.random() < cfg.aiAggro) {
-                    if (enemyHero.cds.q <= 0 && enemyHero.mana >= 35) {
-                        castAbility(enemyHero, 'q', player.x, player.y);
-                    } else if (enemyHero.cds.r <= 0 && enemyHero.mana >= 80 && dist(enemyHero, player) < 280) {
-                        castAbility(enemyHero, 'r', player.x, player.y);
-                    } else if (enemyHero.cds.e <= 0 && enemyHero.mana >= 30 && dist(enemyHero, player) < 180) {
-                        castAbility(enemyHero, 'e', player.x, player.y);
+                if (nearestEnemyHero && nearestD < 420 && Math.random() < cfg.aiAggro) {
+                    if (hero.cds.q <= 0 && hero.mana >= 35) {
+                        castAbility(hero, 'q', nearestEnemyHero.x, nearestEnemyHero.y);
+                    } else if (hero.cds.r <= 0 && hero.mana >= 80 && nearestD < 280) {
+                        castAbility(hero, 'r', nearestEnemyHero.x, nearestEnemyHero.y);
+                    } else if (hero.cds.e <= 0 && hero.mana >= 30 && nearestD < 180) {
+                        castAbility(hero, 'e', nearestEnemyHero.x, nearestEnemyHero.y);
                     }
                 }
 
                 // Evitar entrar em torre inimiga sem tropas aliadas por perto
-                const blueTower = structures.find(s => s.id === 'blue_tower' && s.alive);
-                if (blueTower && dist(enemyHero, blueTower) < blueTower.range + 40) {
-                    const allyMinionNear = minions.some(m => m.team === 'red' && dist(m, blueTower) < blueTower.range);
+                const enemyTower = structures.find(s => s.kind === 'tower' && s.team !== hero.team && s.alive);
+                if (enemyTower && dist(hero, enemyTower) < enemyTower.range + 40) {
+                    const allyMinionNear = minions.some(m => m.team === hero.team && dist(m, enemyTower) < enemyTower.range);
                     if (!allyMinionNear) {
-                        enemyHero.attackTarget = null;
-                        enemyHero.moveTarget = { x: blueTower.x + blueTower.range + 90, y: LANE_Y };
+                        hero.attackTarget = null;
+                        const dir = hero.team === 'blue' ? -1 : 1;
+                        hero.moveTarget = { x: enemyTower.x + dir * (enemyTower.range + 90), y: LANE_Y };
                         return;
                     }
                 }
 
-                // Priorizar last hit em tropa azul com pouca vida
-                const lowMinion = minions.find(m => m.team === 'blue' && m.alive && m.hp < enemyHero.damage * 1.1 && dist(enemyHero, m) < 360);
+                // Priorizar last hit em tropa inimiga com pouca vida
+                const lowMinion = minions.find(m => m.team !== hero.team && m.alive && m.hp < hero.damage * 1.1 && dist(hero, m) < 360);
                 if (lowMinion) {
-                    enemyHero.attackTarget = lowMinion;
+                    hero.attackTarget = lowMinion;
                     return;
                 }
 
                 // Alvo mais próximo
-                const target = findNearestEnemy(enemyHero, 420);
+                const target = findNearestEnemy(hero, 420);
                 if (target) {
-                    enemyHero.attackTarget = target;
+                    hero.attackTarget = target;
                 } else {
-                    enemyHero.attackTarget = null;
-                    enemyHero.moveTarget = { x: RIVER_X + 120, y: LANE_Y };
+                    hero.attackTarget = null;
+                    hero.moveTarget = { x: hero.team === 'blue' ? RIVER_X - 120 : RIVER_X + 120, y: LANE_Y };
                 }
             }
 
@@ -1705,7 +1942,7 @@
                             il.y += Math.sin(il.facing) * il.speed * dt;
                         }
                     } else {
-                        const owner = il.ownerId === 'player' ? player : enemyHero;
+                        const owner = heroById(il.ownerId);
                         if (owner && owner.alive && dist(il, owner) > 65) {
                             il.facing = Math.atan2(owner.y - il.y, owner.x - il.x);
                             il.x += Math.cos(il.facing) * il.speed * dt;
@@ -1731,8 +1968,15 @@
                         let target = minions.find(m => m.alive && m.team === enemyTeam && dist(st, m) <= st.range);
                         if (!target) target = illusions.find(il => il.alive && il.team === enemyTeam && dist(st, il) <= st.range);
                         if (!target) {
-                            const h = enemyTeam === 'blue' ? player : enemyHero;
-                            if (h && h.alive && dist(st, h) <= st.range) target = h;
+                            let bestH = null;
+                            let bestD = Infinity;
+                            for (const hh of heroes) {
+                                if (hh.alive && hh.team === enemyTeam) {
+                                    const d = dist(st, hh);
+                                    if (d <= st.range && d < bestD) { bestD = d; bestH = hh; }
+                                }
+                            }
+                            if (bestH) target = bestH;
                         }
                         st.currentTarget = target || null;
                     }
@@ -1776,8 +2020,9 @@
                         ...illusions.filter(il => il.alive && il.team === enemyTeam),
                         ...structures.filter(s => s.alive && s.team === enemyTeam)
                     ];
-                    const eHero = enemyTeam === 'blue' ? player : enemyHero;
-                    if (eHero && eHero.alive) candidates.push(eHero);
+                    for (const hh of heroes) {
+                        if (hh.alive && hh.team === enemyTeam) candidates.push(hh);
+                    }
 
                     for (const c of candidates) {
                         if (dist(p, c) <= p.radius + c.radius) {
@@ -1819,11 +2064,12 @@
                 const h = canvas.height;
                 ctx.clearRect(0, 0, w, h);
 
-                const offsetX = w / 2 - camera.x;
-                const offsetY = h / 2 - camera.y;
-
                 ctx.save();
-                ctx.translate(offsetX, offsetY);
+                // Câmera mais distante (ZOOM < 1): o jogador continua no
+                // centro, mas aparece uma parte maior do mapa.
+                ctx.translate(w / 2, h / 2);
+                ctx.scale(ZOOM, ZOOM);
+                ctx.translate(-camera.x, -camera.y);
 
                 // Fundo de grama da arena
                 ctx.fillStyle = '#1b3b24';
@@ -1891,9 +2137,10 @@
                 // Ilusões
                 illusions.forEach(drawIllusion);
 
-                // Heróis
-                if (player && player.alive) drawHero(player);
-                if (enemyHero && enemyHero.alive) drawHero(enemyHero);
+                // Heróis (3v3)
+                for (const h of heroes) {
+                    if (h.alive) drawHero(h);
+                }
 
                 // Projéteis
                 for (const p of projectiles) {
@@ -2043,6 +2290,11 @@
                 ctx.textAlign = 'center';
                 ctx.fillStyle = '#facc15';
                 ctx.fillText(`Nv ${h.level}`, h.x, h.y - h.radius - 20);
+                // Marcador verde acima do jogador (para achar você no 3v3)
+                if (h.id === 'player') {
+                    ctx.fillStyle = '#22c55e';
+                    ctx.fillText('▼', h.x, h.y - h.radius - 32);
+                }
             }
 
             function renderMinimap() {
@@ -2077,17 +2329,14 @@
                     miniCtx.fillRect(m.x * sx - 1.5, m.y * sy - 1.5, 3, 3);
                 }
 
-                // Heróis
-                if (player && player.alive) {
-                    miniCtx.fillStyle = '#22c55e';
+                // Heróis (3v3): jogador maior em verde, aliados em verde
+                // claro, inimigos em laranja
+                for (const h of heroes) {
+                    if (!h.alive) continue;
+                    const isPlayer = h.id === 'player';
+                    miniCtx.fillStyle = h.team === 'blue' ? (isPlayer ? '#22c55e' : '#86efac') : '#f97316';
                     miniCtx.beginPath();
-                    miniCtx.arc(player.x * sx, player.y * sy, 4, 0, Math.PI * 2);
-                    miniCtx.fill();
-                }
-                if (enemyHero && enemyHero.alive) {
-                    miniCtx.fillStyle = '#f97316';
-                    miniCtx.beginPath();
-                    miniCtx.arc(enemyHero.x * sx, enemyHero.y * sy, 4, 0, Math.PI * 2);
+                    miniCtx.arc(h.x * sx, h.y * sy, isPlayer ? 4.5 : 3.5, 0, Math.PI * 2);
                     miniCtx.fill();
                 }
             }
@@ -2154,13 +2403,13 @@
                 const rect = canvas.getBoundingClientRect();
                 const sx = e.clientX - rect.left;
                 const sy = e.clientY - rect.top;
-                const wx = sx - canvas.width / 2 + camera.x;
-                const wy = sy - canvas.height / 2 + camera.y;
+                const wx = (sx - canvas.width / 2) / ZOOM + camera.x;
+                const wy = (sy - canvas.height / 2) / ZOOM + camera.y;
 
                 // Verifica se clicou em um inimigo
                 let clickedEnemy = null;
                 const targets = [
-                    ...(enemyHero.alive ? [enemyHero] : []),
+                    ...heroes.filter(h => h.team === 'red' && h.alive),
                     ...minions.filter(m => m.alive && m.team === 'red'),
                     ...illusions.filter(il => il.alive && il.team === 'red'),
                     ...structures.filter(s => s.alive && s.team === 'red')
@@ -2195,8 +2444,8 @@
                 const rect = canvas.getBoundingClientRect();
                 mouseScreen.x = e.clientX - rect.left;
                 mouseScreen.y = e.clientY - rect.top;
-                mouseWorld.x = mouseScreen.x - canvas.width / 2 + camera.x;
-                mouseWorld.y = mouseScreen.y - canvas.height / 2 + camera.y;
+                mouseWorld.x = (mouseScreen.x - canvas.width / 2) / ZOOM + camera.x;
+                mouseWorld.y = (mouseScreen.y - canvas.height / 2) / ZOOM + camera.y;
             });
 
             window.addEventListener('keydown', (e) => {
@@ -2230,6 +2479,77 @@
                     buyItem(idx);
                 });
             });
+
+            // Joystick virtual (só no celular): dá a direção para o herói
+            // andar, com velocidade proporcional à força. Mesmo modelo do
+            // MOBA 1v1 / Caos Total.
+            const joyEl = document.getElementById('joy');
+            const joyKnob = document.getElementById('joyKnob');
+            let joyId = null;
+            const JOY_R = 34;
+            function joySet(e) {
+                if (!player) return;
+                const rect = joyEl.getBoundingClientRect();
+                const cx = rect.left + rect.width / 2;
+                const cy = rect.top + rect.height / 2;
+                let dx = e.clientX - cx;
+                let dy = e.clientY - cy;
+                const d = Math.hypot(dx, dy);
+                if (d > JOY_R) { dx = dx / d * JOY_R; dy = dy / d * JOY_R; }
+                joyKnob.style.transform = 'translate(' + dx + 'px,' + dy + 'px)';
+                const mag = Math.min(1, d / JOY_R);
+                if (d < 6 || !player.alive) {
+                    player.joyX = 0; player.joyY = 0; player.joyMag = 0;
+                } else {
+                    player.joyX = dx / JOY_R;
+                    player.joyY = dy / JOY_R;
+                    player.joyMag = mag;
+                }
+            }
+            joyEl.addEventListener('pointerdown', (e) => {
+                if (gameState !== 'playing' || !player || !player.alive) return;
+                e.preventDefault();
+                joyId = e.pointerId;
+                try { joyEl.setPointerCapture(joyId); } catch (err) { /* sem captura */ }
+                joySet(e);
+            });
+            joyEl.addEventListener('pointermove', (e) => {
+                if (e.pointerId !== joyId) return;
+                e.preventDefault();
+                joySet(e);
+            });
+            function joyEnd(e) {
+                if (e.pointerId !== joyId) return;
+                joyId = null;
+                joyKnob.style.transform = '';
+                if (player) { player.joyX = 0; player.joyY = 0; player.joyMag = 0; }
+            }
+            joyEl.addEventListener('pointerup', joyEnd);
+            joyEl.addEventListener('pointercancel', joyEnd);
+
+            // Botão de ataque (só no celular): ataca o inimigo mais
+            // próximo — o herói anda até ele se estiver fora do alcance.
+            document.getElementById('btn-attack').addEventListener('click', () => {
+                if (gameState !== 'playing' || !player || !player.alive) return;
+                ensureAudio();
+                const target = findNearestEnemy(player, 650);
+                if (target) {
+                    player.attackTarget = target;
+                    player.moveTarget = null;
+                    player.recallTimer = 0;
+                }
+            });
+
+            // No celular em pé o jogo pausa sozinho (o aviso de girar
+            // cobre a tela até voltar para deitado).
+            function checkOrientation() {
+                if (IS_TOUCH && window.innerHeight > window.innerWidth && gameState === 'playing') {
+                    gameState = 'paused';
+                    pauseScreen.classList.remove('hidden');
+                }
+            }
+            window.addEventListener('resize', checkOrientation);
+            window.addEventListener('orientationchange', checkOrientation);
 
             function togglePause() {
                 if (gameState === 'playing') {
@@ -2299,6 +2619,15 @@
             initGame();
             lastTime = performance.now();
             requestAnimationFrame(loop);
+
+            // Gancho para testes (não afeta o jogo).
+            window.__arena = {
+                get heroes() { return heroes; },
+                get player() { return player; },
+                get minions() { return minions; },
+                get gameState() { return gameState; },
+                ZOOM
+            };
         })();
     </script>
     <script src="/tema.js?v=24" defer></script>
