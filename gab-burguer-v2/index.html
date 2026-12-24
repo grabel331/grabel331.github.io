@@ -648,12 +648,7 @@ function asphaltTexture() {
     const s = Math.random() < 0.85 ? 1 : 2;
     c.fillRect(Math.random() * 512, Math.random() * 512, s, s);
   }
-  // Remendos mais escuros (trechos recapeados) — poucos, grandes e suaves.
-  for (let i = 0; i < 5; i++) {
-    c.fillStyle = 'rgba(20,20,23,0.25)';
-    const w = 60 + Math.random() * 120, h = 40 + Math.random() * 90;
-    c.fillRect(Math.random() * 512, Math.random() * 512, w, h);
-  }
+  // (sem remendos: os retângulos escuros repetiam no asfalto e pareciam erro gráfico)
   // Rachadura fina aqui e ali.
   c.strokeStyle = 'rgba(0,0,0,0.7)'; c.lineWidth = 1;
   for (let i = 0; i < 4; i++) {
