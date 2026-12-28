@@ -6,22 +6,21 @@
 <title>TV</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
-  body { font-family: 'Segoe UI', Arial, sans-serif; background: #fff; color: #0b2545; }
+  body { font-family: 'Segoe UI', Arial, sans-serif; }
   .std-bar { position: sticky; top: 0; z-index: 100; background: #fff; border-bottom: 2px solid #0b2545; padding: 8px 0; display: flex; justify-content: safe center; overflow-x: auto; white-space: nowrap; flex-shrink: 0; scrollbar-width: none; -ms-overflow-style: none; }
   .std-bar::-webkit-scrollbar { display: none; }
   .std-bar a { font-size: 16px; font-weight: 600; color: #0b2545; text-decoration: none; padding: 6px 10px; margin: 0 8px; white-space: nowrap; }
-  .std-bar a:hover { background: #eef2f7; border-radius: 6px; }
   main { max-width: 1100px; margin: 0 auto; padding: 12px; }
   .player-wrap { background: #000; border-radius: 10px; overflow: hidden; }
   video { width: 100%; aspect-ratio: 16 / 9; display: block; background: #000; }
   .agora { padding: 10px 12px; font-size: 16px; color: #fff; background: #000; }
   .agora span { color: #9fb3c8; }
-  .status { min-height: 22px; padding: 6px 2px; font-size: 14px; color: #5a6b7c; }
+  .status { min-height: 22px; padding: 6px 2px; font-size: 14px; color: var(--gp-text, #5a6b7c); }
   .filtros { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 12px; }
   .filtros select, .filtros input { font-family: 'Segoe UI', Arial, sans-serif; font-size: 15px; color: #0b2545; padding: 8px 10px; border: 1px solid #c8d2dc; border-radius: 8px; background: #fff; }
   .filtros select { max-width: 220px; }
   .filtros input { flex: 1; min-width: 140px; }
-  .filtros button { font-family: 'Segoe UI', Arial, sans-serif; font-size: 15px; font-weight: 600; color: #0b2545; padding: 8px 12px; border: 1px solid #c8d2dc; border-radius: 8px; background: #fff; cursor: pointer; }
+  .filtros button { font-family: 'Segoe UI', Arial, sans-serif; font-size: 15px; font-weight: 600; color: var(--gp-text, #0b2545); padding: 8px 12px; border: 1px solid var(--gp-cardborder, #c8d2dc); border-radius: 8px; background: var(--gp-card, #fff); cursor: pointer; }
   .filtros button.on { background: #0b2545; color: #fff; }
   .grade { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
   .canal { position: relative; background: #fff; border: 1px solid #dbe2ea; border-radius: 10px; padding: 12px 8px 10px; text-align: center; cursor: pointer; }
@@ -41,7 +40,7 @@
   }
 </style>
 </head>
-<body data-gp-tema="barra">
+<body>
   <div class="std-bar">
     <a href="https://gabrielpereira.net.eu.org">Home</a>
     <a href="https://gabrielpereira.net.eu.org/noticia">Notícias</a>
