@@ -377,13 +377,13 @@
       document.body.classList.toggle('modo-tv', on);
       btnTv.classList.toggle('on', on);
       try { localStorage.setItem('gp-tv-modo', on ? '1' : '0'); } catch (e) {}
-      if (on) focarTile(indiceAtual());
+      if (on) { btnTv.blur(); focarTile(indiceAtual()); }
       else { tilesVisiveis().forEach(function (t) { t.classList.remove('foco'); }); focoIdx = -1; }
     }
     btnTv.addEventListener('click', function () { setModoTv(!modoTv); });
     document.addEventListener('keydown', function (e) {
       var tag = (e.target && e.target.tagName) || '';
-      if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA' || tag === 'BUTTON') return;
+      if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return;
       if (!modoTv) return;
       var tiles = tilesVisiveis();
       if (!tiles.length) return;
@@ -393,6 +393,7 @@
       else if (e.key === 'ArrowDown') { focarTile(focoIdx < 0 ? 0 : focoIdx + cols); e.preventDefault(); }
       else if (e.key === 'ArrowUp') { focarTile(focoIdx < 0 ? 0 : focoIdx - cols); e.preventDefault(); }
       else if (e.key === 'Enter') {
+        if (tag === 'BUTTON') return;
         if (focoIdx >= 0 && tiles[focoIdx]) {
           var ch = canais.find(function (c) { return c.url === tiles[focoIdx].getAttribute('data-url'); });
           if (ch) tocar(ch);
