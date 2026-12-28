@@ -452,7 +452,7 @@ var CATS_PT = { 'General': 'Geral', 'Entertainment': 'Entretenimento', 'Movies':
       focoIdx = i;
       tiles[i].classList.add('foco');
       selEl.textContent = 'Selecionado: ' + tiles[i].querySelector('.nome').textContent + ' — Enter para assistir';
-      tiles[i].scrollIntoView({ block: 'nearest' });
+      if (tiles[i].scrollIntoView) tiles[i].scrollIntoView({ block: 'nearest' });
     }
     function indiceAtual() {
       if (atual) {
