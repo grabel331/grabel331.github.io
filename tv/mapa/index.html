@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>TV no Mapa</title>
+<title>TV Mapa</title>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css">
 <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.Default.css">
@@ -18,10 +18,8 @@
   .painel { width: 380px; flex: none; padding: 12px; background: #fff; overflow-y: auto; border-right: 1px solid #ddd; }
   .painel video { width: 100%; aspect-ratio: 16 / 9; background: #000; border-radius: 8px; display: block; }
   .agora { padding: 10px 2px 4px; font-size: 16px; font-weight: 600; color: #0b2545; }
-  .agora span { color: #5a6b7c; font-weight: 400; }
   .status { min-height: 20px; padding: 2px; font-size: 14px; color: var(--gp-text, #5a6b7c); }
   .controles { display: flex; gap: 8px; margin: 10px 0; }
-  .controles select { flex: 1; font-family: 'Segoe UI', Arial, sans-serif; font-size: 15px; color: #0b2545; padding: 8px 10px; border: 1px solid #c8d2dc; border-radius: 8px; background: #fff; }
   .controles a { font-family: 'Segoe UI', Arial, sans-serif; font-size: 15px; font-weight: 600; padding: 8px 12px; border: 1px solid var(--gp-cardborder, #c8d2dc); border-radius: 8px; background: var(--gp-card, #fff); color: var(--gp-text, #0b2545); text-decoration: none; white-space: nowrap; }
   .info { font-size: 14px; color: var(--gp-text, #5a6b7c); padding: 4px 2px; }
   .mapa-wrap { flex: 1; }
@@ -60,10 +58,9 @@
         <div class="agora" id="agora">Escolha um canal no mapa</div>
         <div class="status" id="status"></div>
         <div class="controles">
-          <select id="pais" aria-label="País"></select>
           <a href="/tv/">← Voltar pra TV</a>
         </div>
-        <div class="info" id="info"></div>
+        <div class="info" id="info">Carregando canais do mundo todo...</div>
       </section>
       <div class="mapa-wrap"><div id="mapa"></div></div>
     </div>
@@ -72,23 +69,21 @@
 <script>
 (function () {
   var COORDS = {"AW":[12.5,-70.0],"AF":[33,65],"AO":[-12.5,18.5],"AI":[18.2,-63.2],"AX":[60.1,19.9],"AL":[41,20],"AD":[42.5,1.5],"AE":[24,54],"AR":[-34,-64],"AM":[40,45],"AS":[-14.3,-170],"AQ":[-90,0],"TF":[-49.2,69.2],"AG":[17.1,-61.8],"AU":[-27,133],"AT":[47.3,13.3],"AZ":[40.5,47.5],"BI":[-3.5,30],"BE":[50.8,4],"BJ":[9.5,2.2],"BF":[13,-2],"BD":[24,90],"BG":[43,25],"BH":[26,50.5],"BS":[24.2,-76],"BA":[44,18],"BL":[18.5,-63.4],"SH":[-15.9,-5.7],"BY":[53,28],"BZ":[17.2,-88.8],"BM":[32.3,-64.8],"BO":[-17,-65],"BQ":[12.2,-68.2],"BR":[-10,-55],"BB":[13.2,-59.5],"BN":[4.5,114.7],"BT":[27.5,90.5],"BV":[-54.4,3.4],"BW":[-22,24],"CF":[7,21],"CA":[60,-95],"CC":[-12.5,96.8],"CH":[47,8],"CL":[-30,-71],"CN":[35,105],"CI":[8,-5],"CM":[6,12],"CD":[0,25],"CG":[-1,15],"CK":[-21.2,-159.8],"CO":[4,-72],"KM":[-12.2,44.2],"CV":[16,-24],"CR":[10,-84],"CU":[21.5,-80],"CW":[12.1,-68.9],"CX":[-10.5,105.7],"KY":[19.5,-80.5],"CY":[35,33],"CZ":[49.8,15.5],"DE":[51,9],"DJ":[11.5,43],"DM":[15.4,-61.3],"DK":[56,10],"DO":[19,-70.7],"DZ":[28,3],"EC":[-2,-77.5],"EG":[27,30],"ER":[15,39],"EH":[24.5,-13],"ES":[40,-4],"EE":[59,26],"ET":[8,38],"FI":[64,26],"FJ":[-18,175],"FK":[-51.8,-59],"FR":[46,2],"FO":[62,-7],"FM":[6.9,158.2],"GA":[-1,11.8],"GB":[54,-2],"GE":[42,43.5],"GG":[49.5,-2.6],"GH":[8,-2],"GI":[36.1,-5.3],"GN":[11,-10],"GP":[16.2,-61.6],"GM":[13.5,-16.6],"GW":[12,-15],"GQ":[2,10],"GR":[39,22],"GD":[12.1,-61.7],"GL":[72,-40],"GT":[15.5,-90.2],"GF":[4,-53],"GU":[13.5,144.8],"GY":[5,-59],"HK":[22.3,114.2],"HM":[-53.1,72.5],"HN":[15,-86.5],"HR":[45.2,15.5],"HT":[19,-72.4],"HU":[47,20],"ID":[-5,120],"IM":[54.2,-4.5],"IN":[20,77],"IO":[-6,71.5],"IE":[53,-8],"IR":[32,53],"IQ":[33,44],"IS":[65,-18],"IL":[31.5,35.1],"IT":[42.8,12.8],"JM":[18.2,-77.5],"JE":[49.2,-2.2],"JO":[31,36],"JP":[36,138],"KZ":[48,68],"KE":[1,38],"KG":[41,75],"KH":[13,105],"KI":[1.4,173],"KN":[17.3,-62.8],"KR":[37,127.5],"XK":[42.7,21.2],"KW":[29.5,45.8],"LA":[18,105],"LB":[33.8,35.8],"LR":[6.5,-9.5],"LY":[25,17],"LC":[13.9,-61.0],"LI":[47.3,9.5],"LK":[7,81],"LS":[-29.5,28.5],"LT":[56,24],"LU":[49.8,6.2],"LV":[57,25],"MO":[22.2,113.5],"MF":[18.1,-64.0],"MA":[32,-5],"MC":[43.7,7.4],"MD":[47,29],"MG":[-20,47],"MV":[3.2,73],"MX":[23,-102],"MH":[9,168],"MK":[41.8,22],"ML":[17,-4],"MT":[35.8,14.6],"MM":[22,98],"ME":[42.5,19.3],"MN":[46,105],"MP":[15.2,145.8],"MZ":[-18.2,35],"MR":[20,-12],"MS":[16.8,-62.2],"MQ":[14.7,-61],"MU":[-20.3,57.5],"MW":[-13.5,34],"MY":[2.5,112.5],"YT":[-12.8,45.2],"NA":[-22,17],"NC":[-21.5,165.5],"NE":[16,8],"NF":[-29.0,167.9],"NG":[10,8],"NI":[13,-85],"NU":[-19.0,-169.9],"NL":[52.5,5.8],"NO":[62,10],"NP":[28,84],"NR":[-0.5,166.9],"NZ":[-41,174],"OM":[21,57],"PK":[30,70],"PA":[9,-80],"PN":[-25.1,-130.1],"PE":[-10,-76],"PH":[13,122],"PW":[7.5,134.5],"PG":[-6,147],"PL":[52,20],"PR":[18.2,-66.5],"KP":[40,127],"PT":[39.5,-8],"PY":[-23,-58],"PS":[31.9,35.2],"PF":[-15,-140],"QA":[25.5,51.2],"RE":[-21.1,55.5],"RO":[46,25],"RU":[60,100],"RW":[-2,30],"SA":[25,45],"SD":[15,30],"SN":[14,-14],"SG":[1.4,103.8],"GS":[-54.5,-37],"SJ":[78,20],"SB":[-8,159],"SL":[8.5,-11.5],"SV":[13.8,-88.9],"SM":[43.8,12.4],"SO":[10,49],"PM":[46.8,-56.3],"RS":[44,21],"SS":[7,30],"ST":[1,7],"SR":[4,-56],"SK":[48.7,19.5],"SI":[46.1,14.8],"SE":[62,15],"SZ":[-26.5,31.5],"SX":[18.0,-63.0],"SC":[-4.6,55.7],"SY":[35,38],"TC":[21.8,-71.6],"TD":[15,19],"TG":[8,1.2],"TH":[15,100],"TJ":[39,71],"TK":[-9,-172],"TM":[40,60],"TL":[-8.8,125.9],"TO":[-20,-175],"TT":[11,-61],"TN":[34,9],"TR":[39,35],"TV":[-8,178],"TW":[23.5,121],"TZ":[-6,35],"UG":[1,32],"UA":[49,32],"UM":[19.3,166.6],"UY":[-33,-56],"US":[38,-97],"UZ":[41,64],"VA":[41.9,12.4],"VC":[13.2,-61.2],"VE":[8,-66],"VG":[18.4,-64.6],"VI":[18.4,-64.9],"VN":[16.2,107.8],"VU":[-16,167],"WF":[-13.3,-176.2],"WS":[-13.6,-172.3],"YE":[15,48],"ZA":[-29,24],"ZM":[-15,30],"ZW":[-20,30]};
+  var PAISES = ['US', 'CA', 'MX', 'BR', 'AR', 'CO', 'GB', 'IE', 'FR', 'DE', 'ES', 'PT', 'IT', 'NL', 'PL', 'RU', 'UA', 'TR', 'SA', 'AE', 'IL', 'EG', 'NG', 'ZA', 'IN', 'JP', 'KR', 'AU'];
   var video = document.getElementById('player');
   var agoraEl = document.getElementById('agora');
   var statusEl = document.getElementById('status');
-  var paisSel = document.getElementById('pais');
   var infoEl = document.getElementById('info');
-  var canais = [];
+  var total = 0;
+  var carregados = 0;
   var atual = null;
   var hls = null;
 
-  var mapa = L.map('mapa', { worldCopyJump: true }).setView([-10, -55], 4);
+  var mapa = L.map('mapa', { worldCopyJump: true }).setView([20, 0], 2);
   L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap' }).addTo(mapa);
   var grupo = L.markerClusterGroup();
   mapa.addLayer(grupo);
 
-  var PAISES_PT = {"AW":"Aruba","AF":"Afeganistão","AO":"Angola","AI":"Anguilla","AX":"Alândia","AL":"Albânia","AD":"Andorra","AE":"Emirados Árabes Unidos","AR":"Argentina","AM":"Arménia","AS":"Samoa Americana","AQ":"Antártida","TF":"Terras Austrais e Antárticas Francesas","AG":"Antígua e Barbuda","AU":"Austrália","AT":"Áustria","AZ":"Azerbeijão","BI":"Burundi","BE":"Bélgica","BJ":"Benin","BF":"Burkina Faso","BD":"Bangladesh","BG":"Bulgária","BH":"Bahrein","BS":"Bahamas","BA":"Bósnia e Herzegovina","BL":"São Bartolomeu","SH":"Santa Helena, Ascensão e Tristão da Cunha","BY":"Bielorússia","BZ":"Belize","BM":"Bermudas","BO":"Bolívia","BQ":"Países Baixos Caribenhos","BR":"Brasil","BB":"Barbados","BN":"Brunei","BT":"Butão","BV":"Ilha Bouvet","BW":"Botswana","CF":"República Centro-Africana","CA":"Canadá","CC":"Ilhas Cocos (Keeling)","CH":"Suíça","CL":"Chile","CN":"China","CI":"Costa do Marfim","CM":"Camarões","CD":"República Democrática do Congo","CG":"Congo","CK":"Ilhas Cook","CO":"Colômbia","KM":"Comores","CV":"Cabo Verde","CR":"Costa Rica","CU":"Cuba","CW":"ilha da Curação","CX":"Ilha do Natal","KY":"Ilhas Caimão","CY":"Chipre","CZ":"Chéquia","DE":"Alemanha","DJ":"Djibouti","DM":"Dominica","DK":"Dinamarca","DO":"República Dominicana","DZ":"Argélia","EC":"Equador","EG":"Egito","ER":"Eritreia","EH":"Saara Ocidental","ES":"Espanha","EE":"Estónia","ET":"Etiópia","FI":"Finlândia","FJ":"Fiji","FK":"Ilhas Malvinas","FR":"França","FO":"Ilhas Faroé","FM":"Micronésia","GA":"Gabão","GB":"Reino Unido","GE":"Geórgia","GG":"Guernsey","GH":"Gana","GI":"Gibraltar","GN":"Guiné","GP":"Guadalupe","GM":"Gâmbia","GW":"Guiné-Bissau","GQ":"Guiné Equatorial","GR":"Grécia","GD":"Granada","GL":"Gronelândia","GT":"Guatemala","GF":"Guiana Francesa","GU":"Guam","GY":"Guiana","HK":"Hong Kong","HM":"Ilha Heard e Ilhas McDonald","HN":"Honduras","HR":"Croácia","HT":"Haiti","HU":"Hungria","ID":"Indonésia","IM":"Ilha de Man","IN":"Índia","IO":"Território Britânico do Oceano Índico","IE":"Irlanda","IR":"Irão","IQ":"Iraque","IS":"Islândia","IL":"Israel","IT":"Itália","JM":"Jamaica","JE":"Jersey","JO":"Jordânia","JP":"Japão","KZ":"Cazaquistão","KE":"Quénia","KG":"Quirguistão","KH":"Camboja","KI":"Kiribati","KN":"São Cristóvão e Nevis","KR":"Coreia do Sul","XK":"Kosovo","KW":"Kuwait","LA":"Laos","LB":"Líbano","LR":"Libéria","LY":"Líbia","LC":"Santa Lúcia","LI":"Liechtenstein","LK":"Sri Lanka","LS":"Lesoto","LT":"Lituânia","LU":"Luxemburgo","LV":"Letónia","MO":"Macau","MF":"São Martinho","MA":"Marrocos","MC":"Mónaco","MD":"Moldávia","MG":"Madagáscar","MV":"Maldivas","MX":"México","MH":"Ilhas Marshall","MK":"Macedónia do Norte","ML":"Mali","MT":"Malta","MM":"Myanmar","ME":"Montenegro","MN":"Mongólia","MP":"Marianas Setentrionais","MZ":"Moçambique","MR":"Mauritânia","MS":"Montserrat","MQ":"Martinica","MU":"Maurício","MW":"Malawi","MY":"Malásia","YT":"Mayotte","NA":"Namíbia","NC":"Nova Caledónia","NE":"Níger","NF":"Ilha Norfolk","NG":"Nigéria","NI":"Nicarágua","NU":"Niue","NL":"Holanda","NO":"Noruega","NP":"Nepal","NR":"Nauru","NZ":"Nova Zelândia","OM":"Omã","PK":"Paquistão","PA":"Panamá","PN":"Ilhas Pitcairn","PE":"Perú","PH":"Filipinas","PW":"Palau","PG":"Papua Nova Guiné","PL":"Polónia","PR":"Porto Rico","KP":"Coreia do Norte","PT":"Portugal","PY":"Paraguai","PS":"Palestina","PF":"Polinésia Francesa","QA":"Catar","RE":"Reunião","RO":"Roménia","RU":"Rússia","RW":"Ruanda","SA":"Arábia Saudita","SD":"Sudão","SN":"Senegal","SG":"Singapura","GS":"Ilhas Geórgia do Sul e Sandwich do Sul","SJ":"Ilhas Svalbard e Jan Mayen","SB":"Ilhas Salomão","SL":"Serra Leoa","SV":"El Salvador","SM":"San Marino","SO":"Somália","PM":"Saint-Pierre e Miquelon","RS":"Sérvia","SS":"Sudão do Sul","ST":"São Tomé e Príncipe","SR":"Suriname","SK":"Eslováquia","SI":"Eslovénia","SE":"Suécia","SZ":"Essuatíni","SX":"São Martinho","SC":"Seicheles","SY":"Síria","TC":"Ilhas Turks e Caicos","TD":"Chade","TG":"Togo","TH":"Tailândia","TJ":"Tajiquistão","TK":"Tokelau","TM":"Turquemenistão","TL":"Timor-Leste","TO":"Tonga","TT":"Trinidade e Tobago","TN":"Tunísia","TR":"Turquia","TV":"Tuvalu","TW":"Ilha Formosa","TZ":"Tanzânia","UG":"Uganda","UA":"Ucrânia","UM":"Ilhas Menores Distantes dos Estados Unidos","UY":"Uruguai","US":"Estados Unidos","UZ":"Uzbequistão","VA":"Cidade do Vaticano","VC":"São Vincente e Granadinas","VE":"Venezuela","VG":"Ilhas Virgens","VI":"Ilhas Virgens dos Estados Unidos","VN":"Vietname","VU":"Vanuatu","WF":"Wallis e Futuna","WS":"Samoa","YE":"Iémen","ZA":"África do Sul","ZM":"Zâmbia","ZW":"Zimbabwe"};
-var CATS_PT = { 'General': 'Geral', 'Entertainment': 'Entretenimento', 'Movies': 'Filmes', 'Series': 'Séries', 'News': 'Notícias', 'Religious': 'Religioso', 'Animation': 'Animação', 'Kids': 'Infantil', 'Education': 'Educação', 'Sports': 'Esportes', 'Documentary': 'Documentários', 'Music': 'Música', 'Culture': 'Cultura', 'Outdoor': 'Ar livre', 'Comedy': 'Comédia', 'Legislative': 'Legislativo', 'Classic': 'Clássicos', 'Cooking': 'Culinária', 'Lifestyle': 'Estilo de vida', 'Shop': 'Compras', 'Auto': 'Autos', 'Family': 'Família', 'Travel': 'Viagem', 'Horror': 'Terror', 'Action': 'Ação', 'Drama': 'Drama', 'Business': 'Negócios', 'Science': 'Ciência', 'Technology': 'Tecnologia', 'Health': 'Saúde', 'History': 'História', 'Nature': 'Natureza', 'Animals': 'Animais', 'Weather': 'Clima', 'Gaming': 'Jogos', 'Variety': 'Variedades', 'International': 'Internacional', 'National': 'Nacional', 'Regional': 'Regional', 'Local': 'Local', 'Public': 'Público', 'Government': 'Governo', 'Politics': 'Política', 'Fashion': 'Moda', 'Dance': 'Dança', 'Theater': 'Teatro', 'Adult': 'Adulto', 'Community': 'Comunidade', 'Talk': 'Conversa', 'Reality': 'Reality show' };
-  function catPT(c) { return CATS_PT[c] || c; }
   function esc(s) {
     return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
   }
@@ -106,18 +101,14 @@ var CATS_PT = { 'General': 'Geral', 'Entertainment': 'Entretenimento', 'Movies':
       if (!/^https:\/\//i.test(url) || url.toLowerCase().indexOf('m3u8') === -1) continue;
       if (vistos[url]) continue;
       vistos[url] = 1;
-      var logo = (l.match(/tvg-logo="([^"]*)"/) || [])[1] || '';
-      var grupot = (l.match(/group-title="([^"]*)"/) || [])[1] || '';
       var nomeBruto = l.split(',').slice(1).join(',').trim();
-      var cat = (grupot.split(';')[0] || 'Geral').trim() || 'Geral';
-      if (cat === 'Undefined') cat = 'Geral';
-      out.push({ nome: limpaNome(nomeBruto), logo: logo, cat: cat, url: url });
+      out.push({ nome: limpaNome(nomeBruto), url: url });
     }
     return out;
   }
   function tocar(ch) {
     atual = ch;
-    agoraEl.innerHTML = '<b>' + esc(ch.nome) + '</b> <span>· ' + esc(catPT(ch.cat)) + '</span>';
+    agoraEl.innerHTML = '<b>' + esc(ch.nome) + '</b>';
     statusEl.textContent = '';
     if (hls) { hls.destroy(); hls = null; }
     var tocou = false;
@@ -144,63 +135,46 @@ var CATS_PT = { 'General': 'Geral', 'Entertainment': 'Entretenimento', 'Movies':
       statusEl.textContent = 'Canal fora do ar no momento. Tente outro.';
     }
   });
-  function posicao(i, total, centro) {
+  function posicao(i, totalPais, centro) {
     var ang = i * 2.39996;
-    var r = 1.8 * Math.sqrt((i + 1) / Math.max(total, 1));
+    var r = 2.5 * Math.sqrt((i + 1) / Math.max(totalPais, 1));
     return [centro[0] + r * Math.sin(ang) * 0.7, centro[1] + r * Math.cos(ang)];
   }
-  function desenhaMarcadores(codigo) {
-    grupo.clearLayers();
-    var centro = COORDS[codigo] || [0, 0];
-    canais.forEach(function (ch, i) {
-      var p = posicao(i, canais.length, centro);
-      var m = L.marker(p, { title: ch.nome });
-      m.bindPopup('<b>' + esc(ch.nome) + '</b><br>' + esc(catPT(ch.cat)));
-      m.on('click', function () { tocar(ch); });
-      grupo.addLayer(m);
-    });
-    mapa.setView(centro, 4);
-    infoEl.textContent = canais.length + ' canais no mapa — toque num marcador para assistir.';
-  }
-  function carregaCanais(codigo) {
-    statusEl.textContent = 'Carregando canais...';
+  function carregaPais(codigo) {
     fetch('https://iptv-org.github.io/iptv/countries/' + codigo.toLowerCase() + '.m3u')
-      .then(function (r) { if (!r.ok) throw new Error('lista indisponível'); return r.text(); })
+      .then(function (r) { if (!r.ok) throw new Error('http ' + r.status); return r.text(); })
       .then(function (txt) {
-        canais = parseM3U(txt);
-        statusEl.textContent = '';
-        desenhaMarcadores(codigo);
-        var padrao = null;
-        for (var i = 0; i < canais.length; i++) {
-          if (/tv c.mara/i.test(canais[i].nome)) { padrao = canais[i]; break; }
+        var lista = parseM3U(txt);
+        var centro = COORDS[codigo] || [0, 0];
+        lista.forEach(function (ch, i) {
+          var p = posicao(i, lista.length, centro);
+          var m = L.marker(p, { title: ch.nome });
+          m.bindPopup('<b>' + esc(ch.nome) + '</b>');
+          m.on('click', function () { tocar(ch); });
+          grupo.addLayer(m);
+        });
+        total += lista.length;
+        carregados++;
+        infoEl.textContent = total + ' canais no mapa — toque num marcador para assistir.';
+        if (!atual && codigo === 'BR') {
+          var padrao = null;
+          for (var i = 0; i < lista.length; i++) {
+            if (/tv c.mara/i.test(lista[i].nome)) { padrao = lista[i]; break; }
+          }
+          tocar(padrao || lista[0]);
         }
-        tocar(padrao || canais[0]);
       })
       .catch(function () {
-        statusEl.textContent = 'Não foi possível carregar os canais deste país.';
-        infoEl.textContent = '';
+        carregados++;
+        if (carregados === PAISES.length && total === 0) infoEl.textContent = 'Não foi possível carregar os canais.';
       });
   }
-  function carregaPaises() {
-    fetch('https://iptv-org.github.io/api/countries.json')
-      .then(function (r) { return r.json(); })
-      .then(function (lista) {
-        lista.sort(function (a, b) { return a.name.localeCompare(b.name); });
-        paisSel.innerHTML = lista.map(function (p) {
-          return '<option value="' + esc(p.code) + '">' + esc(p.flag || '') + ' ' + esc(PAISES_PT[p.code] || p.name) + '</option>';
-        }).join('');
-        var salvo = null;
-        try { salvo = localStorage.getItem('gp-tv-pais'); } catch (e) {}
-        paisSel.value = (salvo && lista.some(function (p) { return p.code === salvo; })) ? salvo : 'BR';
-        carregaCanais(paisSel.value);
-      })
-      .catch(function () { statusEl.textContent = 'Não foi possível carregar a lista de países.'; });
-  }
-  paisSel.addEventListener('change', function () {
-    try { localStorage.setItem('gp-tv-pais', paisSel.value); } catch (e) {}
-    carregaCanais(paisSel.value);
-  });
-  carregaPaises();
+  function ajustaMapa() { mapa.invalidateSize(); }
+  window.addEventListener('load', ajustaMapa);
+  window.addEventListener('resize', ajustaMapa);
+  window.addEventListener('orientationchange', ajustaMapa);
+  setTimeout(ajustaMapa, 500);
+  PAISES.forEach(carregaPais);
 })();
 </script>
 </body>
