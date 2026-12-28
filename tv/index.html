@@ -312,6 +312,7 @@ var CATS_PT = { 'General': 'Geral', 'Entertainment': 'Entretenimento', 'Movies':
       var ultimo = localStorage.getItem('gp-tv-canal');
       var alvo = canais.find(function (c) { return c.url === ultimo; }) ||
         canais.find(function (c) { return /TVCamara/i.test(c.id) || /TV Câmara/i.test(c.nome); }) ||
+        canais.find(function (c) { return c.nome.toLowerCase().indexOf('geo-blocked') === -1; }) ||
         canais[0];
       if (alvo) tocar(alvo);
     }
