@@ -1,0 +1,506 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TV — Testes</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Segoe UI', Arial, sans-serif; }
+  .std-bar { position: sticky; top: 0; z-index: 100; background: #fff; border-bottom: 2px solid #0b2545; padding: 8px 0; display: flex; justify-content: safe center; overflow-x: auto; white-space: nowrap; flex-shrink: 0; scrollbar-width: none; -ms-overflow-style: none; }
+  .std-bar::-webkit-scrollbar { display: none; }
+  .std-bar a { font-size: 16px; font-weight: 600; color: #0b2545; text-decoration: none; padding: 6px 10px; margin: 0 8px; white-space: nowrap; }
+  main { max-width: 1100px; margin: 0 auto; padding: 12px; }
+  .player-wrap { background: #000; border-radius: 10px; overflow: hidden; }
+  video { width: 100%; aspect-ratio: 16 / 9; display: block; background: #000; }
+  .agora { padding: 10px 12px; font-size: 16px; color: #fff; background: #000; }
+  .agora span { color: #9fb3c8; }
+  .status { min-height: 22px; padding: 6px 2px; font-size: 14px; color: var(--gp-text, #5a6b7c); }
+  .nota { font-size: 13px; color: var(--gp-text, #5a6b7c); padding: 0 2px 8px; }
+  .filtros { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 12px; }
+  .filtros select, .filtros input { font-family: 'Segoe UI', Arial, sans-serif; font-size: 15px; color: #0b2545; padding: 8px 10px; border: 1px solid #c8d2dc; border-radius: 8px; background: #fff; }
+  .filtros select { max-width: 220px; }
+  .filtros input { flex: 1; min-width: 140px; }
+  .filtros button { font-family: 'Segoe UI', Arial, sans-serif; font-size: 15px; font-weight: 600; color: var(--gp-text, #0b2545); padding: 8px 12px; border: 1px solid var(--gp-cardborder, #c8d2dc); border-radius: 8px; background: var(--gp-card, #fff); cursor: pointer; }
+  .filtros button.on { background: #0b2545; color: #fff; }
+  .grade { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+  .canal { position: relative; background: #fff; border: 1px solid #dbe2ea; border-radius: 10px; padding: 12px 8px 10px; text-align: center; cursor: pointer; }
+  .canal:hover { border-color: #0b2545; }
+  .canal.ativo { border: 2px solid #0b2545; background: #eef2f7; padding: 11px 7px 9px; }
+  .canal img { width: 64px; height: 48px; object-fit: contain; display: block; margin: 0 auto 8px; }
+  .canal .sem-logo { width: 64px; height: 48px; line-height: 48px; font-size: 26px; font-weight: 700; color: #fff; background: #0b2545; border-radius: 6px; margin: 0 auto 8px; }
+  .canal .nome { font-size: 14px; font-weight: 600; color: #0b2545; word-break: break-word; }
+  .canal .cat { font-size: 12px; color: #5a6b7c; margin-top: 2px; }
+  .canal .fav { position: absolute; top: 4px; right: 6px; border: 0; background: none; font-size: 17px; color: #c8d2dc; cursor: pointer; padding: 2px; }
+  .canal .fav.on { color: #e8a100; }
+  .vazio { grid-column: 1 / -1; text-align: center; color: #5a6b7c; padding: 24px 0; }
+  .mini { position: fixed; right: 12px; bottom: 12px; z-index: 200; width: 360px; max-width: calc(100vw - 24px); background: #000; border-radius: 10px; overflow: hidden; box-shadow: 0 8px 30px rgba(0,0,0,.45); display: none; }
+  .mini.visivel { display: block; }
+  .mini video { width: 100%; aspect-ratio: 16 / 9; display: block; background: #000; }
+  .mini-info { display: flex; align-items: center; gap: 8px; padding: 6px 10px; background: #000; color: #fff; font-size: 14px; }
+  .mini-info b { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 600; }
+  .mini-fechar { border: 0; background: none; color: #fff; font-size: 18px; cursor: pointer; padding: 2px 6px; }
+  .player-vazio { aspect-ratio: 16 / 9; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; background: #111; color: #fff; text-align: center; padding: 16px; }
+  .player-vazio button { font-family: 'Segoe UI', Arial, sans-serif; font-size: 15px; font-weight: 600; color: #0b2545; padding: 8px 14px; border: 0; border-radius: 8px; background: #fff; cursor: pointer; }
+  .canal.foco { outline: 4px solid #e8a100; outline-offset: 2px; }
+  .modo-tv main { max-width: 1600px; }
+  .modo-tv .agora { font-size: 22px; padding: 14px 16px; }
+  .modo-tv .status { font-size: 18px; }
+  .modo-tv .filtros select, .modo-tv .filtros input, .modo-tv .filtros button { font-size: 20px; padding: 14px 16px; }
+  .modo-tv .grade { grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 16px; }
+  .modo-tv .canal { padding: 18px 12px 14px; }
+  .modo-tv .canal img, .modo-tv .canal .sem-logo { width: 96px; height: 72px; }
+  .modo-tv .canal .sem-logo { line-height: 72px; font-size: 36px; }
+  .modo-tv .canal .nome { font-size: 20px; }
+  .modo-tv .canal .cat { font-size: 15px; }
+  .modo-tv .canal .fav { font-size: 24px; }
+  .modo-tv .mini { width: 480px; }
+  .modo-tv .mini-info { font-size: 18px; padding: 10px 14px; }
+  @media (max-width: 640px) {
+    .std-bar a { font-size: 13px; padding: 3px 5px; margin: 0 6px; }
+    .grade { grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 8px; }
+    .filtros select { max-width: none; flex: 1; }
+    .mini { width: min(320px, calc(100vw - 24px)); }
+  }
+</style>
+</head>
+<body>
+  <div class="std-bar">
+    <a href="https://gabrielpereira.net.eu.org">Home</a>
+    <a href="https://gabrielpereira.net.eu.org/noticia">Notícias</a>
+    <a href="https://gabrielpereira.net.eu.org/musica">Músicas</a>
+    <a href="https://gabrielpereira.net.eu.org/radio">Rádio</a>
+    <a href="https://gabrielpereira.net.eu.org/tv">TV</a>
+    <a href="https://gabrielpereira.net.eu.org/tempo">Tempo</a>
+    <a href="https://gabrielpereira.net.eu.org/jogos">Jogos</a>
+    <a href="https://gabrielpereira.net.eu.org/ferramentas">Ferramentas</a>
+    <a href="https://gabrielpereira.net.eu.org/sobre">Sobre</a>
+  </div>
+
+  <main>
+    <div class="player-wrap">
+      <video id="player" controls playsinline></video>
+      <div class="agora" id="agora">Escolha um canal abaixo</div>
+    </div>
+    <div class="status" id="status">Carregando canais...</div>
+    <p class="nota">Página de testes — fontes novas de canais. Algumas podem não tocar no Chrome por bloqueio de CORS; as que tocam aqui valem pra página principal.</p>
+
+    <div class="filtros">
+      <select id="fonte" aria-label="Fonte">
+        <option value="pais">Por país (iptv-org)</option>
+        <option value="categoria">Por categoria (iptv-org)</option>
+        <option value="portugues">Em português (iptv-org)</option>
+        <option value="pluto-br">Pluto TV Brasil</option>
+        <option value="samsung-us">Samsung TV Plus EUA</option>
+        <option value="plex-us">Plex EUA</option>
+        <option value="tubi">Tubi</option>
+        <option value="roku">Roku Channel</option>
+        <option value="freetv">Free-TV (mundo)</option>
+        <option value="publicos">Canais públicos</option>
+      </select>
+      <select id="pais" aria-label="País"></select>
+      <select id="categoria" aria-label="Categoria"><option value="">Todas as categorias</option></select>
+      <input id="busca" type="search" placeholder="Buscar canal" aria-label="Buscar canal">
+      <button id="btn-favs" type="button">★ Favoritos</button>
+      <button id="btn-tv" type="button">📺 Modo TV</button>
+    </div>
+
+    <div class="grade" id="grade"></div>
+  </main>
+
+  <div class="mini" id="mini">
+    <div id="mini-slot"></div>
+    <div class="mini-info"><b id="mini-nome"></b><button class="mini-fechar" id="mini-fechar" type="button" title="Voltar ao player">✕</button></div>
+  </div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/hls.js/1.5.13/hls.min.js"></script>
+  <script src="/tema.js?v=24" defer></script>
+  <script>
+  (function () {
+    'use strict';
+    var API = 'https://iptv-org.github.io';
+    var video = document.getElementById('player');
+    var grade = document.getElementById('grade');
+    var statusEl = document.getElementById('status');
+    var agoraEl = document.getElementById('agora');
+    var paisSel = document.getElementById('pais');
+    var catSel = document.getElementById('categoria');
+    var buscaEl = document.getElementById('busca');
+    var favsBtn = document.getElementById('btn-favs');
+
+    var canais = [];
+    var atual = null;
+    var hls = null;
+    var soFavs = false;
+    var paisAtual = localStorage.getItem('gp-tv-pais') || 'BR';
+    var favs = [];
+    try { favs = JSON.parse(localStorage.getItem('gp-tv-favs') || '[]'); } catch (e) { favs = []; }
+
+    function esc(s) {
+      return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+    function limpaNome(n) {
+      return n.replace(/\s*\(\d+p\)\s*$/i, '').replace(/\s*\[Not 24\/7\]\s*$/i, '').trim();
+    }
+    function ehFav(url) { return favs.indexOf(url) !== -1; }
+    function salvaFavs() { localStorage.setItem('gp-tv-favs', JSON.stringify(favs)); }
+
+    function parseM3U(txt, exigeM3u8) {
+      var linhas = txt.split('\n');
+      var out = [];
+      var vistos = {};
+      for (var i = 0; i < linhas.length; i++) {
+        var l = linhas[i].trim();
+        if (l.indexOf('#EXTINF') !== 0) continue;
+        var url = (linhas[i + 1] || '').trim();
+        if (!/^https:\/\//i.test(url)) continue;
+        if (exigeM3u8 !== false && url.toLowerCase().indexOf('m3u8') === -1) continue;
+        if (vistos[url]) continue;
+        vistos[url] = 1;
+        var logo = (l.match(/tvg-logo="([^"]*)"/) || [])[1] || '';
+        var grupo = (l.match(/group-title="([^"]*)"/) || [])[1] || '';
+        var id = (l.match(/tvg-id="([^"]*)"/) || [])[1] || '';
+        var nomeBruto = l.split(',').slice(1).join(',').trim();
+        var cat = (grupo.split(';')[0] || 'Geral').trim() || 'Geral';
+        if (cat === 'Undefined') cat = 'Geral';
+        out.push({ nome: limpaNome(nomeBruto), logo: logo, cat: cat, url: url, id: id });
+      }
+      return out;
+    }
+
+    function montaCategorias() {
+      var cats = {};
+      canais.forEach(function (c) { cats[c.cat] = 1; });
+      var lista = Object.keys(cats).sort(function (a, b) { return a.localeCompare(b); });
+      var atual_cat = catSel.value;
+      catSel.innerHTML = '<option value="">Todas as categorias</option>' +
+        lista.map(function (c) { return '<option value="' + esc(c) + '">' + esc(c) + '</option>'; }).join('');
+      if (lista.indexOf(atual_cat) !== -1) catSel.value = atual_cat;
+    }
+
+    function render() {
+      var q = buscaEl.value.trim().toLowerCase();
+      var cat = catSel.value;
+      var lista = canais.filter(function (c) {
+        if (soFavs && !ehFav(c.url)) return false;
+        if (cat && c.cat !== cat) return false;
+        if (q && c.nome.toLowerCase().indexOf(q) === -1) return false;
+        return true;
+      });
+      if (!lista.length) {
+        grade.innerHTML = '<div class="vazio">Nenhum canal encontrado.</div>';
+        return;
+      }
+      grade.innerHTML = lista.map(function (c) {
+        var ativo = atual && atual.url === c.url ? ' ativo' : '';
+        var fav = ehFav(c.url) ? ' on' : '';
+        var logo = c.logo
+          ? '<img src="' + esc(c.logo) + '" alt="" loading="lazy" onerror="this.outerHTML=\'<div class=&quot;sem-logo&quot;>' + esc((c.nome || '?').charAt(0).toUpperCase()) + '</div>\'">'
+          : '<div class="sem-logo">' + esc((c.nome || '?').charAt(0).toUpperCase()) + '</div>';
+        return '<div class="canal' + ativo + '" data-url="' + esc(c.url) + '">' +
+          '<button class="fav' + fav + '" type="button" title="Favorito">★</button>' +
+          logo +
+          '<div class="nome">' + esc(c.nome) + '</div>' +
+          '<div class="cat">' + esc(c.cat) + '</div>' +
+          '</div>';
+      }).join('');
+      grade.querySelectorAll('.canal').forEach(function (el) {
+        var ch = canais.find(function (c) { return c.url === el.getAttribute('data-url'); });
+        if (!ch) return;
+        el.addEventListener('click', function () { tocar(ch); });
+        el.querySelector('.fav').addEventListener('click', function (ev) {
+          ev.stopPropagation();
+          var i = favs.indexOf(ch.url);
+          if (i === -1) { favs.push(ch.url); } else { favs.splice(i, 1); }
+          salvaFavs();
+          render();
+        });
+      });
+      if (modoTv && focoIdx >= 0) {
+        var ft = grade.querySelectorAll('.canal')[focoIdx];
+        if (ft) ft.classList.add('foco');
+      }
+    }
+
+    function tocar(ch) {
+      atual = ch;
+      localStorage.setItem('gp-tv-canal', ch.url);
+      agoraEl.innerHTML = '<b>' + esc(ch.nome) + '</b> <span>· ' + esc(ch.cat) + '</span>';
+      statusEl.textContent = '';
+      if (hls) { hls.destroy(); hls = null; }
+      var tocou = false;
+      if (window.Hls && Hls.isSupported()) {
+        hls = new Hls({ maxBufferLength: 30 });
+        hls.loadSource(ch.url);
+        hls.attachMedia(video);
+        hls.on(Hls.Events.ERROR, function (ev, data) {
+          if (data && data.fatal) statusEl.textContent = 'Canal fora do ar no momento. Tente outro.';
+        });
+        tocou = true;
+      } else if (video.canPlayType('application/vnd.apple.mpegurl')) {
+        video.src = ch.url;
+        tocou = true;
+      }
+      if (!tocou) {
+        statusEl.textContent = 'Seu navegador não suporta este formato.';
+        return;
+      }
+      video.play().catch(function () {});
+      render();
+    }
+
+    video.addEventListener('error', function () {
+      if (video.getAttribute('src') || (video.currentSrc && video.currentSrc !== '')) {
+        statusEl.textContent = 'Canal fora do ar no momento. Tente outro.';
+      }
+    });
+
+    var playerWrap = document.querySelector('.player-wrap');
+    var mini = document.getElementById('mini');
+    var miniSlot = document.getElementById('mini-slot');
+    var miniNome = document.getElementById('mini-nome');
+    var docked = false;
+    var placeholder = null;
+
+    function podeDockar() { return atual && !video.paused && video.currentSrc; }
+    function dockar() {
+      if (docked || !podeDockar()) return;
+      docked = true;
+      placeholder = document.createElement('div');
+      placeholder.className = 'player-vazio';
+      placeholder.innerHTML = '<div>Assistindo: <b>' + esc(atual.nome) + '</b></div><button type="button">Voltar ao player</button>';
+      playerWrap.insertBefore(placeholder, video);
+      miniSlot.appendChild(video);
+      miniNome.textContent = atual.nome;
+      mini.classList.add('visivel');
+      placeholder.querySelector('button').addEventListener('click', voltarAoTopo);
+    }
+    function desdockar() {
+      if (!docked) return;
+      docked = false;
+      playerWrap.insertBefore(video, agoraEl);
+      if (placeholder) { placeholder.remove(); placeholder = null; }
+      mini.classList.remove('visivel');
+    }
+    function voltarAoTopo() {
+      desdockar();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+    document.getElementById('mini-fechar').addEventListener('click', voltarAoTopo);
+    if ('IntersectionObserver' in window) {
+      new IntersectionObserver(function (entries) {
+        if (!entries[0].isIntersecting && podeDockar()) dockar();
+        else if (entries[0].isIntersecting && docked) desdockar();
+      }, { threshold: 0.1 }).observe(playerWrap);
+    }
+
+    function limpaPlayer() {
+      statusEl.textContent = 'Carregando canais...';
+      grade.innerHTML = '';
+      agoraEl.textContent = 'Escolha um canal abaixo';
+      atual = null;
+      if (hls) { hls.destroy(); hls = null; }
+      video.removeAttribute('src');
+      video.load();
+    }
+    function aposCarregar() {
+      catSel.value = '';
+      montaCategorias();
+      render();
+      statusEl.textContent = canais.length + ' canais';
+      var ultimo = localStorage.getItem('gp-tv-canal');
+      var alvo = canais.find(function (c) { return c.url === ultimo; }) ||
+        canais.find(function (c) { return /TVCamara/i.test(c.id) || /TV Câmara/i.test(c.nome); }) ||
+        canais[0];
+      if (alvo) tocar(alvo);
+    }
+    function carregaM3U(url, exigeM3u8, erroMsg) {
+      limpaPlayer();
+      fetch(url)
+        .then(function (r) { if (!r.ok) throw new Error('http ' + r.status); return r.text(); })
+        .then(function (txt) {
+          canais = parseM3U(txt, exigeM3u8);
+          aposCarregar();
+        })
+        .catch(function () {
+          canais = [];
+          render();
+          statusEl.textContent = erroMsg || 'Não deu pra carregar esta fonte. Tente outra.';
+        });
+    }
+    function carregaPais(code) {
+      carregaM3U(API + '/iptv/countries/' + code.toLowerCase() + '.m3u', true, 'Não deu pra carregar os canais deste país. Tente outro.');
+    }
+
+    function carregaPaises() {
+      fetch(API + '/api/countries.json')
+        .then(function (r) { return r.json(); })
+        .then(function (lista) {
+          lista.sort(function (a, b) {
+            if (a.code === 'BR') return -1;
+            if (b.code === 'BR') return 1;
+            return a.name.localeCompare(b.name);
+          });
+          paisSel.innerHTML = lista.map(function (c) {
+            return '<option value="' + esc(c.code) + '">' + esc(c.flag || '') + ' ' + esc(c.name) + '</option>';
+          }).join('');
+          if (!lista.some(function (c) { return c.code === paisAtual; })) paisAtual = 'BR';
+          paisSel.value = paisAtual;
+          carregaPais(paisAtual);
+        })
+        .catch(function () {
+          paisSel.innerHTML = '<option value="BR">🇧🇷 Brazil</option>';
+          paisSel.value = 'BR';
+          carregaPais('BR');
+        });
+    }
+
+    paisSel.addEventListener('change', function () {
+      if (fonteSel.value === 'pais') {
+        paisAtual = paisSel.value;
+        localStorage.setItem('gp-tv-pais', paisAtual);
+        carregaPais(paisAtual);
+      } else if (fonteSel.value === 'categoria') {
+        carregaM3U(API + '/iptv/categories/' + paisSel.value + '.m3u', true, 'Não deu pra carregar esta categoria.');
+      }
+    });
+    catSel.addEventListener('change', render);
+    buscaEl.addEventListener('input', render);
+    favsBtn.addEventListener('click', function () {
+      soFavs = !soFavs;
+      favsBtn.classList.toggle('on', soFavs);
+      render();
+    });
+
+    var btnTv = document.getElementById('btn-tv');
+    var modoTv = false;
+    var focoIdx = -1;
+    function tilesVisiveis() { return Array.prototype.slice.call(grade.querySelectorAll('.canal')); }
+    function colunas() {
+      var tiles = tilesVisiveis();
+      if (!tiles.length) return 1;
+      var top = tiles[0].offsetTop, n = 0;
+      for (var i = 0; i < tiles.length; i++) { if (tiles[i].offsetTop === top) n++; else break; }
+      return Math.max(1, n);
+    }
+    function focarTile(i) {
+      var tiles = tilesVisiveis();
+      if (!tiles.length) return;
+      if (i < 0) i = 0;
+      if (i >= tiles.length) i = tiles.length - 1;
+      tiles.forEach(function (t) { t.classList.remove('foco'); });
+      focoIdx = i;
+      tiles[i].classList.add('foco');
+      tiles[i].scrollIntoView({ block: 'nearest' });
+    }
+    function indiceAtual() {
+      if (atual) {
+        var tiles = tilesVisiveis();
+        for (var i = 0; i < tiles.length; i++) if (tiles[i].getAttribute('data-url') === atual.url) return i;
+      }
+      return 0;
+    }
+    function setModoTv(on) {
+      modoTv = on;
+      document.body.classList.toggle('modo-tv', on);
+      btnTv.classList.toggle('on', on);
+      try { localStorage.setItem('gp-tv-modo', on ? '1' : '0'); } catch (e) {}
+      if (on) { btnTv.blur(); focarTile(indiceAtual()); }
+      else { tilesVisiveis().forEach(function (t) { t.classList.remove('foco'); }); focoIdx = -1; }
+    }
+    btnTv.addEventListener('click', function () { setModoTv(!modoTv); });
+    document.addEventListener('keydown', function (e) {
+      var tag = (e.target && e.target.tagName) || '';
+      if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return;
+      if (!modoTv) return;
+      var tiles = tilesVisiveis();
+      if (!tiles.length) return;
+      var cols = colunas();
+      if (e.key === 'ArrowRight') { focarTile(focoIdx < 0 ? 0 : focoIdx + 1); e.preventDefault(); }
+      else if (e.key === 'ArrowLeft') { focarTile(focoIdx < 0 ? 0 : focoIdx - 1); e.preventDefault(); }
+      else if (e.key === 'ArrowDown') { focarTile(focoIdx < 0 ? 0 : focoIdx + cols); e.preventDefault(); }
+      else if (e.key === 'ArrowUp') { focarTile(focoIdx < 0 ? 0 : focoIdx - cols); e.preventDefault(); }
+      else if (e.key === 'Enter') {
+        if (tag === 'BUTTON') return;
+        if (focoIdx >= 0 && tiles[focoIdx]) {
+          var ch = canais.find(function (c) { return c.url === tiles[focoIdx].getAttribute('data-url'); });
+          if (ch) tocar(ch);
+          e.preventDefault();
+        }
+      }
+      else if (e.key === 'Escape') { setModoTv(false); }
+    });
+    var ehNavegadorTV = /SmartTV|Tizen|WebOS|NetCast|Viera|AFT|Roku|Fire TV|GoogleTV|AppleTV/i.test(navigator.userAgent);
+    var modoSalvo = null;
+    try { modoSalvo = localStorage.getItem('gp-tv-modo'); } catch (e) {}
+    if (modoSalvo === '1' || (modoSalvo === null && ehNavegadorTV)) setModoTv(true);
+
+    var CATEGORIAS = [
+      { code: 'news', name: 'Notícias' },
+      { code: 'movies', name: 'Filmes' },
+      { code: 'sports', name: 'Esportes' },
+      { code: 'music', name: 'Música' },
+      { code: 'documentary', name: 'Documentários' },
+      { code: 'kids', name: 'Infantil' },
+      { code: 'series', name: 'Séries' },
+      { code: 'animation', name: 'Animação' },
+      { code: 'entertainment', name: 'Entretenimento' },
+      { code: 'general', name: 'Geral' },
+      { code: 'classic', name: 'Clássicos' }
+    ];
+    var BC = 'https://raw.githubusercontent.com/BuddyChewChew/app-m3u-generator/main/playlists/';
+    var FONTES = {
+      'pluto-br': { url: BC + 'plutotv_br.m3u', m3u8: true },
+      'samsung-us': { url: BC + 'samsungtvplus_us.m3u', m3u8: false },
+      'plex-us': { url: BC + 'plex_us.m3u', m3u8: false },
+      'tubi': { url: BC + 'tubi_all.m3u', m3u8: true },
+      'roku': { url: BC + 'roku_all.m3u', m3u8: true },
+      'freetv': { url: 'https://raw.githubusercontent.com/Free-TV/IPTV/master/playlist.m3u8', m3u8: true }
+    };
+    var PUBLICOS = [
+      { nome: 'NASA TV', cat: 'Público', url: 'https://ntv1.akamaized.net/hls/live/2017365/ntv1/master.m3u8', logo: '', id: '' },
+      { nome: 'DW English', cat: 'Público', url: 'https://dwamdstream102.akamaized.net/hls/live/2015525/dwstream102/index.m3u8', logo: '', id: '' },
+      { nome: 'Red Bull TV', cat: 'Público', url: 'https://rbmn-live.akamaized.net/hls/live/590964/BoRB-AT/master.m3u8', logo: '', id: '' },
+      { nome: 'NHK World Japan', cat: 'Público', url: 'https://nhkworld.webcdn.stream.ne.jp/www11/nhkworld-tv/domestic/263943/live.m3u8', logo: '', id: '' },
+      { nome: 'Al Jazeera English', cat: 'Público', url: 'https://live-hls-web-aje.getaj.net/AJE/index.m3u8', logo: '', id: '' },
+      { nome: 'Euronews English', cat: 'Público', url: 'https://euronews-euronews-english-1-eu.samsung.wurl.com/playlist.m3u8', logo: '', id: '' },
+      { nome: 'France 24 English', cat: 'Público', url: 'https://static.france24.com/live/cdn/web/hls/en/playlist.m3u8', logo: '', id: '' }
+    ];
+
+    var fonteSel = document.getElementById('fonte');
+    var fonteAtual = 'pais';
+    try { fonteAtual = localStorage.getItem('gp-tv-teste-fonte') || 'pais'; } catch (e) {}
+    function carregaFonte() {
+      var f = fonteSel.value;
+      try { localStorage.setItem('gp-tv-teste-fonte', f); } catch (e) {}
+      if (f === 'pais') {
+        paisSel.style.display = '';
+        paisSel.setAttribute('aria-label', 'País');
+        if (!paisSel.options.length) { carregaPaises(); return; }
+        carregaPais(paisSel.value || paisAtual);
+      } else if (f === 'categoria') {
+        paisSel.style.display = '';
+        paisSel.setAttribute('aria-label', 'Categoria');
+        paisSel.innerHTML = CATEGORIAS.map(function (c) { return '<option value="' + c.code + '">' + esc(c.name) + '</option>'; }).join('');
+        carregaM3U(API + '/iptv/categories/' + paisSel.value + '.m3u', true, 'Não deu pra carregar esta categoria.');
+      } else if (f === 'portugues') {
+        paisSel.style.display = 'none';
+        carregaM3U(API + '/iptv/languages/por.m3u', true, 'Não deu pra carregar os canais em português.');
+      } else if (f === 'publicos') {
+        paisSel.style.display = 'none';
+        limpaPlayer();
+        canais = PUBLICOS.slice();
+        aposCarregar();
+      } else if (FONTES[f]) {
+        paisSel.style.display = 'none';
+        carregaM3U(FONTES[f].url, FONTES[f].m3u8, 'Não deu pra carregar esta fonte. Tente outra.');
+      }
+    }
+    fonteSel.addEventListener('change', function () { carregaFonte(); });
+
+    if (fonteSel.querySelector('option[value="' + fonteAtual + '"]')) fonteSel.value = fonteAtual;
+    carregaFonte();
+  })();
+  </script>
+</body>
+</html>
