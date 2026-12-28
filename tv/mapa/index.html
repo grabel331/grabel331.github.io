@@ -182,7 +182,7 @@ var CATS_PT = { 'General': 'Geral', 'Entertainment': 'Entretenimento', 'Movies':
       });
   }
   function carregaPaises() {
-    fetch('https://iptv-org.github.io/iptv/countries.json')
+    fetch('https://iptv-org.github.io/api/countries.json')
       .then(function (r) { return r.json(); })
       .then(function (lista) {
         lista.sort(function (a, b) { return a.name.localeCompare(b.name); });
