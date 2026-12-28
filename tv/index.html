@@ -87,6 +87,13 @@
     <div class="selecionado" id="selecionado"></div>
 
     <div class="filtros">
+      <select id="fonte" aria-label="Fonte">
+        <option value="pais">Por país</option>
+        <option value="categoria">Por categoria</option>
+        <option value="portugues">Em português</option>
+        <option value="plex-us">Plex EUA</option>
+        <option value="publicos">Canais públicos</option>
+      </select>
       <select id="pais" aria-label="País"></select>
       <select id="categoria" aria-label="Categoria"><option value="">Todas as categorias</option></select>
       <input id="busca" type="search" placeholder="Buscar canal" aria-label="Buscar canal">
@@ -123,6 +130,7 @@
     var hls = null;
     var soFavs = false;
     var paisAtual = localStorage.getItem('gp-tv-pais') || 'BR';
+    var paisesOk = false;
     var favs = [];
     try { favs = JSON.parse(localStorage.getItem('gp-tv-favs') || '[]'); } catch (e) { favs = []; }
 
@@ -138,7 +146,7 @@ var CATS_PT = { 'General': 'Geral', 'Entertainment': 'Entretenimento', 'Movies':
     function ehFav(url) { return favs.indexOf(url) !== -1; }
     function salvaFavs() { localStorage.setItem('gp-tv-favs', JSON.stringify(favs)); }
 
-    function parseM3U(txt) {
+    function parseM3U(txt, exigeM3u8) {
       var linhas = txt.split('\n');
       var out = [];
       var vistos = {};
@@ -146,7 +154,8 @@ var CATS_PT = { 'General': 'Geral', 'Entertainment': 'Entretenimento', 'Movies':
         var l = linhas[i].trim();
         if (l.indexOf('#EXTINF') !== 0) continue;
         var url = (linhas[i + 1] || '').trim();
-        if (!/^https:\/\//i.test(url) || url.toLowerCase().indexOf('m3u8') === -1) continue;
+        if (!/^https:\/\//i.test(url)) continue;
+        if (exigeM3u8 !== false && url.toLowerCase().indexOf('m3u8') === -1) continue;
         if (vistos[url]) continue;
         vistos[url] = 1;
         var logo = (l.match(/tvg-logo="([^"]*)"/) || [])[1] || '';
@@ -286,7 +295,7 @@ var CATS_PT = { 'General': 'Geral', 'Entertainment': 'Entretenimento', 'Movies':
       }, { threshold: 0.1 }).observe(playerWrap);
     }
 
-    function carregaPais(code) {
+    function limpaPlayer() {
       statusEl.textContent = 'Carregando canais...';
       grade.innerHTML = '';
       agoraEl.textContent = 'Escolha um canal abaixo';
@@ -294,25 +303,34 @@ var CATS_PT = { 'General': 'Geral', 'Entertainment': 'Entretenimento', 'Movies':
       if (hls) { hls.destroy(); hls = null; }
       video.removeAttribute('src');
       video.load();
-      fetch(API + '/iptv/countries/' + code.toLowerCase() + '.m3u')
+    }
+    function aposCarregar() {
+      catSel.value = '';
+      montaCategorias();
+      render();
+      statusEl.textContent = canais.length + ' canais';
+      var ultimo = localStorage.getItem('gp-tv-canal');
+      var alvo = canais.find(function (c) { return c.url === ultimo; }) ||
+        canais.find(function (c) { return /TVCamara/i.test(c.id) || /TV Câmara/i.test(c.nome); }) ||
+        canais[0];
+      if (alvo) tocar(alvo);
+    }
+    function carregaM3U(url, exigeM3u8, erroMsg) {
+      limpaPlayer();
+      fetch(url)
         .then(function (r) { if (!r.ok) throw new Error('http ' + r.status); return r.text(); })
         .then(function (txt) {
-          canais = parseM3U(txt);
-          catSel.value = '';
-          montaCategorias();
-          render();
-          statusEl.textContent = canais.length + ' canais';
-          var ultimo = localStorage.getItem('gp-tv-canal');
-          var alvo = canais.find(function (c) { return c.url === ultimo; }) ||
-            canais.find(function (c) { return /TVCamara/i.test(c.id) || /TV Câmara/i.test(c.nome); }) ||
-            canais[0];
-          if (alvo) tocar(alvo);
+          canais = parseM3U(txt, exigeM3u8);
+          aposCarregar();
         })
         .catch(function () {
           canais = [];
           render();
-          statusEl.textContent = 'Não deu pra carregar os canais deste país. Tente outro.';
+          statusEl.textContent = erroMsg || 'Não deu pra carregar esta fonte. Tente outra.';
         });
+    }
+    function carregaPais(code) {
+      carregaM3U(API + '/iptv/countries/' + code.toLowerCase() + '.m3u', true, 'Não deu pra carregar os canais deste país. Tente outro.');
     }
 
     function carregaPaises() {
@@ -329,20 +347,76 @@ var CATS_PT = { 'General': 'Geral', 'Entertainment': 'Entretenimento', 'Movies':
           }).join('');
           if (!lista.some(function (c) { return c.code === paisAtual; })) paisAtual = 'BR';
           paisSel.value = paisAtual;
+          paisesOk = true;
           carregaPais(paisAtual);
         })
         .catch(function () {
           paisSel.innerHTML = '<option value="BR">🇧🇷 Brazil</option>';
           paisSel.value = 'BR';
+          paisesOk = true;
           carregaPais('BR');
         });
     }
 
+    var CATEGORIAS = [
+      { code: 'news', name: 'Notícias' },
+      { code: 'movies', name: 'Filmes' },
+      { code: 'sports', name: 'Esportes' },
+      { code: 'music', name: 'Música' },
+      { code: 'documentary', name: 'Documentários' },
+      { code: 'kids', name: 'Infantil' },
+      { code: 'series', name: 'Séries' },
+      { code: 'animation', name: 'Animação' },
+      { code: 'entertainment', name: 'Entretenimento' },
+      { code: 'general', name: 'Geral' },
+      { code: 'classic', name: 'Clássicos' }
+    ];
+    var BC = 'https://raw.githubusercontent.com/BuddyChewChew/app-m3u-generator/main/playlists/';
+    var PUBLICOS = [
+      { nome: 'NASA TV', cat: 'Público', url: 'https://ntv1.akamaized.net/hls/live/2017365/ntv1/master.m3u8', logo: '', id: '' },
+      { nome: 'DW English', cat: 'Público', url: 'https://dwamdstream102.akamaized.net/hls/live/2015525/dwstream102/index.m3u8', logo: '', id: '' },
+      { nome: 'Red Bull TV', cat: 'Público', url: 'https://rbmn-live.akamaized.net/hls/live/590964/BoRB-AT/master.m3u8', logo: '', id: '' },
+      { nome: 'NHK World Japan', cat: 'Público', url: 'https://nhkworld.webcdn.stream.ne.jp/www11/nhkworld-tv/domestic/263943/live.m3u8', logo: '', id: '' }
+    ];
+    var fonteSel = document.getElementById('fonte');
+    var fonteAtual = 'pais';
+    try { fonteAtual = localStorage.getItem('gp-tv-fonte') || 'pais'; } catch (e) {}
+    function carregaFonte() {
+      var f = fonteSel.value;
+      try { localStorage.setItem('gp-tv-fonte', f); } catch (e) {}
+      if (f === 'pais') {
+        paisSel.style.display = '';
+        paisSel.setAttribute('aria-label', 'País');
+        if (!paisesOk || !paisSel.querySelector('option[value="' + paisAtual + '"]')) { carregaPaises(); return; }
+        carregaPais(paisSel.value || paisAtual);
+      } else if (f === 'categoria') {
+        paisSel.style.display = '';
+        paisSel.setAttribute('aria-label', 'Categoria');
+        paisSel.innerHTML = CATEGORIAS.map(function (c) { return '<option value="' + c.code + '">' + esc(c.name) + '</option>'; }).join('');
+        carregaM3U(API + '/iptv/categories/' + paisSel.value + '.m3u', true, 'Não deu pra carregar esta categoria.');
+      } else if (f === 'portugues') {
+        paisSel.style.display = 'none';
+        carregaM3U(API + '/iptv/languages/por.m3u', true, 'Não deu pra carregar os canais em português.');
+      } else if (f === 'publicos') {
+        paisSel.style.display = 'none';
+        limpaPlayer();
+        canais = PUBLICOS.slice();
+        aposCarregar();
+      } else if (f === 'plex-us') {
+        paisSel.style.display = 'none';
+        carregaM3U(BC + 'plex_us.m3u', false, 'Não deu pra carregar o Plex.');
+      }
+    }
     paisSel.addEventListener('change', function () {
-      paisAtual = paisSel.value;
-      localStorage.setItem('gp-tv-pais', paisAtual);
-      carregaPais(paisAtual);
+      if (fonteSel.value === 'pais') {
+        paisAtual = paisSel.value;
+        localStorage.setItem('gp-tv-pais', paisAtual);
+        carregaPais(paisAtual);
+      } else if (fonteSel.value === 'categoria') {
+        carregaM3U(API + '/iptv/categories/' + paisSel.value + '.m3u', true, 'Não deu pra carregar esta categoria.');
+      }
     });
+    fonteSel.addEventListener('change', function () { carregaFonte(); });
     catSel.addEventListener('change', render);
     buscaEl.addEventListener('input', render);
     favsBtn.addEventListener('click', function () {
@@ -411,7 +485,8 @@ var CATS_PT = { 'General': 'Geral', 'Entertainment': 'Entretenimento', 'Movies':
       else if (e.key === 'Escape') { setModoTv(false); }
     });
 
-    carregaPaises();
+    if (fonteSel.querySelector('option[value="' + fonteAtual + '"]')) fonteSel.value = fonteAtual;
+    carregaFonte();
   })();
   </script>
 </body>
