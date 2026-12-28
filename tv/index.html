@@ -92,6 +92,12 @@
         <option value="categoria">Por categoria</option>
         <option value="portugues">Em português</option>
         <option value="plex-us">Plex EUA</option>
+        <option value="plex-ca">Plex Canadá</option>
+        <option value="plex-gb">Plex Reino Unido</option>
+        <option value="plex-mx">Plex México</option>
+        <option value="plex-au">Plex Austrália</option>
+        <option value="plex-es">Plex Espanha</option>
+        <option value="plex-fr">Plex França</option>
         <option value="publicos">Canais públicos</option>
       </select>
       <select id="pais" aria-label="País"></select>
@@ -403,9 +409,9 @@ var CATS_PT = { 'General': 'Geral', 'Entertainment': 'Entretenimento', 'Movies':
         limpaPlayer();
         canais = PUBLICOS.slice();
         aposCarregar();
-      } else if (f === 'plex-us') {
+      } else if (f.indexOf('plex-') === 0) {
         paisSel.style.display = 'none';
-        carregaM3U(BC + 'plex_us.m3u', false, 'Não deu pra carregar o Plex.');
+        carregaM3U(BC + 'plex_' + f.slice(5) + '.m3u', false, 'Não deu pra carregar o Plex.');
       }
     }
     paisSel.addEventListener('change', function () {
