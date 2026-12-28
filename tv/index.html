@@ -41,6 +41,20 @@
   .mini-fechar { border: 0; background: none; color: #fff; font-size: 18px; cursor: pointer; padding: 2px 6px; }
   .player-vazio { aspect-ratio: 16 / 9; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; background: #111; color: #fff; text-align: center; padding: 16px; }
   .player-vazio button { font-family: 'Segoe UI', Arial, sans-serif; font-size: 15px; font-weight: 600; color: #0b2545; padding: 8px 14px; border: 0; border-radius: 8px; background: #fff; cursor: pointer; }
+  .canal.foco { outline: 4px solid #e8a100; outline-offset: 2px; }
+  .modo-tv main { max-width: 1600px; }
+  .modo-tv .agora { font-size: 22px; padding: 14px 16px; }
+  .modo-tv .status { font-size: 18px; }
+  .modo-tv .filtros select, .modo-tv .filtros input, .modo-tv .filtros button { font-size: 20px; padding: 14px 16px; }
+  .modo-tv .grade { grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 16px; }
+  .modo-tv .canal { padding: 18px 12px 14px; }
+  .modo-tv .canal img, .modo-tv .canal .sem-logo { width: 96px; height: 72px; }
+  .modo-tv .canal .sem-logo { line-height: 72px; font-size: 36px; }
+  .modo-tv .canal .nome { font-size: 20px; }
+  .modo-tv .canal .cat { font-size: 15px; }
+  .modo-tv .canal .fav { font-size: 24px; }
+  .modo-tv .mini { width: 480px; }
+  .modo-tv .mini-info { font-size: 18px; padding: 10px 14px; }
   @media (max-width: 640px) {
     .std-bar a { font-size: 13px; padding: 3px 5px; margin: 0 6px; }
     .grade { grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 8px; }
@@ -74,6 +88,7 @@
       <select id="categoria" aria-label="Categoria"><option value="">Todas as categorias</option></select>
       <input id="busca" type="search" placeholder="Buscar canal" aria-label="Buscar canal">
       <button id="btn-favs" type="button">★ Favoritos</button>
+      <button id="btn-tv" type="button">📺 Modo TV</button>
     </div>
 
     <div class="grade" id="grade"></div>
@@ -186,6 +201,10 @@
           render();
         });
       });
+      if (modoTv && focoIdx >= 0) {
+        var ft = grade.querySelectorAll('.canal')[focoIdx];
+        if (ft) ft.classList.add('foco');
+      }
     }
 
     function tocar(ch) {
@@ -324,6 +343,68 @@
       favsBtn.classList.toggle('on', soFavs);
       render();
     });
+
+    var btnTv = document.getElementById('btn-tv');
+    var modoTv = false;
+    var focoIdx = -1;
+    function tilesVisiveis() { return Array.prototype.slice.call(grade.querySelectorAll('.canal')); }
+    function colunas() {
+      var tiles = tilesVisiveis();
+      if (!tiles.length) return 1;
+      var top = tiles[0].offsetTop, n = 0;
+      for (var i = 0; i < tiles.length; i++) { if (tiles[i].offsetTop === top) n++; else break; }
+      return Math.max(1, n);
+    }
+    function focarTile(i) {
+      var tiles = tilesVisiveis();
+      if (!tiles.length) return;
+      if (i < 0) i = 0;
+      if (i >= tiles.length) i = tiles.length - 1;
+      tiles.forEach(function (t) { t.classList.remove('foco'); });
+      focoIdx = i;
+      tiles[i].classList.add('foco');
+      tiles[i].scrollIntoView({ block: 'nearest' });
+    }
+    function indiceAtual() {
+      if (atual) {
+        var tiles = tilesVisiveis();
+        for (var i = 0; i < tiles.length; i++) if (tiles[i].getAttribute('data-url') === atual.url) return i;
+      }
+      return 0;
+    }
+    function setModoTv(on) {
+      modoTv = on;
+      document.body.classList.toggle('modo-tv', on);
+      btnTv.classList.toggle('on', on);
+      try { localStorage.setItem('gp-tv-modo', on ? '1' : '0'); } catch (e) {}
+      if (on) focarTile(indiceAtual());
+      else { tilesVisiveis().forEach(function (t) { t.classList.remove('foco'); }); focoIdx = -1; }
+    }
+    btnTv.addEventListener('click', function () { setModoTv(!modoTv); });
+    document.addEventListener('keydown', function (e) {
+      var tag = (e.target && e.target.tagName) || '';
+      if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA' || tag === 'BUTTON') return;
+      if (!modoTv) return;
+      var tiles = tilesVisiveis();
+      if (!tiles.length) return;
+      var cols = colunas();
+      if (e.key === 'ArrowRight') { focarTile(focoIdx < 0 ? 0 : focoIdx + 1); e.preventDefault(); }
+      else if (e.key === 'ArrowLeft') { focarTile(focoIdx < 0 ? 0 : focoIdx - 1); e.preventDefault(); }
+      else if (e.key === 'ArrowDown') { focarTile(focoIdx < 0 ? 0 : focoIdx + cols); e.preventDefault(); }
+      else if (e.key === 'ArrowUp') { focarTile(focoIdx < 0 ? 0 : focoIdx - cols); e.preventDefault(); }
+      else if (e.key === 'Enter') {
+        if (focoIdx >= 0 && tiles[focoIdx]) {
+          var ch = canais.find(function (c) { return c.url === tiles[focoIdx].getAttribute('data-url'); });
+          if (ch) tocar(ch);
+          e.preventDefault();
+        }
+      }
+      else if (e.key === 'Escape') { setModoTv(false); }
+    });
+    var ehNavegadorTV = /SmartTV|Tizen|WebOS|NetCast|Viera|AFT|Roku|Fire TV|GoogleTV|AppleTV/i.test(navigator.userAgent);
+    var modoSalvo = null;
+    try { modoSalvo = localStorage.getItem('gp-tv-modo'); } catch (e) {}
+    if (modoSalvo === '1' || (modoSalvo === null && ehNavegadorTV)) setModoTv(true);
 
     carregaPaises();
   })();
