@@ -111,7 +111,8 @@
       'use strict';
 
       var PADRAO_PXCM = 37.8; // 96 dpi (monitor comum)
-      var CHAVE = 'gp-regua-pxcm';
+      var CHAVE = 'gp-regua-pxcm-v2'; // v2: a chave antiga guardava o valor da régua
+      // de antes (estimativa com 76 mm), que deixava a régua 1 mm curta por cm.
       var COMPRIMENTO_CM = 40; // régua de 40 cm
       var ALTURA_PX = 130;     // espessura da régua em px (CSS)
       var ALTURA_CM = 78;      // posição da base da escala de cm
@@ -124,7 +125,9 @@
         var toque = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0);
         var v;
         if (toque && larguraCss <= 500) {
-          v = larguraCss / 7.0; // celular: ~70 mm de largura física
+          v = larguraCss / 6.82; // celular dele (Redmi 10C): 68,2 mm de largura
+          // física (tela 6,71", 720x1650). Antes era / 7,0 (~70 mm) e a régua
+          // ficava 1 mm curta por cm no celular dele.
         } else if (toque && larguraCss <= 1100) {
           v = larguraCss / 16.0; // tablet: ~160 mm de largura física
         } else {
