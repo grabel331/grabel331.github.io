@@ -60,6 +60,34 @@
       margin: 0.5rem 0 1rem;
       font-size: 1.1rem;
     }
+    .opcoes {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      justify-content: center;
+      margin-bottom: 0.75rem;
+    }
+    .opcoes button {
+      font-family: 'Segoe UI', Arial, sans-serif;
+      font-size: 15px;
+      font-weight: 600;
+      color: #0b2545;
+      padding: 8px 14px;
+      border: 1px solid #c8d2dc;
+      border-radius: 8px;
+      background: #fff;
+      cursor: pointer;
+    }
+    .opcoes button.ativa {
+      background: #0b2545;
+      color: #fff;
+      border-color: #0b2545;
+    }
+    .opcao-atual {
+      font-size: 14px;
+      color: var(--gp-text, #5a6b7c);
+      margin-bottom: 0.75rem;
+    }
     .player {
       position: relative;
       flex: 1;
@@ -95,13 +123,35 @@
   <h1>Praias ao vivo</h1>
 
   <h2>Câmeras das praias do litoral norte</h2>
+  <div class="opcoes" id="opcoes">
+    <button type="button" data-video="xGe2hrINv0U" data-nome="Litoral norte (SP)" class="ativa" title="Litoral norte (SP)">Opção 1</button>
+    <button type="button" data-video="CANaPbvBd8E" data-nome="Rio de Janeiro" title="Rio de Janeiro">Opção 2</button>
+    <button type="button" data-video="OOhbUZVKrS8" data-nome="Florianópolis" title="Florianópolis">Opção 3</button>
+    <button type="button" data-video="nLevO4FC3ao" data-nome="Balneário Camboriú" title="Balneário Camboriú">Opção 4</button>
+    <button type="button" data-video="Gp9iJ7E14Jg" data-nome="Itapema" title="Itapema">Opção 5</button>
+    <button type="button" data-video="_zaI1HbyQgY" data-nome="Ponte da Amizade" title="Ponte da Amizade">Opção 6</button>
+  </div>
+  <div class="opcao-atual" id="opcao-atual">Assistindo: Litoral norte (SP)</div>
   <div class="player">
-    <iframe src="https://www.youtube.com/embed/xGe2hrINv0U" allowfullscreen title="Praias do litoral norte ao vivo"></iframe>
+    <iframe id="live-frame" src="https://www.youtube.com/embed/xGe2hrINv0U" allow="autoplay; fullscreen" allowfullscreen title="Praias do litoral norte ao vivo"></iframe>
   </div>
 
   <script src="/tema.js?v=24" defer></script>
   <script>
   if ('serviceWorker' in navigator) { navigator.serviceWorker.register('/sw.js'); }
+  (function () {
+    var frame = document.getElementById('live-frame');
+    var atual = document.getElementById('opcao-atual');
+    document.getElementById('opcoes').addEventListener('click', function (ev) {
+      var btn = ev.target.closest('button');
+      if (!btn) return;
+      document.querySelectorAll('#opcoes button').forEach(function (b) { b.classList.remove('ativa'); });
+      btn.classList.add('ativa');
+      frame.src = 'https://www.youtube.com/embed/' + btn.getAttribute('data-video') + '?autoplay=1';
+      frame.title = btn.getAttribute('data-nome') + ' ao vivo';
+      atual.textContent = 'Assistindo: ' + btn.getAttribute('data-nome');
+    });
+  })();
   </script>
 </body>
 </html>

@@ -7,8 +7,7 @@
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
   body { font-family: 'Segoe UI', Arial, sans-serif; }
-  .std-bar { background: #fff; border-bottom: 2px solid #0b2545; padding: 8px 0; display: flex; justify-content: safe center; overflow-x: auto; white-space: nowrap; flex-shrink: 0; scrollbar-width: none; -ms-overflow-style: none; }
-  .topo { position: sticky; top: 0; z-index: 100; }
+  .std-bar { position: sticky; top: 0; z-index: 100; background: #fff; border-bottom: 2px solid #0b2545; padding: 8px 0; display: flex; justify-content: safe center; overflow-x: auto; white-space: nowrap; flex-shrink: 0; scrollbar-width: none; -ms-overflow-style: none; }
   .player-bar { background: #000; padding: 0 12px 12px; }
   .player-bar .player-wrap { max-width: 1100px; margin: 0 auto; }
   body.tv .player-bar .player-wrap { max-width: 1600px; }
@@ -39,6 +38,14 @@
   .canal .fav { position: absolute; top: 4px; right: 6px; border: 0; background: none; font-size: 17px; color: #c8d2dc; cursor: pointer; padding: 2px; }
   .canal .fav.on { color: #e8a100; }
   .vazio { grid-column: 1 / -1; text-align: center; color: #5a6b7c; padding: 24px 0; }
+  .mini { position: fixed; right: 12px; bottom: 12px; z-index: 200; width: 360px; max-width: calc(100vw - 24px); background: #000; border-radius: 10px; overflow: hidden; box-shadow: 0 8px 30px rgba(0,0,0,.45); display: none; }
+  .mini.visivel { display: block; }
+  .mini video { width: 100%; aspect-ratio: 16 / 9; display: block; background: #000; }
+  .mini-info { display: flex; align-items: center; gap: 8px; padding: 6px 10px; background: #000; color: #fff; font-size: 14px; }
+  .mini-info b { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 600; }
+  .mini-fechar { border: 0; background: none; color: #fff; font-size: 18px; cursor: pointer; padding: 2px 6px; }
+  .player-vazio { aspect-ratio: 16 / 9; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; background: #111; color: #fff; text-align: center; padding: 16px; }
+  .player-vazio button { font-family: 'Segoe UI', Arial, sans-serif; font-size: 15px; font-weight: 600; color: #0b2545; padding: 8px 14px; border: 0; border-radius: 8px; background: #fff; cursor: pointer; }
   .canal.foco { outline: 4px solid #e8a100; outline-offset: 2px; background: #fff8e1; }
   .selecionado { font-size: 14px; color: var(--gp-text, #5a6b7c); min-height: 18px; padding: 4px 2px; }
   .filtros a { font-family: 'Segoe UI', Arial, sans-serif; font-size: 15px; padding: 8px 12px; border: 1px solid var(--gp-cardborder, #ddd); border-radius: 8px; background: var(--gp-card, #fff); color: var(--gp-text, #333); text-decoration: none; white-space: nowrap; }
@@ -54,10 +61,14 @@
   body.tv .canal .nome { font-size: 20px; }
   body.tv .canal .cat { font-size: 15px; }
   body.tv .canal .fav { font-size: 24px; }
+  body.tv .mini { width: 480px; }
+  body.tv .mini-info { font-size: 18px; padding: 10px 14px; }
   @media (max-width: 640px) {
+    .topo { position: sticky; top: 0; z-index: 100; }
     .std-bar a { font-size: 13px; padding: 3px 5px; margin: 0 6px; }
     .grade { grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 8px; }
     .filtros select { max-width: none; flex: 1; }
+    .mini { width: min(320px, calc(100vw - 24px)); }
   }
 </style>
 </head>
@@ -112,6 +123,11 @@
 
     <div class="grade" id="grade"></div>
   </main>
+
+  <div class="mini" id="mini">
+    <div id="mini-slot"></div>
+    <div class="mini-info"><b id="mini-nome"></b><button class="mini-fechar" id="mini-fechar" type="button" title="Voltar ao player">✕</button></div>
+  </div>
 
   <script src="https://cdnjs.cloudflare.com/ajax/libs/hls.js/1.5.13/hls.min.js"></script>
   <script src="/tema.js?v=24" defer></script>
@@ -272,6 +288,46 @@ var CATS_PT = { 'General': 'Geral', 'Entertainment': 'Entretenimento', 'Movies':
         statusEl.textContent = 'Picture-in-picture não disponível neste navegador.';
       }
     });
+
+    // No computador o player vira miniplayer flutuante ao rolar; no celular ele fica fixo no topo (CSS .topo só no mobile).
+    var playerWrap = document.querySelector('.player-wrap');
+    var mini = document.getElementById('mini');
+    var miniSlot = document.getElementById('mini-slot');
+    var miniNome = document.getElementById('mini-nome');
+    var docked = false;
+    var placeholder = null;
+
+    function podeDockar() { return atual && !video.paused && video.currentSrc; }
+    function dockar() {
+      if (docked || !podeDockar()) return;
+      docked = true;
+      placeholder = document.createElement('div');
+      placeholder.className = 'player-vazio';
+      placeholder.innerHTML = '<div>Assistindo: <b>' + esc(atual.nome) + '</b></div><button type="button">Voltar ao player</button>';
+      playerWrap.insertBefore(placeholder, video);
+      miniSlot.appendChild(video);
+      miniNome.textContent = atual.nome;
+      mini.classList.add('visivel');
+      placeholder.querySelector('button').addEventListener('click', voltarAoTopo);
+    }
+    function desdockar() {
+      if (!docked) return;
+      docked = false;
+      playerWrap.insertBefore(video, agoraEl);
+      if (placeholder) { placeholder.remove(); placeholder = null; }
+      mini.classList.remove('visivel');
+    }
+    function voltarAoTopo() {
+      desdockar();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+    document.getElementById('mini-fechar').addEventListener('click', voltarAoTopo);
+    if ('IntersectionObserver' in window && window.matchMedia('(min-width: 641px)').matches) {
+      new IntersectionObserver(function (entries) {
+        if (!entries[0].isIntersecting && podeDockar()) dockar();
+        else if (entries[0].isIntersecting && docked) desdockar();
+      }, { threshold: 0.1 }).observe(playerWrap);
+    }
 
     function limpaPlayer() {
       statusEl.textContent = 'Carregando canais...';
