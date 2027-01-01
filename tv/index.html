@@ -91,7 +91,7 @@
     <div class="player-wrap">
       <video id="player" controls playsinline></video>
       <div class="agora" id="agora">Escolha um canal abaixo</div>
-      <div class="player-tools"><button id="btn-pip" type="button" title="Picture-in-picture">⛶ Picture-in-picture</button></div>
+      <div class="player-tools"><button id="btn-aleatorio" type="button" title="Trocar para um canal aleatório">🔀 Canal aleatório</button> <button id="btn-pip" type="button" title="Picture-in-picture">⛶ Picture-in-picture</button></div>
     </div>
   </div>
   </div>
@@ -266,6 +266,20 @@ var CATS_PT = { 'General': 'Geral', 'Entertainment': 'Entretenimento', 'Movies':
       if (video.getAttribute('src') || (video.currentSrc && video.currentSrc !== '')) {
         statusEl.textContent = 'Canal fora do ar no momento. Tente outro.';
       }
+    });
+
+    document.getElementById('btn-aleatorio').addEventListener('click', function () {
+      var q = buscaEl.value.trim().toLowerCase();
+      var cat = catSel.value;
+      var lista = canais.filter(function (c) {
+        if (soFavs && !ehFav(c.url)) return false;
+        if (cat && c.cat !== cat) return false;
+        if (q && c.nome.toLowerCase().indexOf(q) === -1) return false;
+        if (atual && c.url === atual.url) return false;
+        return true;
+      });
+      if (!lista.length) { statusEl.textContent = 'Nenhum outro canal nesta seleção.'; return; }
+      tocar(lista[Math.floor(Math.random() * lista.length)]);
     });
 
     document.getElementById('btn-pip').addEventListener('click', function () {
