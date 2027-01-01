@@ -35,7 +35,7 @@
   .canal .sem-logo { width: 64px; height: 48px; line-height: 48px; font-size: 26px; font-weight: 700; color: #fff; background: #0b2545; border-radius: 6px; margin: 0 auto 8px; }
   .canal .nome { font-size: 14px; font-weight: 600; color: #0b2545; word-break: break-word; }
   .canal .cat { font-size: 12px; color: #5a6b7c; margin-top: 2px; }
-  .canal .fav { position: absolute; top: 4px; right: 6px; border: 0; background: none; font-size: 17px; color: #c8d2dc; cursor: pointer; padding: 2px; }
+  .canal .fav { position: absolute; top: 4px; right: 6px; border: 0; background: none; font-size: 42px; color: #c8d2dc; cursor: pointer; padding: 2px; }
   .canal .fav.on { color: #e8a100; }
   .vazio { grid-column: 1 / -1; text-align: center; color: #5a6b7c; padding: 24px 0; }
   .mini { position: fixed; right: 12px; bottom: 12px; z-index: 200; width: 360px; max-width: calc(100vw - 24px); background: #000; border-radius: 10px; overflow: hidden; box-shadow: 0 8px 30px rgba(0,0,0,.45); display: none; }
@@ -60,7 +60,7 @@
   body.tv .canal .sem-logo { line-height: 72px; font-size: 36px; }
   body.tv .canal .nome { font-size: 20px; }
   body.tv .canal .cat { font-size: 15px; }
-  body.tv .canal .fav { font-size: 24px; }
+  body.tv .canal .fav { font-size: 60px; }
   body.tv .mini { width: 480px; }
   body.tv .mini-info { font-size: 18px; padding: 10px 14px; }
   @media (max-width: 640px) {
@@ -400,6 +400,13 @@ var CATS_PT = { 'General': 'Geral', 'Entertainment': 'Entretenimento', 'Movies':
       { code: 'classic', name: 'Clássicos' }
     ];
     var PUBLICOS = [
+      { nome: 'Record', cat: 'Brasil', url: 'https://cdn-6.nxplay.com.br/RECORD_SP/index.m3u8', logo: '', id: '' },
+      { nome: 'SBT', cat: 'Brasil', url: 'https://cdn.live.br1.jmvstream.com/w/LVW-10801/LVW10801_Xvg4R0u57n/chunklist.m3u8', logo: '', id: '' },
+      { nome: 'RedeTV!', cat: 'Brasil', url: 'https://cdn.live.br1.jmvstream.com/webtv/AVJ-15235/playlist/playlist.m3u8', logo: '', id: '' },
+      { nome: 'SBT News', cat: 'Brasil', url: 'https://dai.google.com/linear/hls/event/1XSOdtQ0SH2G8OEmEfGgjQ/master.m3u8', logo: '', id: '' },
+      { nome: 'Rede Brasil', cat: 'Brasil', url: 'https://redebrasil.nuvemplay.live/hls/stream.m3u8', logo: '', id: '' },
+      { nome: 'ISTV', cat: 'Brasil', url: 'https://stmv1.srvstm.com/sistema7933/sistema7933/playlist.m3u8', logo: '', id: '' },
+      { nome: 'Rede NGT', cat: 'Brasil', url: 'https://isaocorp.cloudecast.com/ngt/index.m3u8', logo: '', id: '' },
       { nome: 'NASA TV', cat: 'Público', url: 'https://ntv1.akamaized.net/hls/live/2017365/ntv1/master.m3u8', logo: '', id: '' },
       { nome: 'DW English', cat: 'Público', url: 'https://dwamdstream102.akamaized.net/hls/live/2015525/dwstream102/index.m3u8', logo: '', id: '' },
       { nome: 'Red Bull TV', cat: 'Público', url: 'https://rbmn-live.akamaized.net/hls/live/590964/BoRB-AT/master.m3u8', logo: '', id: '' },
