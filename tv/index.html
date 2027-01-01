@@ -47,6 +47,9 @@
   .player-vazio { aspect-ratio: 16 / 9; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; background: #111; color: #fff; text-align: center; padding: 16px; }
   .player-vazio button { font-family: 'Segoe UI', Arial, sans-serif; font-size: 15px; font-weight: 600; color: #0b2545; padding: 8px 14px; border: 0; border-radius: 8px; background: #fff; cursor: pointer; }
   .canal.foco { outline: 4px solid #e8a100; outline-offset: 2px; background: #fff8e1; }
+  .mini-ch { border: 1px solid #555; background: #222; color: #fff; font-size: 16px; font-weight: 700; border-radius: 8px; cursor: pointer; padding: 4px 10px; }
+  .mini-info button.foco { outline: 4px solid #e8a100; outline-offset: 2px; }
+  body.tv .mini-ch { font-size: 22px; padding: 8px 14px; }
   .selecionado { font-size: 14px; color: var(--gp-text, #5a6b7c); min-height: 18px; padding: 4px 2px; }
   .filtros a { font-family: 'Segoe UI', Arial, sans-serif; font-size: 15px; padding: 8px 12px; border: 1px solid var(--gp-cardborder, #ddd); border-radius: 8px; background: var(--gp-card, #fff); color: var(--gp-text, #333); text-decoration: none; white-space: nowrap; }
   body.tv main { max-width: 1600px; }
@@ -91,7 +94,7 @@
     <div class="player-wrap">
       <video id="player" controls playsinline></video>
       <div class="agora" id="agora">Escolha um canal abaixo</div>
-      <div class="player-tools"><button id="btn-aleatorio" type="button" title="Trocar para um canal aleatório">🔀 Canal aleatório</button> <button id="btn-pip" type="button" title="Picture-in-picture">⛶ Picture-in-picture</button></div>
+      <div class="player-tools"><button id="btn-ant" type="button" title="Canal anterior">▼ Canal −</button> <button id="btn-prox" type="button" title="Próximo canal">▲ Canal +</button> <button id="btn-aleatorio" type="button" title="Trocar para um canal aleatório">🔀 Canal aleatório</button> <button id="btn-pip" type="button" title="Picture-in-picture">⛶ Picture-in-picture</button></div>
     </div>
   </div>
   </div>
@@ -119,7 +122,7 @@
 
   <div class="mini" id="mini">
     <div id="mini-slot"></div>
-    <div class="mini-info"><b id="mini-nome"></b><button class="mini-fechar" id="mini-fechar" type="button" title="Voltar ao player">✕</button></div>
+    <div class="mini-info"><button class="mini-btn mini-ch" id="mini-ant" type="button" title="Canal anterior" data-rotulo="Canal anterior">▼</button><button class="mini-btn mini-ch" id="mini-prox" type="button" title="Próximo canal" data-rotulo="Próximo canal">▲</button><b id="mini-nome"></b><button class="mini-fechar mini-btn" id="mini-fechar" type="button" title="Voltar ao player" data-rotulo="Voltar ao player">✕</button></div>
   </div>
 
   <script src="https://cdnjs.cloudflare.com/ajax/libs/hls.js/1.5.13/hls.min.js"></script>
@@ -282,6 +285,28 @@ var CATS_PT = { 'General': 'Geral', 'Entertainment': 'Entretenimento', 'Movies':
       tocar(lista[Math.floor(Math.random() * lista.length)]);
     });
 
+    function trocarCanal(delta) {
+      var q = buscaEl.value.trim().toLowerCase();
+      var cat = catSel.value;
+      var lista = canais.filter(function (c) {
+        if (soFavs && !ehFav(c.url)) return false;
+        if (cat && c.cat !== cat) return false;
+        if (q && c.nome.toLowerCase().indexOf(q) === -1) return false;
+        return true;
+      });
+      if (lista.length < 2) { statusEl.textContent = 'Nenhum outro canal nesta seleção.'; return; }
+      var i = -1;
+      if (atual) { for (var k = 0; k < lista.length; k++) { if (lista[k].url === atual.url) { i = k; break; } } }
+      var n = (i < 0) ? (delta > 0 ? 0 : lista.length - 1) : (i + delta + lista.length) % lista.length;
+      tocar(lista[n]);
+      if (ehTv) { limparFocoBtn(); focarTile(indiceAtual()); }
+    }
+
+    document.getElementById('btn-ant').addEventListener('click', function () { trocarCanal(-1); });
+    document.getElementById('btn-prox').addEventListener('click', function () { trocarCanal(1); });
+    document.getElementById('mini-ant').addEventListener('click', function () { trocarCanal(-1); });
+    document.getElementById('mini-prox').addEventListener('click', function () { trocarCanal(1); });
+
     document.getElementById('btn-pip').addEventListener('click', function () {
       if (document.pictureInPictureElement) {
         document.exitPictureInPicture().catch(function () {});
@@ -320,9 +345,12 @@ var CATS_PT = { 'General': 'Geral', 'Entertainment': 'Entretenimento', 'Movies':
     function desdockar() {
       if (!docked) return;
       docked = false;
+      var estavaBtn = focoBtn >= 0;
+      limparFocoBtn();
       playerWrap.insertBefore(video, agoraEl);
       if (placeholder) { placeholder.remove(); placeholder = null; }
       mini.classList.remove('visivel');
+      if (estavaBtn && ehTv) focarTile(focoIdx < 0 ? 0 : focoIdx);
     }
     function voltarAoTopo() {
       desdockar();
@@ -499,17 +527,46 @@ var CATS_PT = { 'General': 'Geral', 'Entertainment': 'Entretenimento', 'Movies':
       }
       return 0;
     }
+    var focoBtn = -1;
+    function botoesDock() { return Array.prototype.slice.call(document.querySelectorAll('#mini .mini-btn')); }
+    function limparFocoTiles() { tilesVisiveis().forEach(function (t) { t.classList.remove('foco'); }); }
+    function limparFocoBtn() { botoesDock().forEach(function (b) { b.classList.remove('foco'); }); focoBtn = -1; }
+    function focarBotao(i) {
+      var btns = botoesDock();
+      if (!btns.length) return;
+      if (i < 0) i = 0;
+      if (i >= btns.length) i = btns.length - 1;
+      limparFocoTiles();
+      btns.forEach(function (b) { b.classList.remove('foco'); });
+      focoBtn = i;
+      btns[i].classList.add('foco');
+      selEl.textContent = 'Selecionado: ' + (btns[i].getAttribute('data-rotulo') || '') + ' — Enter para usar';
+    }
     if (ehTv) {
       document.body.classList.add('tv');
       document.addEventListener('keydown', function (e) {
         var tag = (e.target && e.target.tagName) || '';
         if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return;
+        if (focoBtn >= 0) {
+          var btns = botoesDock();
+          if (!btns.length) { focoBtn = -1; return; }
+          if (e.key === 'ArrowLeft') { focarBotao(focoBtn - 1); e.preventDefault(); }
+          else if (e.key === 'ArrowRight') { focarBotao(focoBtn + 1); e.preventDefault(); }
+          else if (e.key === 'ArrowUp') { limparFocoBtn(); focarTile(focoIdx < 0 ? 0 : focoIdx); e.preventDefault(); }
+          else if (e.key === 'ArrowDown') { e.preventDefault(); }
+          else if (e.key === 'Enter') { btns[focoBtn].click(); e.preventDefault(); }
+          return;
+        }
         var tiles = tilesVisiveis();
         if (!tiles.length) return;
         var cols = colunas();
         if (e.key === 'ArrowRight') { focarTile(focoIdx < 0 ? 0 : focoIdx + 1); e.preventDefault(); }
         else if (e.key === 'ArrowLeft') { focarTile(focoIdx < 0 ? 0 : focoIdx - 1); e.preventDefault(); }
-        else if (e.key === 'ArrowDown') { focarTile(focoIdx < 0 ? 0 : focoIdx + cols); e.preventDefault(); }
+        else if (e.key === 'ArrowDown') {
+          if (docked && focoIdx >= 0 && focoIdx + cols >= tiles.length) { focarBotao(0); }
+          else { focarTile(focoIdx < 0 ? 0 : focoIdx + cols); }
+          e.preventDefault();
+        }
         else if (e.key === 'ArrowUp') { focarTile(focoIdx < 0 ? 0 : focoIdx - cols); e.preventDefault(); }
         else if (e.key === 'Enter') {
           if (tag === 'BUTTON') return;
