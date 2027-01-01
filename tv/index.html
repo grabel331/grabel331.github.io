@@ -19,6 +19,8 @@
   video { width: 100%; aspect-ratio: 16 / 9; display: block; background: #000; }
   .agora { padding: 10px 12px; font-size: 16px; color: #fff; background: #000; }
   .agora span { color: #9fb3c8; }
+  .player-tools { background: #000; padding: 0 12px 10px; text-align: right; }
+  .player-tools button { font-family: 'Segoe UI', Arial, sans-serif; font-size: 14px; font-weight: 600; color: #fff; padding: 6px 12px; border: 1px solid #555; border-radius: 8px; background: #222; cursor: pointer; }
   .status { min-height: 22px; padding: 6px 2px; font-size: 14px; color: var(--gp-text, #5a6b7c); }
   .filtros { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 12px; }
   .filtros select, .filtros input { font-family: 'Segoe UI', Arial, sans-serif; font-size: 15px; color: #0b2545; padding: 8px 10px; border: 1px solid #c8d2dc; border-radius: 8px; background: #fff; }
@@ -78,6 +80,7 @@
     <div class="player-wrap">
       <video id="player" controls playsinline></video>
       <div class="agora" id="agora">Escolha um canal abaixo</div>
+      <div class="player-tools"><button id="btn-pip" type="button" title="Picture-in-picture">⛶ Picture-in-picture</button></div>
     </div>
   </div>
   </div>
@@ -253,6 +256,20 @@ var CATS_PT = { 'General': 'Geral', 'Entertainment': 'Entretenimento', 'Movies':
     video.addEventListener('error', function () {
       if (video.getAttribute('src') || (video.currentSrc && video.currentSrc !== '')) {
         statusEl.textContent = 'Canal fora do ar no momento. Tente outro.';
+      }
+    });
+
+    document.getElementById('btn-pip').addEventListener('click', function () {
+      if (document.pictureInPictureElement) {
+        document.exitPictureInPicture().catch(function () {});
+        return;
+      }
+      if (video.requestPictureInPicture) {
+        video.requestPictureInPicture().catch(function () {
+          statusEl.textContent = 'Picture-in-picture não disponível neste navegador.';
+        });
+      } else {
+        statusEl.textContent = 'Picture-in-picture não disponível neste navegador.';
       }
     });
 
